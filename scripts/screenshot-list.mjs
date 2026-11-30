@@ -37,6 +37,10 @@ const VIEWS = {
   gym: ["Gym", "Treadmill", "Climate"],
   workshop: ["Workshop", "3D printer", "Tools"],
   veranda: ["Veranda", "Blinds", "Climate"],
+  heating: ["Heating", "Thermostats", "Boiler"],
+  lighting: ["Lighting", "Lights", "Plugs"],
+  weather: ["Weather", "Forecast", "Rain"],
+  todo: ["To do", "Shopping", "Chores"],
 };
 
 // One dashboard per scene: its title, views, and the header block of its YAML.
@@ -83,6 +87,10 @@ export const DASHBOARDS = {
   gym: { title: "Gym", header: { scene: "gym", subtitle: "19 °C · treadmill off", status: { text: "Idle", color: "gray" }, scene_state: { treadmill: "off", fan: "off", lights: "on" } } },
   workshop: { title: "Workshop", header: { scene: "workshop", subtitle: "3D printer idle · saw off", status: { text: "Idle", color: "gray" }, scene_state: { lights: "on", printer: "off", saw: "off" } } },
   veranda: { title: "Veranda", header: { scene: "veranda", subtitle: "23 °C · blinds open", status: { text: "Comfort", color: "green" }, scene_state: { blinds: "open", lights: "off", fan: "off" } } },
+  heating: { title: "Heating", header: { scene: "heating", subtitle: "20.5 °C · eco until 6 pm", status: { text: "Eco", color: "blue" }, scene_state: { heating: "off", temperature: "20.5", mode: "eco", boiler: "off" } } },
+  lighting: { title: "Lighting", header: { scene: "lighting", subtitle: "2 lights on · 1 plug on", status: { text: "3 on", color: "amber" }, scene_state: { lights: "2", plugs: "1", led: "amber" } } },
+  weather: { title: "Weather", header: { scene: "weather", subtitle: "12 °C · partly cloudy · wind 8 km/h", status: { text: "No rain", color: "green" }, scene_state: { condition: "partlycloudy", temperature: "12", wind: "8" } } },
+  todo: { title: "To do", header: { scene: "todo", subtitle: "3 tasks · next: water the plants", status: { text: "3 to do", color: "violet" }, scene_state: { tasks: "3", overdue: "off" } } },
 };
 export const viewsOf = (scene) => VIEWS[scene].map((title, i) => ({ title, path: `v${i}` }));
 
@@ -103,7 +111,8 @@ export const shots = [
   // scene-bedroom, scene-nursery, scene-kids_room, scene-teen_room, scene-garage, scene-hallway,
   // scene-office, scene-laundry, scene-entrance, scene-entryway, scene-garden, scene-pool, scene-game_room,
   // scene-living_room, scene-kitchen, scene-dining_room, scene-cellar, scene-attic, scene-guest_room,
-  // scene-home_cinema, scene-gym, scene-workshop, scene-veranda.
+  // scene-home_cinema, scene-gym, scene-workshop, scene-veranda, scene-heating, scene-lighting, scene-weather,
+  // scene-todo.
   ...Object.keys(DASHBOARDS).flatMap((scene) => twins(`scene-${scene}`, scene)),
   // Compact mode, desktop and phone; folded on scroll; the illustrated header on a phone.
   // The cars scene's other layouts: the driveway (the compact is away, its spot left empty) and the station.
@@ -178,5 +187,9 @@ export const gifs = [
   ...twins("gym-running", "gym", { header: { status: { text: "Workout", color: "green" }, scene_state: { treadmill: "on", fan: "on", lights: "on" } } }),
   ...twins("workshop-busy", "workshop", { header: { status: { text: "Printing", color: "amber" }, scene_state: { lights: "on", printer: "printing", saw: "on" } } }),
   ...twins("veranda-fan", "veranda", { header: { status: { text: "Blinds closed", color: "amber" }, scene_state: { blinds: "closed", lights: "on", fan: "on" } } }),
+  ...twins("heating-on", "heating", { header: { status: { text: "Heating", color: "red" }, scene_state: { heating: "heating", temperature: "19", mode: "comfort", boiler: "on" } } }),
+  ...twins("weather-storm", "weather", { header: { status: { text: "Storm", color: "red" }, scene_state: { condition: "lightning-rainy", temperature: "16", wind: "45" } } }),
+  ...twins("weather-snow", "weather", { header: { status: { text: "Snow", color: "blue" }, scene_state: { condition: "snowy", temperature: "-2", wind: "5" } } }),
+  ...twins("todo-overdue", "todo", { header: { status: { text: "1 overdue", color: "red" }, scene_state: { tasks: "5", overdue: "on" } } }),
   ...twins("energy-now", "energie", { header: { status: { text: "1.24 kW", color: "amber" }, scene_state: { layout: "now", grid: "0.44", solar: "0.8" } } }),
 ];
