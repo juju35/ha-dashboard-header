@@ -83,6 +83,8 @@ jobs:
           [ -n "$ok" ] || { echo "::error::apt failed 3 times"; exit 1; }
           ffmpeg -version > /dev/null
       - run: npm run build
+      - name: Diagnostics (temporary)
+        run: DH_DIAG=1 npm run screenshots
       - name: Render screenshots
         run: |
           set -o pipefail
@@ -90,11 +92,6 @@ jobs:
             echo "::error::screenshots failed: $(tail -c 1200 /tmp/screenshots.log | tr -d '\r' | tr '\n' ' ')"
             exit 1
           }
-      - name: Upload diagnostic frames (temporary)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: diag-frames-${{ github.run_attempt }}
-          path: /tmp/diag-*
       - name: Commit refreshed screenshots
         if: steps.app-token.outputs.token != ''
         env:

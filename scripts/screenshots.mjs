@@ -212,6 +212,26 @@ const clipOf = async (page, s) => {
 
 console.log(`DIAG cpu ${readFileSync("/proc/cpuinfo", "utf8").match(/model name\s*:\s*(.*)/)?.[1]} flags ${/avx512f/.test(readFileSync("/proc/cpuinfo", "utf8")) ? "avx512" : "no-avx512"}`);
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// DIAG (temporary): render the flow captures several ways and log a hash per frame, to compare CPUs.
+if (process.env.DH_DIAG) {
+  const md5 = (b) => createHash("md5").update(b).digest("hex").slice(0, 6);
+  const step = (i) => `(() => { const all = (${animations})(); for (const a of all) { a.pause(); a.currentTime = ${(i * 1000) / 15}; } return all.length; })()`;
+  const freeze = (i, round) => `(() => { const all = (${animations})(); const flows = []; for (const a of all) { a.pause(); a.currentTime = ${(i * 1000) / 15}; if (a.animationName === "dh-flow") flows.push(a); }
+    for (const a of flows) { const t = a.effect.target; let v = parseFloat(getComputedStyle(t).strokeDashoffset); ${round}; a.effect.target.dataset.v = v; }
+    for (const a of flows) { const t = a.effect.target; a.cancel(); t.style.animation = "none"; t.style.strokeDashoffset = t.dataset.v + "px"; } })()`;
+  for (const g of gifs.filter((g) => /^(energy-now|gym-running)$/.test(g.file))) {
+    const clip = { x: 0, y: 0, width: g.width, height: 90 };
+    const variants = {
+      A_step: async () => { const page = await openPage(browser, g); const out = []; for (let i = 0; i < 36; i++) { await page.evaluate(step(i)); out.push(md5(await page.screenshot({ clip }))); } await page.close(); return out; },
+      B_static: async () => { const out = []; for (let i = 0; i < 36; i += 3) { const page = await openPage(browser, g); await page.evaluate(freeze(i, "")); out.push(md5(await page.screenshot({ clip }))); await page.close(); } return out; },
+      C_static_eighth: async () => { const out = []; for (let i = 0; i < 36; i += 3) { const page = await openPage(browser, g); await page.evaluate(freeze(i, "v = Math.round(v * 8) / 8")); out.push(md5(await page.screenshot({ clip }))); await page.close(); } return out; },
+      D_fresh: async () => { const out = []; for (let i = 0; i < 36; i += 3) { const page = await openPage(browser, g); await page.evaluate(step(i)); out.push(md5(await page.screenshot({ clip }))); await page.close(); } return out; },
+    };
+    for (const [name, fn] of Object.entries(variants)) console.log(`DIAGV ${g.file} ${name} ${(await fn()).join(" ")}`);
+  }
+  await browser.close();
+  process.exit(0);
+}
 for (const s of shots) {
   const page = await openPage(browser, s);
   await page.evaluate(`(${animations})().forEach((a) => { a.pause(); a.currentTime = 0; })`);
@@ -235,12 +255,6 @@ async function makeGif(s, { fps = 15, seconds = 2.4 } = {}) {
     await page.screenshot({ path: join(dir, `f${String(i).padStart(3, "0")}.png`), clip });
   }
   await page.close();
-  // DIAG (temporary): keep the raw frames of the flow captures, and one hash per raw frame, to compare runs.
-  if (/^(energy-now|gym-running)/.test(s.file)) {
-    const tag = /avx512f/.test(readFileSync("/proc/cpuinfo", "utf8")) ? "avx512" : "avx2";
-    mkdirSync(`${root}screenshots/diag-${tag}`, { recursive: true });
-    execFileSync("cp", ["-r", dir, `${root}screenshots/diag-${tag}/${s.file}`]);
-  }
   console.log(`DIAG ${s.file} ${readdirSync(dir).sort().map((f) => createHash("md5").update(readFileSync(join(dir, f))).digest("hex").slice(0, 6)).join(" ")}`);
   const out = join(work, `${s.file}.gif`);
   execFileSync("ffmpeg", [
