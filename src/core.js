@@ -11,11 +11,11 @@
   // Loaded twice (dashboard resource and frontend extra_module_url): the first copy does the work.
   if (window.dashboardHeader) return;
   const VERSION = "__VERSION__";
-  // A copy loaded from a bare URL (`extra_module_url`, a manual resource) has no cache key, unlike the Marketplace
-  // resource (`?hacstag=…`): a browser that keeps it (Safari above all) runs an old release, and as it loads first, the
-  // up-to-date resource then does nothing. Such a copy asks the server whether the file changed (a cheap 304 when it
-  // did not) and runs the file under a URL that carries its ETag / Last-Modified, so a new release is picked up on the
-  // next page load whatever the browser.
+  // A copy loaded from a bare URL (the Marketplace resource, `extra_module_url`, a manual resource) has no cache key: a
+  // browser that keeps it (Safari above all) may run an old release. The copy always runs at once — handing over to a
+  // re-imported copy left some browsers with no banner at all (#34) — and asks the server in the background whether the
+  // file changed (a cheap 304 when it did not): a newer file replaces the one in the browser's cache, so the next page
+  // load runs it.
   const ownUrl = () => {
     try {
       const m = String(new Error().stack).match(/(https?:\/\/[^\s()@]+?\.js(?:\?[^\s():]*)?)(?=:\d)/);
@@ -24,19 +24,15 @@
       return null;
     }
   };
-  const self = typeof fetch === "function" ? ownUrl() : null;
-  if (self && !self.search) {
-    if (window.dashboardHeaderLoading) return;
-    window.dashboardHeaderLoading = true;
-    const run = (key) =>
-      import(`${self.href}?v=${encodeURIComponent(key)}`).catch((err) => {
-        window.dashboardHeaderLoading = false;
-        console.warn("dashboard-header: could not load", self.href, err);
-      });
-    fetch(self.href, { cache: "no-cache", credentials: "same-origin" })
-      .then((r) => run(r.headers.get("etag") || r.headers.get("last-modified") || String(Date.now())))
-      .catch(() => run(String(Date.now())));
-    return;
+  const own = typeof fetch === "function" ? ownUrl() : null;
+  if (own && !own.search) {
+    fetch(own.href, { cache: "no-cache", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((text) => {
+        const served = /\bVERSION = "(\d[^"]*)"/.exec(text)?.[1];
+        if (served && served !== VERSION) console.info(`dashboard-header: ${served} is installed, reload the page to run it`);
+      })
+      .catch(() => {});
   }
   const TAG = "dashboard-header-banner";
   const STYLE_ID = "dashboard-header-style";

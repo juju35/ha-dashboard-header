@@ -434,16 +434,15 @@ test("the current view follows the address, even when Home Assistant's _curView 
   assert.equal(d.currentViewIndex({}, views), 0);
 });
 
-test("a copy from a bare URL revalidates the file and runs it under a cache key; a keyed copy runs at once", async () => {
+test("a copy from a bare URL runs at once and revalidates the file in the background; a keyed copy does not fetch", async () => {
   const url = "https://ha.example/local/community/ha-dashboard-header/dashboard-header.js";
   const calls = [];
   const fetch = (href, opts) => {
     calls.push([href, opts.cache]);
-    return Promise.resolve({ headers: { get: (h) => (h === "etag" ? '"abc"' : null) } });
+    return Promise.resolve({ ok: true, text: () => Promise.resolve('const VERSION = "9.9.9";') });
   };
   const bare = load({ filename: url, extra: { fetch } });
-  assert.equal(bare.VERSION, undefined);
-  assert.equal(bare.sandbox.dashboardHeaderLoading, true);
+  assert.equal(typeof bare.VERSION, "string");
   assert.deepEqual(calls, [[url, "no-cache"]]);
   const keyed = load({ filename: `${url}?hacstag=123`, extra: { fetch } });
   assert.equal(typeof keyed.VERSION, "string");
