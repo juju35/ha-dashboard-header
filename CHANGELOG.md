@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.4 - 2026-11-30
+
+### Fixes
+- Browser cache: a copy loaded from a bare URL (`frontend: extra_module_url`, a manual resource) no longer runs an old release kept by the browser (Safari above all) and keeps the up-to-date Marketplace resource from running. It asks the server whether the file changed (a 304 when it did not) and runs it under a URL that carries the file's ETag, so an update shows on the next page load. Once on 1.7.4, no cache to clear after an update.
+
 ## 1.7.3 - 2026-11-30
 
 ### Fixes
