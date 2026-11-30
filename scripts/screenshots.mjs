@@ -169,7 +169,12 @@ const pageHtml = (theme, width) => `<!doctype html><html lang="en"><head><meta c
 </style></head><body></body></html>`;
 
 async function openPage(browser, s) {
-  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: s.width, height: 600 }, locale: "en-US" });
+  const page = await browser.newPage({
+    deviceScaleFactor: 2,
+    viewport: { width: s.width, height: 600 },
+    locale: "en-US",
+    timezoneId: "UTC",
+  });
   page.on("pageerror", (err) => {
     console.error(`pageerror (${s.file}): ${err.message}`);
     pageErrors.push(`${s.file}: ${err.message}`);
@@ -178,6 +183,12 @@ async function openPage(browser, s) {
   await page.route("https://pictures.test/**", (route) =>
     route.fulfill({ contentType: "image/webp", body: readFileSync(`${root}scripts/pictures/${new URL(route.request().url()).pathname.slice(1)}`) }),
   );
+  // The animations' clock is held at 0 from the start: nothing moves before it is paused and stepped, so no frame is
+  // drawn at a time that depends on how fast the page loaded (the edge of a drifting cloud, drawn a few milliseconds
+  // in, otherwise shifted the anti-aliasing of the still captures by a level from run to run).
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
   await page.setContent(pageHtml(s.theme, s.width));
   await page.addScriptTag({ content: STAND_INS });
   const dash = DASHBOARDS[s.scene];
@@ -196,8 +207,34 @@ async function openPage(browser, s) {
   );
   await page.addScriptTag({ content: bundle });
   if (s.scroll) await page.evaluate((y) => window.scrollTo(0, y), s.scroll);
-  await page.waitForTimeout(250);
+  await page.evaluate(settled);
   return page;
+}
+
+// Waits until the banner is fully drawn instead of a fixed delay: its pictures (<img>, SVG <image>) fetched and
+// decoded, the fonts loaded, then two frames so the decoded pictures are painted.
+async function settled() {
+  const sources = new Set();
+  const walk = (node) => {
+    for (const el of node.querySelectorAll("*")) {
+      if (el.localName === "img" && el.src) sources.add(el.currentSrc || el.src);
+      if (el.localName === "image") {
+        const href = el.href?.baseVal || el.getAttribute("href");
+        if (href) sources.add(href);
+      }
+      if (el.shadowRoot) walk(el.shadowRoot);
+    }
+  };
+  walk(document);
+  await Promise.all(
+    [...sources].map((src) => {
+      const img = new Image();
+      img.src = src;
+      return img.decode().catch(() => {});
+    }),
+  );
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
 // The header's animations (its shadow root: document.getAnimations() leaves out the shadow trees).
@@ -212,7 +249,14 @@ const clipOf = async (page, s) => {
   return { x: 0, y: 0, width: s.width, height: Math.ceil(h) + 24 };
 };
 
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// --disable-partial-raster: the stroke-dash dots of the flows (the power flows, the treadmill belt) are the only
+// animation repainted rather than composited, and with partial raster their anti-aliasing depended on which tiles were
+// invalidated by the previous frame, so their GIFs differed from run to run. Rastering whole tiles makes every frame
+// the same however it was reached; the still captures are unchanged.
+const browser = await chromium.launch({
+  args: ["--disable-partial-raster"],
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+});
 for (const s of shots) {
   const page = await openPage(browser, s);
   await page.evaluate(`(${animations})().forEach((a) => { a.pause(); a.currentTime = 0; })`);
@@ -221,24 +265,14 @@ for (const s of shots) {
   await page.close();
 }
 
-// A state with an animated stroke dash (the dots of the power flows, the treadmill belt): repainted frame after frame
-// on one page, its dots come out a few levels apart from one runner's CPU to another (AVX-512 or not), so its GIF was
-// rewritten on every pull request. Drawn on a fresh page, each frame is the same on every runner.
-const dashAnimated = () => animations().some((a) => a.effect?.getKeyframes().some((k) => "strokeDashoffset" in k));
-
 // Records one animated state as a looping GIF: every animation is paused and stepped frame by frame, so the GIF is
 // identical whatever the machine's speed. Only the band is recorded, at the page width.
 async function makeGif(s, { fps = 15, seconds = 2.4 } = {}) {
-  let page = await openPage(browser, s);
-  const fresh = await page.evaluate(`(() => { const animations = ${animations}; return (${dashAnimated})(); })()`);
+  const page = await openPage(browser, s);
   const clip = { x: 0, y: 0, width: s.width, height: 90 };
   const dir = mkdtempSync(join(tmpdir(), "dh-frames-"));
   const frames = Math.round(fps * seconds);
   for (let i = 0; i < frames; i++) {
-    if (fresh && i) {
-      await page.close();
-      page = await openPage(browser, s);
-    }
     const n = await page.evaluate(
       `(() => { const all = (${animations})(); for (const a of all) { a.pause(); a.currentTime = ${(i * 1000) / fps}; } return all.length; })()`,
     );
