@@ -18,7 +18,7 @@
 
 ## Features
 
-- **Twenty-one scenes**, one per kind of dashboard: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur` (English names work too: `home`, `devices`, `cars`, `energy`, `system`, `security`, `family`, `outdoor`).
+- **Thirty-seven scenes**, one per kind of dashboard, room or page: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur` (English names work too: `home`, `devices`, `cars`, `energy`, `system`, `security`, `family`, `outdoor`).
 - **Rooms, entrances, garden, pool and veranda**: `living_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`, `entrance` (outside), `entryway` (inside), `garden`, `pool`, `veranda` (their French names work too: `salon`, `cuisine`, `salle_a_manger`, `chambre_d_amis`, `cinema`, `salle_de_sport`, `atelier`, `cave`, `grenier`, `salle_de_bain`, `toilettes`, `chambre_parents`, `chambre_bebe`, `chambre_enfant`, `chambre_ado`, `couloir`, `bureau`, `buanderie`, `salle_de_jeux`, `entree`, `entree_interieure`, `jardin`, `piscine`, `veranda`; spaces and accents are fine: `Salle de bain`, `chambre bébé`).
 - **Pages by kind**: `heating` (radiator, thermostat, boiler), `lighting` (lights and plugs), `weather` (the sky of your weather entity) and `todo` (a sticky note per task) — French names work too: `chauffage`, `eclairage`, `meteo`, `a_faire` / `suivi`.
 - **The scene follows your home**: lit windows when the lights are on, the robot vacuum leaving its dock, the meter showing today's Tempo color, a blinking LED on the server rack, the alarm shield turning red, rain on the terrace… (`scene_state`, any entity or template).
@@ -360,17 +360,17 @@ The `panels:` lists are read when the panel opens (see [App panels](#app-panels-
 | `veranda` | `blinds` | The roof blinds drawn to their closed share (`open`, `closed`, or a cover position, 100 = open). |
 | | `lights` | The hanging lights are lit. |
 | | `fan` | The ceiling fan turns. |
-| `heating` | `heating` | Heat rises over the radiator, its valve turns red and the thermostat's ring pulses when on (`heat`, `heating`, `comfort`… — e.g. the `hvac_action` of a climate entity). |
+| `heating` | `heating` | Heat rises over the radiator, its valve turns red and the thermostat's ring pulses when on (`heat`, `heating`, `comfort`… — e.g. the `hvac_action` of a climate entity). Bound directly, a climate entity gives its HVAC mode (`heat` while merely set to heat), not whether it is heating: prefer its `hvac_action`, as in the example. `unknown` / `unavailable` heats nothing. |
 | | `temperature` | The temperature shown on the thermostat. |
-| | `mode` | The thermostat's ring color: red for comfort / heat, blue for `eco` / `away` / `night`, cyan for `frost`, gray for `off`. |
+| | `mode` | The thermostat's ring color: red for `comfort` / `heat` / `boost` / `home`, blue for `eco` / `away` / `night` / `sleep`, cyan for `frost`, gray for `off`; neutral when `unknown`, `unavailable`, `none` or the entity is missing (red while it heats). |
 | | `boiler` | The boiler's flame burns and its LED is green. |
 | `lighting` | `lights` | The three pendant lamps and the floor lamp: a number lights that many, an on state all of them (e.g. a count of lights on, or a light group). |
 | | `plugs` | The wall sockets: a plug in and a green LED for each one on (a number or an on state, up to three); the side table's lamp with the first one. |
 | | `led` | The LED strip under the shelf in this color (a palette name or CSS color; amber when simply on). |
-| `weather` | `condition` | The sky of a weather entity's state: `sunny` / `clear-night` (sun or moon), `partlycloudy` (default), `cloudy`, `rainy` / `pouring` (rain), `snowy` (snow), `lightning` / `lightning-rainy` (a flash), `fog`, `windy`. |
-| | `temperature` | The thermometer rises from −10 to 40 °C, blue at 0 °C or less. |
-| | `wind` | From 30 (or an on state) the windsock flies and the anemometer turns. |
-| `todo` | `tasks` | A sticky note per task on the cork board, up to six (a to-do entity's state is its number of items to do); a green tick when none is left. |
+| `weather` | `condition` | The sky of a weather entity's state: `sunny` / `clear-night` (sun, or moon in a dark theme), `partlycloudy` (default when not given), `cloudy`, `rainy` / `pouring` (rain), `snowy` (snow), `lightning` / `lightning-rainy` (a flash), `fog`, `windy`; a plain sky when `unknown`, `unavailable` or the entity is missing. |
+| | `temperature` | The thermometer rises from −10 to 40 °C, blue at 0 °C or less (an entity in °F or K is converted). |
+| | `wind` | From 30 km/h (or an on state) the windsock flies and the anemometer turns (an entity in m/s, mph or kn is converted; a plain number is read as km/h). |
+| `todo` | `tasks` | A sticky note per task on the cork board, up to six (a to-do entity's state is its number of items to do); a green tick when none is left (`0` or `off`); an empty board when `unknown`, `unavailable` or the entity is missing. |
 | | `overdue` | The first note turns red and pulses, a day is circled on the calendar. |
 
 "On" means `on`, `true`, `open`, `home`, `cleaning`, `running`, `armed_*`, a number above 0…

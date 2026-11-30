@@ -166,10 +166,20 @@ test("pages by kind: heating, lighting, weather and to-do follow their state", (
   assert.match(draw("heating", { heating: "heating", temperature: "19.5" }), /class="steam"[\s\S]*>19\.5°</);
   assert.doesNotMatch(draw("heating", { heating: "idle" }), /class="steam"|°</);
   assert.match(draw("heating", { mode: "eco" }), new RegExp(`stroke="${p.blue}" stroke-width="2.4"`));
+  assert.match(draw("heating", { mode: "sleep" }), new RegExp(`stroke="${p.blue}" stroke-width="2.4"`));
+  assert.match(draw("heating", { mode: "comfort" }), new RegExp(`stroke="${p.red}" stroke-width="2.4"`));
+  // Heating: unknown, unavailable, none or a missing entity (its id given back) neither heats nor colors the ring.
+  const ring = (svg) => svg.match(/r="11" fill="none" stroke="([^"]+)"/)[1];
+  for (const v of ["", "unknown", "unavailable", "none", "select.radiators_preset"]) assert.equal(ring(draw("heating", { mode: v })), "light-line", `mode ${v}`);
+  for (const v of ["unknown", "unavailable", "binary_sensor.heating_active"]) assert.doesNotMatch(draw("heating", { heating: v }), /class="steam"/, `heating ${v}`);
   // Lighting: a count lights that many lamps, an on state all four; one plug per count.
-  const lit = (svg) => (svg.match(/fill="light-lampOn"/g) || []).length;
+  const lit = (svg) => (svg.match(/fill="light-lampOn"\/>/g) || []).length;
   assert.equal(lit(draw("lighting", { lights: "0" })), 0);
-  assert.ok(lit(draw("lighting", { lights: "on" })) > lit(draw("lighting", { lights: "2" })));
+  assert.equal(lit(draw("lighting", { lights: "2" })), 2);
+  assert.equal(lit(draw("lighting", { lights: "on" })), 4);
+  for (const v of ["unknown", "unavailable", "light.missing_group"]) assert.equal(lit(draw("lighting", { lights: v })), 0, `lights ${v}`);
+  // A missing LED strip entity draws no strip (not a black one).
+  assert.doesNotMatch(draw("lighting", { led: "light.missing_strip" }), /light\.missing_strip|opacity="0\.16"/);
   assert.equal((draw("lighting", { plugs: "2" }).match(new RegExp(`fill="${p.green}"`, "g")) || []).length, 2);
   // Weather: rain, snow, a flash, wind.
   assert.match(draw("weather", { condition: "rainy" }), /class="rain" stroke="#/);
@@ -177,11 +187,34 @@ test("pages by kind: heating, lighting, weather and to-do follow their state", (
   assert.match(draw("weather", { condition: "lightning" }), /class="blink"/);
   assert.match(draw("weather", { wind: "45" }), /class="spin"/);
   assert.doesNotMatch(draw("weather", { condition: "sunny", wind: "5" }), /class="(rain|blink|spin)"/);
+  // Weather: unknown, unavailable or a missing entity is a plain sky (no sun, no weather), not the default sun and cloud.
+  const sunny = draw("weather", {});
+  for (const v of ["unknown", "unavailable", "weather.missing_home"]) {
+    const svg = draw("weather", { condition: v, wind: "sensor.missing_wind" });
+    assert.ok(svg.length < sunny.length, `condition ${v}`);
+    assert.doesNotMatch(svg, /class="(rain|blink|spin|flap)"/, `condition ${v}`);
+  }
+  // Wind and temperature in the entity's own unit: 10 m/s is 36 km/h and 25 mph 40 km/h (windy), 30 °F is below zero (blue).
+  assert.match(draw("weather", { wind: "10", units: { wind: "m/s" } }), /class="spin"/);
+  assert.match(draw("weather", { wind: "25", units: { wind: "mph" } }), /class="spin"/);
+  assert.doesNotMatch(draw("weather", { wind: "25", units: { wind: "km/h" } }), /class="spin"/);
+  assert.match(draw("weather", { temperature: "30", units: { temperature: "°F" } }), new RegExp(`r="6" fill="${p.blue}"`));
+  assert.match(draw("weather", { temperature: "40", units: { temperature: "°F" } }), new RegExp(`r="6" fill="${p.red}"`));
   // To do: a note per task (six at most), a tick when none is left, the first note red when overdue.
   const notes = (svg) => (svg.match(/<g class="[a-z]*" transform="rotate\(/g) || []).length;
   assert.equal(notes(draw("todo", { tasks: "3" })), 3);
   assert.equal(notes(draw("todo", { tasks: "12" })), 6);
   assert.equal(notes(draw("todo", { tasks: "0" })), 0);
+  // The tick only for a real 0 (or off); unknown, unavailable or a missing list leaves the board empty.
+  const tick = (svg) => svg.includes("M1022 38 l12 12 l24 -26");
+  assert.ok(tick(draw("todo", { tasks: "0" })));
+  assert.ok(tick(draw("todo", { tasks: 0 })));
+  assert.ok(tick(draw("todo", { tasks: "off" })));
+  for (const v of [undefined, "", "unknown", "unavailable", "todo.missing_list"]) {
+    const svg = draw("todo", { tasks: v });
+    assert.ok(!tick(svg), `tasks ${v}`);
+    assert.equal(notes(svg), 0, `tasks ${v}`);
+  }
   assert.match(draw("todo", { tasks: "2", overdue: "on" }), /class="pulse"/);
 });
 

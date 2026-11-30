@@ -424,8 +424,22 @@
     `<rect x="${x + 6}" y="74" width="3" height="4" fill="${c.wood}"/><rect x="${x + w - 7}" y="74" width="3" height="4" fill="${c.wood}"/>`;
   // A colored light (LED strip, neon sign): none when off, the fallback when simply on, else its color (a palette name
   // or a CSS color).
+  // (an entity id left as it is, its entity missing, is no color either)
   const lightColor = (raw, mode, fallback) =>
-    raw == null || raw === "" || /^(off|false|0|none|unavailable|unknown)$/i.test(String(raw)) ? null : truthy(raw) ? fallback : colorOf(raw, mode, fallback);
+    raw == null || raw === "" || /^(off|false|0|none|unavailable|unknown)$/i.test(String(raw)) || ENTITY_ID.test(String(raw).trim())
+      ? null
+      : truthy(raw)
+        ? fallback
+        : colorOf(raw, mode, fallback);
+  // A state worth reading: not empty, unknown or unavailable, nor an entity id given back as it is (its entity missing).
+  const known = (v) => {
+    const s = String(v ?? "").trim().toLowerCase();
+    return s !== "" && s !== "unknown" && s !== "unavailable" && s !== "none" && !ENTITY_ID.test(s);
+  };
+  // A temperature in °C and a wind speed in km/h, from the entity's own unit (°F, K; m/s, mph, kn, ft/s).
+  const toCelsius = (n, unit) => (n === null ? null : /°?\s*F$/i.test(unit || "") ? ((n - 32) * 5) / 9 : /^K$/.test(unit || "") ? n - 273.15 : n);
+  const WIND_KMH = { "m/s": 3.6, mph: 1.609344, kn: 1.852, kt: 1.852, "ft/s": 1.09728, "km/h": 1 };
+  const toKmh = (n, unit) => (n === null ? null : n * (WIND_KMH[String(unit || "").trim().toLowerCase()] ?? 1));
   // How many of `max` things are on: a number (e.g. a count of lights on), or all of them when simply on.
   const countOn = (v, max) => {
     const n = numOf(v);
@@ -1562,10 +1576,19 @@
       // ring in the heating mode's color, an armchair with a throw, the wall-hung boiler (its flame lit when on).
       draw: (c, st, p, mode) => {
         const r = ROOM[mode];
-        const hs = String(st.heating ?? "").toLowerCase();
-        const heat = truthy(st.heating) || /heating|chauff|comfort|confort|boost/.test(hs);
-        const m = String(st.mode ?? "").toLowerCase();
-        const ring = /frost|hors|antigel/.test(m) ? p.cyan : /eco|away|absent|night|nuit/.test(m) ? p.blue : /off|arret|arrêt/.test(m) ? p.gray : heat || m ? p.red : c.line;
+        const hs = known(st.heating) ? String(st.heating).toLowerCase() : "";
+        const heat = Boolean(hs) && (truthy(st.heating) || /heating|chauff|comfort|confort|boost/.test(hs));
+        // (an unknown, unavailable or missing mode leaves the ring neutral, or red while it heats)
+        const m = known(st.mode) ? String(st.mode).toLowerCase() : "";
+        const ring = /frost|hors|antigel/.test(m)
+          ? p.cyan
+          : /eco|away|absent|night|nuit|sleep|sommeil/.test(m)
+            ? p.blue
+            : /off|arret|arrêt/.test(m)
+              ? p.gray
+              : /comfort|confort|heat|chauff|boost|^home$|^on$|^manual$|^manuel$/.test(m) || heat
+                ? p.red
+                : c.line;
         const t = numOf(st.temperature);
         const boiler = truthy(st.boiler);
         let fins = "";
@@ -1640,24 +1663,27 @@
       // house, a windsock and a weather station: its anemometer turns and the sock flies in the wind, the
       // thermometer rises with the temperature.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
-        const s = String(st.condition ?? "").toLowerCase();
+        // (no condition given: partly cloudy; unknown, unavailable or a missing entity: a plain sky, one cloud)
+        const unset = st.condition == null || st.condition === "";
+        const blank = !unset && !known(st.condition);
+        const s = blank ? "" : String(st.condition ?? "").toLowerCase();
         const storm = /lightning|thunder|orage/.test(s);
         const snow = /snow|neige|hail|gr[eê]le/.test(s);
         const rain = /rain|pouring|pluie|averse|drizzle|bruine/.test(s) || /lightning-rainy/.test(s);
         const fog = /fog|brouillard|mist|brume|haz/.test(s);
-        const partly = !s || /partly|eclaircie|éclaircie|variable/.test(s);
+        const partly = unset || /partly|eclaircie|éclaircie|variable/.test(s);
         const overcast = !partly && (/cloud|nuag|couvert|overcast/.test(s) || rain || snow || storm);
-        const w = numOf(st.wind);
+        const w = toKmh(numOf(st.wind), st.units?.wind);
         const windy = /wind|vent/.test(s) || (w === null ? truthy(st.wind) : w >= 30);
-        const t = numOf(st.temperature);
+        const t = toCelsius(numOf(st.temperature), st.units?.temperature);
         const level = t === null ? 0.5 : Math.max(0.08, Math.min(1, (t + 10) / 50));
         const cloudFill = storm || /pouring/.test(s) ? c.line : c.cloud;
         const cloud = (x, y, k = 1) => `<g class="drift" fill="${cloudFill}"><ellipse cx="${x}" cy="${y}" rx="${26 * k}" ry="${8 * k}"/><ellipse cx="${x + 18 * k}" cy="${y - 6 * k}" rx="${16 * k}" ry="${8 * k}"/></g>`;
         const drops = (x) => `<g class="rain" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round"><path d="M${x - 14} 30 l-3 7"/><path d="M${x} 32 l-3 7"/><path d="M${x + 14} 30 l-3 7"/><path d="M${x + 28} 33 l-3 7"/></g>`;
         const flakes = (x) => `<g class="rain" stroke="${mode === "dark" ? c.white : c.line}" stroke-width="3.4" stroke-linecap="round"><path d="M${x - 12} 32 h0.01"/><path d="M${x + 2} 35 h0.01"/><path d="M${x + 16} 31 h0.01"/><path d="M${x + 30} 34 h0.01"/></g>`;
         return (
-          (overcast || fog ? "" : stars(c, [[680, 16, 1.2], [820, 30, 1], [1250, 12, 1.2]])) +
-          (overcast ? "" : sun(c, narrow, 1000, 26, 13)) +
+          (overcast || fog || blank ? "" : stars(c, [[680, 16, 1.2], [820, 30, 1], [1250, 12, 1.2]])) +
+          (overcast || blank ? "" : sun(c, narrow, 1000, 26, 13)) +
           (overcast ? cloud(980, 20) + cloud(1060, 16, 1.2) + cloud(1150, 22, 0.9) : cloud(1024, 32, 0.8)) +
           (rain ? drops(978) + drops(1062) + drops(1150) : "") +
           (snow ? flakes(980) + flakes(1064) + flakes(1152) : "") +
@@ -1670,7 +1696,7 @@
             : "") +
           `<path d="M1250 86 V34" stroke="${c.line}" stroke-width="2"/>` +
           (windy
-            ? `<g class="drift"><path d="M1251 34 L1284 37 V43 L1251 46Z" fill="${p.red}"/><path d="M1262 35 V45 M1273 36 V44" stroke="${c.white}" stroke-width="3"/></g>`
+            ? `<g class="flap"><path d="M1251 34 L1284 37 V43 L1251 46Z" fill="${p.red}"/><path d="M1262 35 V45 M1273 36 V44" stroke="${c.white}" stroke-width="3"/></g>`
             : `<path d="M1251 34 L1256 58 H1248Z" fill="${p.red}"/><path d="M1248.5 42 H1253.5 M1249 50 H1255" stroke="${c.white}" stroke-width="2.4"/>`) +
           `<path d="M1300 86 V30" stroke="${c.line}" stroke-width="2.4"/>` +
           `<g class="${windy ? "spin" : ""}"><path d="M1288 26 H1312 M1300 14 V38" stroke="${c.line}" stroke-width="1.4"/><circle cx="1288" cy="26" r="3" fill="${c.line}"/><circle cx="1312" cy="26" r="3" fill="${c.line}"/><circle cx="1300" cy="14" r="3" fill="${c.line}"/><circle cx="1300" cy="38" r="3" fill="${c.line}"/></g>` +
@@ -1689,7 +1715,7 @@
       // overdue), a checklist on its clipboard, a wall calendar, a desk with its lamp, a mug and a pencil pot.
       draw: (c, st, p, mode) => {
         const r = ROOM[mode];
-        const n = countOn(st.tasks, 6);
+        const n = countOn(known(st.tasks) ? st.tasks : null, 6);
         const late = truthy(st.overdue);
         const colors = [r.kid, r.baby, r.kid3, r.guest, r.kid, r.baby];
         const slots = [[996, 18, -4], [1024, 20, 3], [1052, 17, -2], [1000, 40, 2], [1028, 41, -3], [1056, 40, 4]];
@@ -1701,7 +1727,8 @@
             `<path d="M${x + 4} ${y + 8} H${x + 16} M${x + 4} ${y + 12} H${x + 13}" stroke="${red ? "#ffffff" : c.line}" stroke-width="1" opacity="0.7"/><circle cx="${x + 10}" cy="${y + 2.5}" r="1.8" fill="${red ? c.white : p.red}"/></g>`
           );
         };
-        const done = n === 0;
+        // (the tick only for a real 0 or an off state: unknown, unavailable or a missing list leaves the board empty)
+        const done = numOf(st.tasks) === 0 || st.tasks === false || /^(off|false)$/i.test(String(st.tasks ?? "").trim());
         const row = (y, ticked) =>
           `<rect x="1118" y="${y - 3.5}" width="7" height="7" rx="1.5" fill="${c.white}" stroke="${c.line}" stroke-width="0.8"/>` +
           (ticked ? `<path d="M1119.5 ${y} l2 2 l4 -4.5" fill="none" stroke="${p.green}" stroke-width="1.6" stroke-linecap="round"/>` : "") +
@@ -1715,7 +1742,7 @@
           `<rect x="1110" y="16" width="48" height="58" rx="3" fill="${c.wood}"/><rect x="1114" y="22" width="40" height="49" fill="${c.paper}"/>` +
           `<rect x="1124" y="12" width="20" height="8" rx="2" fill="${c.line}"/>` +
           row(32, true) +
-          row(44, done || n < 3) +
+          row(44, done || (n > 0 && n < 3)) +
           row(56, done) +
           `<rect x="1180" y="14" width="40" height="36" rx="2" fill="${c.paper}" stroke="${c.line}" stroke-width="0.8"/><rect x="1180" y="14" width="40" height="9" rx="2" fill="${p.red}"/>` +
           [0, 1, 2].map((rr) => [0, 1, 2, 3, 4].map((cc) => `<rect x="${1184 + cc * 7}" y="${27 + rr * 7}" width="4" height="4" rx="0.8" fill="${c.line}" opacity="0.45"/>`).join("")).join("") +
@@ -2249,6 +2276,8 @@
     .robot-away { animation: dh-robot 6s ease-in-out infinite alternate; }
     .drift { animation: dh-drift 6s ease-in-out infinite alternate; }
     .drift.slow { animation-duration: 8s; }
+    .flap { animation: dh-flap 1.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
+    @keyframes dh-flap { 0% { transform: rotate(-5deg); } 100% { transform: rotate(4deg) scaleX(0.92); } }
     .twinkle { animation: dh-twinkle 3.2s ease-in-out infinite alternate; }
     .progress { animation: dh-progress 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
     .flow { stroke-dasharray: 0.1 12; stroke-linecap: round; animation: dh-flow 0.9s linear infinite; }
@@ -2257,6 +2286,7 @@
     .steam path { animation: dh-steam 2.4s ease-in-out infinite; }
     .steam path:nth-child(2) { animation-delay: -0.8s; }
     .steam path:nth-child(3) { animation-delay: -1.6s; }
+    .steam path:nth-child(4) { animation-delay: -0.4s; }
     .sway { animation: dh-sway 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center top; }
     .zzz text { animation: dh-zzz 3s ease-in-out infinite; }
     .sweep { animation: dh-sweep 1.8s ease-in-out infinite alternate; }
@@ -2281,7 +2311,7 @@
     @keyframes dh-drift { 0% { translate: 0 0; } 100% { translate: 6px 0; } }
     @keyframes dh-twinkle { 0% { opacity: 0.8; } 100% { opacity: 0.2; } }
     @keyframes dh-progress { 0% { transform: scaleX(0.3); } 100% { transform: scaleX(1); } }
-    @media (prefers-reduced-motion: reduce) { .blink, .pulse, .rain path, .robot-away, .progress, .drift, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
   `;
 
   if (!customElements.get(TAG)) customElements.define(TAG, DashboardHeaderBanner);

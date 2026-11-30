@@ -4,6 +4,10 @@
 
 ### Features
 - Four new scenes for dashboards organised by kind of device (#31): `heating` (heat rising over the radiator, the thermostat showing the temperature with its ring in the heating mode's color — comfort, eco, frost, off —, the boiler's flame), `lighting` (pendant lamps and a floor lamp lit by count or all at once, wall sockets with a plug and a green LED for each one on, a LED strip in its color), `weather` (the sky of a weather entity's condition: sun or moon, clouds, rain, snow, lightning, fog; the windsock and the anemometer in the wind, a thermometer) and `todo` (a sticky note per task to do on a cork board, a green tick when none is left, the first note red when one is overdue). French names work too: `chauffage`, `eclairage` / `lumieres`, `meteo`, `a_faire` / `suivi`.
+- The new scenes stay neutral when an entity is `unknown`, `unavailable` or missing: no heat and no red thermostat ring, a plain sky, an empty cork board rather than the "all done" tick. The weather scene converts temperatures in °F / K and wind speeds in m/s / mph / kn.
+
+### Fixes
+- Teen room and game room: a missing LED strip or neon sign entity no longer draws a black strip, it stays off.
 
 ## 1.7.3 - 2026-11-30
 
