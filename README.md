@@ -213,7 +213,7 @@ frontend:
     - /local/community/ha-dashboard-header/dashboard-header.js
 ```
 
-The dashboard resource can stay: the second copy does nothing. The `panels:` lists are read once per page load, from every dashboard of the sidebar, and again after a dashboard is edited.
+The dashboard resource can stay: the second copy does nothing. A bare URL like this one has no cache key (the Marketplace resource carries `?hacstag=…`), so the file checks with the server whether it changed and runs the current release under a key of its own: no browser (Safari included) keeps an old version after an update. The `panels:` lists are read once per page load, from every dashboard of the sidebar, and again after a dashboard is edited.
 
 ### Energy panel
 
