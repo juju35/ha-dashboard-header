@@ -1,6 +1,8 @@
 // Renders the dashboard header on a stand-in of Home Assistant's dashboard root and saves the README screenshots
 // and animations. Usage: npm run build && npm run screenshots  (the GIFs need ffmpeg on PATH)
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -208,6 +210,7 @@ const clipOf = async (page, s) => {
   return { x: 0, y: 0, width: s.width, height: Math.ceil(h) + 24 };
 };
 
+console.log(`DIAG cpu ${readFileSync("/proc/cpuinfo", "utf8").match(/model name\s*:\s*(.*)/)?.[1]} flags ${/avx512f/.test(readFileSync("/proc/cpuinfo", "utf8")) ? "avx512" : "no-avx512"}`);
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 for (const s of shots) {
   const page = await openPage(browser, s);
@@ -232,6 +235,8 @@ async function makeGif(s, { fps = 15, seconds = 2.4 } = {}) {
     await page.screenshot({ path: join(dir, `f${String(i).padStart(3, "0")}.png`), clip });
   }
   await page.close();
+  // DIAG (temporary): one hash per raw frame, to compare runs.
+  console.log(`DIAG ${s.file} ${readdirSync(dir).sort().map((f) => createHash("md5").update(readFileSync(join(dir, f))).digest("hex").slice(0, 6)).join(" ")}`);
   const out = join(work, `${s.file}.gif`);
   execFileSync("ffmpeg", [
     "-y",
