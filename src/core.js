@@ -11,6 +11,33 @@
   // Loaded twice (dashboard resource and frontend extra_module_url): the first copy does the work.
   if (window.dashboardHeader) return;
   const VERSION = "__VERSION__";
+  // A copy loaded from a bare URL (`extra_module_url`, a manual resource) has no cache key, unlike the Marketplace
+  // resource (`?hacstag=…`): a browser that keeps it (Safari above all) runs an old release, and as it loads first, the
+  // up-to-date resource then does nothing. Such a copy asks the server whether the file changed (a cheap 304 when it
+  // did not) and runs the file under a URL that carries its ETag / Last-Modified, so a new release is picked up on the
+  // next page load whatever the browser.
+  const ownUrl = () => {
+    try {
+      const m = String(new Error().stack).match(/(https?:\/\/[^\s()@]+?\.js(?:\?[^\s():]*)?)(?=:\d)/);
+      return m ? new URL(m[1]) : null;
+    } catch {
+      return null;
+    }
+  };
+  const self = typeof fetch === "function" ? ownUrl() : null;
+  if (self && !self.search) {
+    if (window.dashboardHeaderLoading) return;
+    window.dashboardHeaderLoading = true;
+    const run = (key) =>
+      import(`${self.href}?v=${encodeURIComponent(key)}`).catch((err) => {
+        window.dashboardHeaderLoading = false;
+        console.warn("dashboard-header: could not load", self.href, err);
+      });
+    fetch(self.href, { cache: "no-cache", credentials: "same-origin" })
+      .then((r) => run(r.headers.get("etag") || r.headers.get("last-modified") || String(Date.now())))
+      .catch(() => run(String(Date.now())));
+    return;
+  }
   const TAG = "dashboard-header-banner";
   const STYLE_ID = "dashboard-header-style";
   const BAND = 90; // illustrated band, ground bar included

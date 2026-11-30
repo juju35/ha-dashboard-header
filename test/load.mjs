@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { source } from "./source.mjs";
 
 
-export const load = () => {
+export const load = ({ filename, extra = {} } = {}) => {
   const registry = new Map();
   class HTMLElement {
     attachShadow() {
@@ -28,7 +28,7 @@ export const load = () => {
       observe() {}
       disconnect() {}
     },
-    console: { info() {} },
+    console: { info() {}, warn() {} },
     customElements: { get: (t) => registry.get(t), define: (t, c) => registry.set(t, c) },
     document: { querySelector: () => null, visibilityState: "hidden" },
     location: { pathname: "/dashboard-home/0", search: "" },
@@ -36,9 +36,11 @@ export const load = () => {
     requestAnimationFrame: () => 0,
     addEventListener() {},
     scrollY: 0,
+    URL,
+    ...extra,
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(source, sandbox);
+  vm.runInContext(source, sandbox, filename ? { filename } : undefined);
   return { ...sandbox.dashboardHeader, sandbox, dispatched: sandbox.dispatched, Banner: registry.get("dashboard-header-banner") };
 };
