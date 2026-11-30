@@ -353,3 +353,16 @@ test("no polling: dashboard, panel and theme changes come from the bus, subscrib
   d.watchBus(undefined);
   assert.equal(types.length, 6);
 });
+
+test("the current view follows the address, even when Home Assistant's _curView is behind", () => {
+  const d = load();
+  const views = [{ path: "home" }, { path: "lights" }, {}, { path: "garden" }];
+  d.sandbox.location.pathname = "/dashboard-home/garden";
+  assert.equal(d.currentViewIndex({ _curView: 1 }, views), 3);
+  d.sandbox.location.pathname = "/dashboard-home/2";
+  assert.equal(d.currentViewIndex({ _curView: 0 }, views), 2);
+  // No view in the address (the dashboard's first view) or an unknown one: Home Assistant's own index.
+  d.sandbox.location.pathname = "/dashboard-home";
+  assert.equal(d.currentViewIndex({ _curView: 1 }, views), 1);
+  assert.equal(d.currentViewIndex({}, views), 0);
+});

@@ -1678,10 +1678,14 @@
   // The app panel (src/panels/app/ha-panel-app.ts): its own small header (phones, sidebar always hidden) and the iframe.
   const findApp = () => findMain()?.shadowRoot?.querySelector("ha-panel-app") || document.querySelector("ha-panel-app");
   const panelKey = (app) => app?.panel?.url_path || decodeURIComponent(location.pathname.split("/")[1] || "");
+  // The view of the address first: it is right as soon as a tab is clicked, while Home Assistant may update its
+  // `_curView` only later (a view already shown once is brought back without any DOM change the banner sees).
   const currentViewIndex = (root, views) => {
-    if (typeof root._curView === "number") return root._curView;
     const seg = decodeURIComponent(location.pathname.split("/")[2] || "");
-    return Math.max(0, views.findIndex((v, n) => (v.path || String(n)) === seg));
+    const byPath = seg ? views.findIndex((v, n) => (v.path || String(n)) === seg) : -1;
+    if (byPath >= 0) return byPath;
+    if (typeof root?._curView === "number") return root._curView;
+    return 0;
   };
 
   // The native toolbar is kept (sidebar button, search, Assist, menu) and laid over the band; its own title and
@@ -2293,8 +2297,13 @@
     requestAnimationFrame(sync);
   }
 
-  window.addEventListener("location-changed", () => queue());
-  window.addEventListener("popstate", () => queue());
+  // A navigation: drawn on the next frame, and once more when Home Assistant has settled the new view.
+  const navigated = () => {
+    queue();
+    setTimeout(() => queue(), 250);
+  };
+  window.addEventListener("location-changed", navigated);
+  window.addEventListener("popstate", navigated);
   window.addEventListener("resize", () => queue());
   window.addEventListener(
     "scroll",
@@ -2318,6 +2327,6 @@
   });
   queue();
 
-  window.dashboardHeader = { VERSION, SCENES, vehicleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
+  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
   console.info(`%c DASHBOARD-HEADER %c ${VERSION} `, "color:#fff;background:#2459bd;font-weight:700", "color:#2459bd;background:#fff");
 })();
