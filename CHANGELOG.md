@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 - 2026-11-30
+
+### Features
+- Four new scenes for dashboards organised by kind of device (#31): `heating` (heat rising over the radiator, the thermostat showing the temperature with its ring in the heating mode's color — comfort, eco, frost, off —, the boiler's flame), `lighting` (pendant lamps and a floor lamp lit by count or all at once, wall sockets with a plug and a green LED for each one on, a LED strip in its color), `weather` (the sky of a weather entity's condition: sun or moon, clouds, rain, snow, lightning, fog; the windsock and the anemometer in the wind, a thermometer) and `todo` (a sticky note per task to do on a cork board, a green tick when none is left, the first note red when one is overdue). French names work too: `chauffage`, `eclairage` / `lumieres`, `meteo`, `a_faire` / `suivi`.
+
 ## 1.7.3 - 2026-11-30
 
 ### Fixes

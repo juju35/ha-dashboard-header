@@ -10,7 +10,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/images/icon.svg" alt="Dashboard Header" width="120"></p>
 
-**Illustrated headers for your Home Assistant dashboards**, in the style of the ha-* cards: each dashboard gets a 90 px scene (a house, devices, cars, energy, a server rack, security, family, a terrace, a garden, a pool, a veranda, the entrance and every room of the house) that follows the state of your home, with its title, a live subtitle, a status pill and calm text tabs — or a compact bar with pill tabs. Light and dark, with day and night scenes.
+**Illustrated headers for your Home Assistant dashboards**, in the style of the ha-* cards: each dashboard gets a 90 px scene (a house, devices, cars, energy, a server rack, security, family, a terrace, a garden, a pool, a veranda, the entrance, every room of the house, heating, lighting, the weather and tasks to do) that follows the state of your home, with its title, a live subtitle, a status pill and calm text tabs — or a compact bar with pill tabs. Light and dark, with day and night scenes.
 
 | Light | Dark |
 |---|---|
@@ -20,6 +20,7 @@
 
 - **Twenty-one scenes**, one per kind of dashboard: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur` (English names work too: `home`, `devices`, `cars`, `energy`, `system`, `security`, `family`, `outdoor`).
 - **Rooms, entrances, garden, pool and veranda**: `living_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`, `entrance` (outside), `entryway` (inside), `garden`, `pool`, `veranda` (their French names work too: `salon`, `cuisine`, `salle_a_manger`, `chambre_d_amis`, `cinema`, `salle_de_sport`, `atelier`, `cave`, `grenier`, `salle_de_bain`, `toilettes`, `chambre_parents`, `chambre_bebe`, `chambre_enfant`, `chambre_ado`, `couloir`, `bureau`, `buanderie`, `salle_de_jeux`, `entree`, `entree_interieure`, `jardin`, `piscine`, `veranda`; spaces and accents are fine: `Salle de bain`, `chambre bébé`).
+- **Pages by kind**: `heating` (radiator, thermostat, boiler), `lighting` (lights and plugs), `weather` (the sky of your weather entity) and `todo` (a sticky note per task) — French names work too: `chauffage`, `eclairage`, `meteo`, `a_faire` / `suivi`.
 - **The scene follows your home**: lit windows when the lights are on, the robot vacuum leaving its dock, the meter showing today's Tempo color, a blinking LED on the server rack, the alarm shield turning red, rain on the terrace… (`scene_state`, any entity or template).
 - **Live title, subtitle and status pill** from entities or templates, rendered by Home Assistant.
 - **Two modes**: `illustrated` (band + text tabs) or `compact` (one bar, pill tabs) — or `auto`: illustrated on a computer, compact on a phone. The illustrated header **folds to the compact bar when you scroll**, and unfolds at the top.
@@ -109,11 +110,47 @@ views:
         lamp: light.terrace
 ```
 
+### Pages by kind: heating, lighting, weather, to do
+
+Dashboards organised by kind of device rather than by room have their own scenes:
+
+```yaml
+views:
+  - title: Heating
+    dashboard_header:
+      scene: heating               # or chauffage
+      scene_state:
+        heating: "{{ state_attr('climate.living_room', 'hvac_action') }}"
+        temperature: sensor.living_room_temperature
+        mode: select.radiators_preset   # comfort, eco, frost…
+        boiler: binary_sensor.boiler_flame
+  - title: Lighting
+    dashboard_header:
+      scene: lighting              # or eclairage
+      scene_state:
+        lights: "{{ states.light | selectattr('state', 'eq', 'on') | list | count }}"
+        plugs: "{{ states.switch | selectattr('state', 'eq', 'on') | list | count }}"
+        led: light.shelf_strip
+  - title: Weather
+    dashboard_header:
+      scene: weather               # or meteo
+      scene_state:
+        condition: weather.home
+        temperature: sensor.outdoor_temperature
+        wind: sensor.wind_speed
+  - title: To do
+    dashboard_header:
+      scene: todo                  # or a_faire, suivi
+      scene_state:
+        tasks: todo.chores         # a to-do list's state is its number of items to do
+        overdue: binary_sensor.chores_overdue
+```
+
 ### Options reference
 
 | Option | Default | Description |
 |---|---|---|
-| `scene` | `maison` | The illustration: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur`, a room (`living_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`), `entrance`, `entryway`, `garden`, `pool`, `veranda`, or `none` (band without a picture). English and French aliases accepted. |
+| `scene` | `maison` | The illustration: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur`, a room (`living_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`), `entrance`, `entryway`, `garden`, `pool`, `veranda`, a page by kind (`heating`, `lighting`, `weather`, `todo`), or `none` (band without a picture). English and French aliases accepted. |
 | `mode` | `illustrated` | `illustrated` (90 px band and text tabs), `compact` (64 px bar, pill tabs) or `auto` (compact where Home Assistant lays the page out for a phone, illustrated elsewhere; follows rotation and resizing). |
 | `compact_below` | — | With `mode: auto`: switch to compact under this window width, in px (e.g. `600`), instead of Home Assistant's phone layout. |
 | `collapse_on_scroll` | `true` | Illustrated mode: fold to the compact bar once the page scrolls, unfold at the top. |
@@ -323,6 +360,18 @@ The `panels:` lists are read when the panel opens (see [App panels](#app-panels-
 | `veranda` | `blinds` | The roof blinds drawn to their closed share (`open`, `closed`, or a cover position, 100 = open). |
 | | `lights` | The hanging lights are lit. |
 | | `fan` | The ceiling fan turns. |
+| `heating` | `heating` | Heat rises over the radiator, its valve turns red and the thermostat's ring pulses when on (`heat`, `heating`, `comfort`… — e.g. the `hvac_action` of a climate entity). |
+| | `temperature` | The temperature shown on the thermostat. |
+| | `mode` | The thermostat's ring color: red for comfort / heat, blue for `eco` / `away` / `night`, cyan for `frost`, gray for `off`. |
+| | `boiler` | The boiler's flame burns and its LED is green. |
+| `lighting` | `lights` | The three pendant lamps and the floor lamp: a number lights that many, an on state all of them (e.g. a count of lights on, or a light group). |
+| | `plugs` | The wall sockets: a plug in and a green LED for each one on (a number or an on state, up to three); the side table's lamp with the first one. |
+| | `led` | The LED strip under the shelf in this color (a palette name or CSS color; amber when simply on). |
+| `weather` | `condition` | The sky of a weather entity's state: `sunny` / `clear-night` (sun or moon), `partlycloudy` (default), `cloudy`, `rainy` / `pouring` (rain), `snowy` (snow), `lightning` / `lightning-rainy` (a flash), `fog`, `windy`. |
+| | `temperature` | The thermometer rises from −10 to 40 °C, blue at 0 °C or less. |
+| | `wind` | From 30 (or an on state) the windsock flies and the anemometer turns. |
+| `todo` | `tasks` | A sticky note per task on the cork board, up to six (a to-do entity's state is its number of items to do); a green tick when none is left. |
+| | `overdue` | The first note turns red and pulses, a day is circled on the calendar. |
 
 "On" means `on`, `true`, `open`, `home`, `cleaning`, `running`, `armed_*`, a number above 0…
 
@@ -364,6 +413,10 @@ The `panels:` lists are read when the panel opens (see [App panels](#app-panels-
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-gym.png" alt="Gym scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-gym-dark.png" alt="Gym scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-workshop.png" alt="Workshop scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-workshop-dark.png" alt="Workshop scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-veranda.png" alt="Veranda scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-veranda-dark.png" alt="Veranda scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-heating.png" alt="Heating scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-heating-dark.png" alt="Heating scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-lighting.png" alt="Lighting scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-lighting-dark.png" alt="Lighting scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-weather.png" alt="Weather scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-weather-dark.png" alt="Weather scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-todo.png" alt="To do scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-todo-dark.png" alt="To do scene, dark" width="420"> |
 
 ### Cars: driveway and station layouts
 
@@ -442,6 +495,10 @@ Each animated state of the scenes (still when the system asks for reduced motion
 | Gym: treadmill and fan on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/gym-running.gif" alt="Gym: treadmill and fan on" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/gym-running-dark.gif" alt="Gym: treadmill and fan on, dark" width="380"> |
 | Workshop: 3D printing, saw on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/workshop-busy.gif" alt="Workshop: 3D printing, saw on" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/workshop-busy-dark.gif" alt="Workshop: 3D printing, saw on, dark" width="380"> |
 | Veranda: blinds closed, fan on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/veranda-fan.gif" alt="Veranda: blinds closed, fan on" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/veranda-fan-dark.gif" alt="Veranda: blinds closed, fan on, dark" width="380"> |
+| Heating: radiator, thermostat and boiler on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/heating-on.gif" alt="Heating: radiator, thermostat and boiler on" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/heating-on-dark.gif" alt="Heating: radiator, thermostat and boiler on, dark" width="380"> |
+| Weather: storm, wind | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-storm.gif" alt="Weather: storm, wind" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-storm-dark.gif" alt="Weather: storm, wind, dark" width="380"> |
+| Weather: snow, below zero | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-snow.gif" alt="Weather: snow, below zero" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-snow-dark.gif" alt="Weather: snow, below zero, dark" width="380"> |
+| To do: a task overdue | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/todo-overdue.gif" alt="To do: a task overdue" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/todo-overdue-dark.gif" alt="To do: a task overdue, dark" width="380"> |
 
 ## How it works
 

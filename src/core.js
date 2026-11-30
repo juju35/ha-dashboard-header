@@ -422,15 +422,25 @@
     `<path d="M${x + 6 + w * 0.3} 60 Q${x + 6 + w * 0.3} 54 ${x + 14 + w * 0.3} 54 H${x + w - 8} Q${x + w - 4} 54 ${x + w - 4} 60 V68 H${x + 6 + w * 0.3}Z" fill="${duvet}"/>` +
     Array.from({ length: pillows }, (_, i) => `<rect x="${x + 10 + i * 6}" y="${52 - i * 3}" width="22" height="9" rx="4.5" fill="${c.white}" stroke="${c.line}" stroke-width="0.6"/>`).join("") +
     `<rect x="${x + 6}" y="74" width="3" height="4" fill="${c.wood}"/><rect x="${x + w - 7}" y="74" width="3" height="4" fill="${c.wood}"/>`;
+  // A colored light (LED strip, neon sign): none when off, the fallback when simply on, else its color (a palette name
+  // or a CSS color).
+  const lightColor = (raw, mode, fallback) =>
+    raw == null || raw === "" || /^(off|false|0|none|unavailable|unknown)$/i.test(String(raw)) ? null : truthy(raw) ? fallback : colorOf(raw, mode, fallback);
+  // How many of `max` things are on: a number (e.g. a count of lights on), or all of them when simply on.
+  const countOn = (v, max) => {
+    const n = numOf(v);
+    if (n !== null) return Math.max(0, Math.min(max, Math.round(n)));
+    return truthy(v) ? max : 0;
+  };
   const frame = (c, x, y, w, h, inner) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${c.wood}"/><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${inner}"/>`;
   // Soft per-mode colors of the room scenes (duvets, toys, towels).
   const ROOM = {
     light: { duvet: "#b9c4ec", baby: "#f5c9d3", babyWall: "#f6eef0", kid: "#f2c94c", kid2: "#e86f5c", kid3: "#5b9bd5", teen: "#6b5bd6", towel: "#5fb8c9", tile: "#d8e4ea", bath: "#ffffff",
       water: "#7ccfe4", glow: "#c4f4ff", cover: "#8fa3b8", felt: "#2f8a58", sofa: "#8fa6c9",
-      stone: "#c9ccd2", wine: "#8a2b3a", guest: "#c9dccb", seat: "#7a2e3e", curtain: "#9a3346" },
+      stone: "#c9ccd2", wine: "#8a2b3a", guest: "#c9dccb", seat: "#7a2e3e", curtain: "#9a3346", cork: "#d8b98a" },
     dark: { duvet: "#3b4470", baby: "#6a4652", babyWall: "#2a2529", kid: "#9a7f2a", kid2: "#8a4337", kid3: "#2f5a82", teen: "#4a3fa0", towel: "#2d6e7a", tile: "#2a333b", bath: "#c9d0db",
       water: "#1f5f73", glow: "#3fb6d4", cover: "#3a4658", felt: "#1d5a3a", sofa: "#3f4d6a",
-      stone: "#323843", wine: "#5e1f2a", guest: "#34483a", seat: "#4e1f2a", curtain: "#5a1f2b" },
+      stone: "#323843", wine: "#5e1f2a", guest: "#34483a", seat: "#4e1f2a", curtain: "#5a1f2b", cork: "#4d3d2b" },
   };
 
   const SCENES = {
@@ -831,8 +841,7 @@
       draw: (c, st, p, mode) => {
         const r = ROOM[mode];
         const pc = truthy(st.pc);
-        const ledRaw = st.led;
-        const ledColor = ledRaw == null || ledRaw === "" || /^(off|false|0|none|unavailable|unknown)$/i.test(String(ledRaw)) ? null : truthy(ledRaw) ? p.violet : colorOf(ledRaw, mode, p.violet);
+        const ledColor = lightColor(st.led, mode, p.violet);
         return (
           floorStrip(c, c.floor2) +
           (ledColor ? `<rect x="0" y="0" width="1600" height="22" fill="${esc(ledColor)}" opacity="0.12"/><rect x="0" y="2" width="1600" height="3" fill="${esc(ledColor)}"/>` : `<rect x="0" y="2" width="1600" height="3" fill="${c.line}" opacity="0.5"/>`) +
@@ -1165,8 +1174,7 @@
         const on = truthy(st.lights);
         const tv = truthy(st.tv);
         const arcade = truthy(st.arcade);
-        const neonRaw = st.neon;
-        const neon = neonRaw == null || neonRaw === "" || /^(off|false|0|none|unavailable|unknown)$/i.test(String(neonRaw)) ? null : truthy(neonRaw) ? p.violet : colorOf(neonRaw, mode, p.violet);
+        const neon = lightColor(st.neon, mode, p.violet);
         const screenOn = mode === "dark" ? "#18344a" : "#cfe9f5";
         return (
           floorStrip(c, c.floor2) +
@@ -1545,6 +1553,183 @@
         );
       },
     },
+    heating: {
+      icon: "mdi:radiator",
+      accent: "red",
+      bg: "wall",
+      keys: ["heating", "temperature", "mode", "boiler"],
+      // A radiator under the window (heat rising while it heats), the wall thermostat showing the temperature, its
+      // ring in the heating mode's color, an armchair with a throw, the wall-hung boiler (its flame lit when on).
+      draw: (c, st, p, mode) => {
+        const r = ROOM[mode];
+        const hs = String(st.heating ?? "").toLowerCase();
+        const heat = truthy(st.heating) || /heating|chauff|comfort|confort|boost/.test(hs);
+        const m = String(st.mode ?? "").toLowerCase();
+        const ring = /frost|hors|antigel/.test(m) ? p.cyan : /eco|away|absent|night|nuit/.test(m) ? p.blue : /off|arret|arrêt/.test(m) ? p.gray : heat || m ? p.red : c.line;
+        const t = numOf(st.temperature);
+        const boiler = truthy(st.boiler);
+        let fins = "";
+        for (let x = 1010; x < 1096; x += 8) fins += `<path d="M${x} 52 V74" stroke="${c.line}" stroke-width="0.8" opacity="0.55"/>`;
+        return (
+          floorStrip(c) +
+          roomWindow(c, mode, 1024, 12, 48, 30) +
+          (heat
+            ? `<g class="steam" fill="none" stroke="${p.red}" stroke-width="2" stroke-linecap="round" opacity="0.6"><path d="M1030 46 q-4 -5 0 -10"/><path d="M1048 46 q-4 -5 0 -10"/><path d="M1066 46 q-4 -5 0 -10"/><path d="M1084 46 q-4 -5 0 -10"/></g>`
+            : "") +
+          `<rect x="1004" y="50" width="96" height="26" rx="3" fill="${c.white}" stroke="${c.line}"/>${fins}` +
+          `<path d="M1100 70 H1108 V80" fill="none" stroke="${c.line}" stroke-width="2"/><rect x="1102" y="58" width="8" height="10" rx="2" fill="${heat ? p.red : c.appl}" stroke="${c.line}" stroke-width="0.8"/>` +
+          `<path d="M1010 76 v4 M1094 76 v4" stroke="${c.line}" stroke-width="2"/>` +
+          plant(c, 980, 78) +
+          `<circle cx="1140" cy="34" r="14" fill="${c.appl}" stroke="${c.line}"/><circle class="${heat ? "pulse" : ""}" cx="1140" cy="34" r="11" fill="none" stroke="${ring}" stroke-width="2.4"/>` +
+          (t !== null ? svgText(1140, 37, `${Math.round(t * 10) / 10}°`, c.text, 7.5) : `<circle cx="1140" cy="34" r="2" fill="${c.line}"/>`) +
+          `<path d="M1166 52 Q1166 44 1174 44 H1202 Q1210 44 1210 52 V64 H1166Z" fill="${r.seat}"/><rect x="1160" y="60" width="56" height="10" rx="4" fill="${r.seat}"/>` +
+          `<path d="M1180 44 H1196 V60 L1190 66 L1184 60 L1180 66Z" fill="${r.duvet}"/><path d="M1166 70 V78 M1210 70 V78" stroke="${c.wood}" stroke-width="2.4"/>` +
+          `<rect x="1246" y="14" width="34" height="44" rx="4" fill="${c.appl}" stroke="${c.line}"/><rect x="1254" y="22" width="18" height="12" rx="2" fill="${c.rack}"/>` +
+          (boiler
+            ? `<path class="pulse" d="M1263 32 q-5 -3 -2 -8 q1 3 3 3 q-1 -3 2 -5 q1 4 2 5 q2 3 -1 5z" fill="${p.amber}"/>`
+            : `<circle cx="1263" cy="28" r="1.6" fill="${c.line}"/>`) +
+          `<circle cx="1256" cy="46" r="2" fill="${c.line}"/><circle cx="1270" cy="46" r="2" fill="${boiler ? p.green : c.line}"/>` +
+          `<path d="M1252 58 V80 M1260 58 V80 M1268 58 V80 M1276 58 V80" stroke="${c.line}" stroke-width="2"/>` +
+          ground(c.wood)
+        );
+      },
+    },
+    lighting: {
+      icon: "mdi:lightbulb-group",
+      accent: "amber",
+      bg: "wall",
+      keys: ["lights", "plugs", "led"],
+      // Three pendant lamps and a floor lamp (as many lit as `lights` says, or all of them when on), a shelf with its
+      // LED strip in its color, wall sockets (a plug in and a green LED for each one on), a lamp on a side table.
+      draw: (c, st, p, mode) => {
+        const lit = countOn(st.lights, 4);
+        const plugs = countOn(st.plugs, 3);
+        const led = lightColor(st.led, mode, p.amber);
+        const socket = (x, on) =>
+          `<rect x="${x - 8}" y="54" width="16" height="16" rx="3" fill="${c.appl}" stroke="${c.line}"/><circle cx="${x}" cy="62" r="5" fill="${c.wall}" stroke="${c.line}" stroke-width="0.6"/>` +
+          `<circle cx="${x - 2}" cy="62" r="0.9" fill="${c.line}"/><circle cx="${x + 2}" cy="62" r="0.9" fill="${c.line}"/>` +
+          (on
+            ? `<rect x="${x - 4}" y="58" width="8" height="8" rx="2" fill="${c.rack}"/><path d="M${x} 66 Q${x} 80 ${x + 12} 80" fill="none" stroke="${c.rack}" stroke-width="1.6"/><circle cx="${x + 6}" cy="56.5" r="1.4" fill="${p.green}"/>`
+            : "");
+        return (
+          floorStrip(c) +
+          ceilingLamp(c, 990, lit >= 1, 12) +
+          ceilingLamp(c, 1050, lit >= 2, 22) +
+          ceilingLamp(c, 1110, lit >= 3, 12) +
+          (lit >= 4 ? `<circle cx="1160" cy="26" r="18" fill="${c.lampOn}" opacity="0.22"/>` : "") +
+          `<path d="M1160 30 V76 M1152 78 H1168" stroke="${c.line}" stroke-width="2"/><path d="M1150 30 L1154 18 H1166 L1170 30Z" fill="${lit >= 4 ? c.lampOn : c.lamp}"/>` +
+          (led ? `<rect x="1196" y="36" width="96" height="14" fill="${esc(led)}" opacity="0.16"/>` : "") +
+          `<rect x="1194" y="30" width="100" height="5" rx="1" fill="${c.wood}"/><rect x="1196" y="35" width="96" height="2" fill="${led ? esc(led) : c.line}" opacity="${led ? 1 : 0.5}"/>` +
+          `<rect x="1204" y="20" width="10" height="10" rx="1" fill="${c.clay}"/><rect x="1218" y="16" width="5" height="14" fill="${ROOM[mode].kid3}"/><rect x="1224" y="18" width="5" height="12" fill="${ROOM[mode].kid2}"/>` +
+          `<path d="M1268 30 a6 6 0 0 1 12 0Z" fill="${c.tree}"/>` +
+          socket(1214, plugs >= 1) +
+          socket(1240, plugs >= 2) +
+          socket(1266, plugs >= 3) +
+          `<rect x="1288" y="64" width="26" height="4" rx="1" fill="${c.wood}"/><path d="M1292 68 V78 M1310 68 V78" stroke="${c.wood}" stroke-width="2"/>` +
+          tableLamp(c, 1301, 62, plugs >= 1) +
+          ground(c.wood)
+        );
+      },
+    },
+    weather: {
+      icon: "mdi:weather-partly-cloudy",
+      accent: "blue",
+      bg: "sky",
+      keys: ["condition", "temperature", "wind"],
+      // The sky of the weather entity's condition (sun or moon, clouds, rain, snow, a flash of lightning, fog) over a
+      // house, a windsock and a weather station: its anemometer turns and the sock flies in the wind, the
+      // thermometer rises with the temperature.
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
+        const s = String(st.condition ?? "").toLowerCase();
+        const storm = /lightning|thunder|orage/.test(s);
+        const snow = /snow|neige|hail|gr[eê]le/.test(s);
+        const rain = /rain|pouring|pluie|averse|drizzle|bruine/.test(s) || /lightning-rainy/.test(s);
+        const fog = /fog|brouillard|mist|brume|haz/.test(s);
+        const partly = !s || /partly|eclaircie|éclaircie|variable/.test(s);
+        const overcast = !partly && (/cloud|nuag|couvert|overcast/.test(s) || rain || snow || storm);
+        const w = numOf(st.wind);
+        const windy = /wind|vent/.test(s) || (w === null ? truthy(st.wind) : w >= 30);
+        const t = numOf(st.temperature);
+        const level = t === null ? 0.5 : Math.max(0.08, Math.min(1, (t + 10) / 50));
+        const cloudFill = storm || /pouring/.test(s) ? c.line : c.cloud;
+        const cloud = (x, y, k = 1) => `<g class="drift" fill="${cloudFill}"><ellipse cx="${x}" cy="${y}" rx="${26 * k}" ry="${8 * k}"/><ellipse cx="${x + 18 * k}" cy="${y - 6 * k}" rx="${16 * k}" ry="${8 * k}"/></g>`;
+        const drops = (x) => `<g class="rain" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round"><path d="M${x - 14} 30 l-3 7"/><path d="M${x} 32 l-3 7"/><path d="M${x + 14} 30 l-3 7"/><path d="M${x + 28} 33 l-3 7"/></g>`;
+        const flakes = (x) => `<g class="rain" stroke="${mode === "dark" ? c.white : c.line}" stroke-width="3.4" stroke-linecap="round"><path d="M${x - 12} 32 h0.01"/><path d="M${x + 2} 35 h0.01"/><path d="M${x + 16} 31 h0.01"/><path d="M${x + 30} 34 h0.01"/></g>`;
+        return (
+          (overcast || fog ? "" : stars(c, [[680, 16, 1.2], [820, 30, 1], [1250, 12, 1.2]])) +
+          (overcast ? "" : sun(c, narrow, 1000, 26, 13)) +
+          (overcast ? cloud(980, 20) + cloud(1060, 16, 1.2) + cloud(1150, 22, 0.9) : cloud(1024, 32, 0.8)) +
+          (rain ? drops(978) + drops(1062) + drops(1150) : "") +
+          (snow ? flakes(980) + flakes(1064) + flakes(1152) : "") +
+          (storm ? `<path class="blink" d="M1078 26 L1068 44 H1076 L1070 60 L1088 38 H1080 L1086 26Z" fill="${p.amber}"/>` : "") +
+          hills(c, "M0 74 Q200 60 420 70 T860 64 T1400 68 V90 H0z") +
+          tree(c, 950, 58, 12) +
+          housePlain(c, 1110, mode === "dark") +
+          (fog
+            ? `<g class="drift" stroke="${c.white}" stroke-width="3" stroke-linecap="round" opacity="0.65"><path d="M930 54 H1060 M1090 54 H1240"/><path d="M960 64 H1130 M1150 64 H1290"/><path d="M940 74 H1040 M1070 74 H1220"/></g>`
+            : "") +
+          `<path d="M1250 86 V34" stroke="${c.line}" stroke-width="2"/>` +
+          (windy
+            ? `<g class="drift"><path d="M1251 34 L1284 37 V43 L1251 46Z" fill="${p.red}"/><path d="M1262 35 V45 M1273 36 V44" stroke="${c.white}" stroke-width="3"/></g>`
+            : `<path d="M1251 34 L1256 58 H1248Z" fill="${p.red}"/><path d="M1248.5 42 H1253.5 M1249 50 H1255" stroke="${c.white}" stroke-width="2.4"/>`) +
+          `<path d="M1300 86 V30" stroke="${c.line}" stroke-width="2.4"/>` +
+          `<g class="${windy ? "spin" : ""}"><path d="M1288 26 H1312 M1300 14 V38" stroke="${c.line}" stroke-width="1.4"/><circle cx="1288" cy="26" r="3" fill="${c.line}"/><circle cx="1312" cy="26" r="3" fill="${c.line}"/><circle cx="1300" cy="14" r="3" fill="${c.line}"/><circle cx="1300" cy="38" r="3" fill="${c.line}"/></g>` +
+          `<rect x="1312" y="44" width="10" height="32" rx="5" fill="${c.white}" stroke="${c.line}"/><circle cx="1317" cy="77" r="6" fill="${t !== null && t <= 0 ? p.blue : p.red}"/>` +
+          `<rect x="1315" y="${Math.round(76 - 28 * level)}" width="4" height="${Math.round(28 * level)}" rx="2" fill="${t !== null && t <= 0 ? p.blue : p.red}"/>` +
+          ground(c.grass)
+        );
+      },
+    },
+    todo: {
+      icon: "mdi:clipboard-check-outline",
+      accent: "violet",
+      bg: "wall",
+      keys: ["tasks", "overdue"],
+      // A cork board with a sticky note per task to do (a green tick when none is left, the first note red when one is
+      // overdue), a checklist on its clipboard, a wall calendar, a desk with its lamp, a mug and a pencil pot.
+      draw: (c, st, p, mode) => {
+        const r = ROOM[mode];
+        const n = countOn(st.tasks, 6);
+        const late = truthy(st.overdue);
+        const colors = [r.kid, r.baby, r.kid3, r.guest, r.kid, r.baby];
+        const slots = [[996, 18, -4], [1024, 20, 3], [1052, 17, -2], [1000, 40, 2], [1028, 41, -3], [1056, 40, 4]];
+        const note = (i) => {
+          const [x, y, a] = slots[i];
+          const red = late && i === 0;
+          return (
+            `<g class="${red ? "pulse" : ""}" transform="rotate(${a} ${x + 10} ${y + 9})"><rect x="${x}" y="${y}" width="20" height="18" rx="1" fill="${red ? p.red : colors[i]}"/>` +
+            `<path d="M${x + 4} ${y + 8} H${x + 16} M${x + 4} ${y + 12} H${x + 13}" stroke="${red ? "#ffffff" : c.line}" stroke-width="1" opacity="0.7"/><circle cx="${x + 10}" cy="${y + 2.5}" r="1.8" fill="${red ? c.white : p.red}"/></g>`
+          );
+        };
+        const done = n === 0;
+        const row = (y, ticked) =>
+          `<rect x="1118" y="${y - 3.5}" width="7" height="7" rx="1.5" fill="${c.white}" stroke="${c.line}" stroke-width="0.8"/>` +
+          (ticked ? `<path d="M1119.5 ${y} l2 2 l4 -4.5" fill="none" stroke="${p.green}" stroke-width="1.6" stroke-linecap="round"/>` : "") +
+          `<path d="M1129 ${y} H${ticked ? 1146 : 1150}" stroke="${c.line}" stroke-width="1.2" opacity="${ticked ? 0.45 : 0.8}"/>`;
+        return (
+          floorStrip(c) +
+          frame(c, 984, 10, 108, 54, r.cork) +
+          (done
+            ? `<path d="M1022 38 l12 12 l24 -26" fill="none" stroke="${p.green}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`
+            : Array.from({ length: n }, (_, i) => note(i)).join("")) +
+          `<rect x="1110" y="16" width="48" height="58" rx="3" fill="${c.wood}"/><rect x="1114" y="22" width="40" height="49" fill="${c.paper}"/>` +
+          `<rect x="1124" y="12" width="20" height="8" rx="2" fill="${c.line}"/>` +
+          row(32, true) +
+          row(44, done || n < 3) +
+          row(56, done) +
+          `<rect x="1180" y="14" width="40" height="36" rx="2" fill="${c.paper}" stroke="${c.line}" stroke-width="0.8"/><rect x="1180" y="14" width="40" height="9" rx="2" fill="${p.red}"/>` +
+          [0, 1, 2].map((rr) => [0, 1, 2, 3, 4].map((cc) => `<rect x="${1184 + cc * 7}" y="${27 + rr * 7}" width="4" height="4" rx="0.8" fill="${c.line}" opacity="0.45"/>`).join("")).join("") +
+          (late ? `<circle cx="${1186 + 2 * 7}" cy="${36}" r="4.5" fill="none" stroke="${p.red}" stroke-width="1.4"/>` : "") +
+          `<rect x="1170" y="58" width="130" height="5" rx="1" fill="${c.wood}"/><path d="M1176 63 V78 M1294 63 V78" stroke="${c.wood}" stroke-width="3"/>` +
+          `<rect x="1178" y="53" width="22" height="5" rx="1" fill="${c.white}" stroke="${c.line}" stroke-width="0.6"/>` +
+          `<rect x="1214" y="48" width="10" height="10" rx="2" fill="${r.kid3}"/><path d="M1224 51 q4 0 4 3 t-4 3" fill="none" stroke="${r.kid3}" stroke-width="1.4"/>` +
+          `<rect x="1240" y="48" width="9" height="10" rx="1.5" fill="${c.clay}"/><path d="M1242 48 L1240 38 M1245 48 V36 M1247 48 L1251 39" stroke="${c.line}" stroke-width="1.4"/>` +
+          tableLamp(c, 1284, 56, true) +
+          plant(c, 1318, 78) +
+          ground(c.wood)
+        );
+      },
+    },
   };
   const SCENE_ALIASES = { home: "maison", house: "maison", devices: "equipements", equipment: "equipements", "équipements": "equipements", cars: "voitures", vehicles: "voitures", energy: "energie", "énergie": "energie", system: "systeme", "système": "systeme", security: "securite", "sécurité": "securite", family: "famille", outdoor: "exterieur", "extérieur": "exterieur",
     // The rooms, entrances and garden have English names; their French names (and a few others) are aliases.
@@ -1564,7 +1749,12 @@
     cave: "cellar", basement: "cellar", sous_sol: "cellar", cave_a_vin: "cellar", wine_cellar: "cellar", grenier: "attic", combles: "attic", loft: "attic",
     chambre_d_amis: "guest_room", chambre_amis: "guest_room", chambre_invites: "guest_room", guest: "guest_room", guests: "guest_room",
     home_cinema: "home_cinema", cinema: "home_cinema", home_theater: "home_cinema", home_theatre: "home_cinema", salle_de_cinema: "home_cinema",
-    salle_de_sport: "gym", fitness: "gym", home_gym: "gym", atelier: "workshop", bricolage: "workshop", veranda: "veranda", sunroom: "veranda", conservatory: "veranda" };
+    salle_de_sport: "gym", fitness: "gym", home_gym: "gym", atelier: "workshop", bricolage: "workshop", veranda: "veranda", sunroom: "veranda", conservatory: "veranda",
+    // The pages by kind: heating, lighting (lights and plugs), weather, tasks to do.
+    chauffage: "heating", heat: "heating", radiateur: "heating", radiateurs: "heating", radiators: "heating", thermostat: "heating", thermostats: "heating",
+    eclairage: "lighting", lumiere: "lighting", lumieres: "lighting", lights: "lighting", lumieres_et_prises: "lighting", eclairage_et_prises: "lighting", lights_and_plugs: "lighting", prises: "lighting", plugs: "lighting",
+    meteo: "weather", forecast: "weather", previsions: "weather",
+    to_do: "todo", a_faire: "todo", suivi: "todo", suivi_a_faire: "todo", taches: "todo", tasks: "todo", todo_list: "todo", to_do_list: "todo", checklist: "todo" };
   const sceneName = (v) => {
     const raw = String(v ?? "maison").toLowerCase();
     if (SCENES[raw]) return raw;

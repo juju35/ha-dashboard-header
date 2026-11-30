@@ -62,6 +62,14 @@ test("scene names: French, English aliases and accents; unknown falls back to ma
     ["salle de sport", "gym"],
     ["atelier", "workshop"],
     ["véranda", "veranda"],
+    ["chauffage", "heating"],
+    ["Éclairage", "lighting"],
+    ["lumières", "lighting"],
+    ["Météo", "weather"],
+    ["weather", "weather"],
+    ["À faire", "todo"],
+    ["Suivi à faire", "todo"],
+    ["to-do", "todo"],
     ["nope", "maison"],
   ])
     assert.equal(dh.sceneName(given), want, given);
@@ -136,7 +144,7 @@ test("templates are recognised", () => {
 });
 
 test("every scene draws a complete SVG in both themes, whatever its state", () => {
-  const states = [{}, { lights: "on", vacuum: "cleaning", appliance: "on", printer: "on", vehicles: 1, tempo: "rouge", power: "on", alert: "error", alarm: "triggered", lock: "open", camera_privacy: "on", school: "off", bin: "vert", rain: "on", lamp: "on", light: "on", humidity: "85", fan: "on", occupied: "on", shutter: "40", sleep: "on", night_light: "on", music: "on", pc: "on", led: "cyan", door: "opening", car: "off", motion: "on", busy: "on", washer: "on", dryer: "on", doorbell: "on", mailbox: "on", parcel: "on", watering: "on", mower: "mowing", pump: "on", heater: "on", cleaner: "on", cover: "50", tv: "on", arcade: "on", neon: "cyan", cooking: "on", oven: "on", hood: "on", dishwasher: "on", water_heater: "on", leak: "on", skylight: "closed", projector: "on", sound: "on", treadmill: "on", saw: "on", blinds: "50" }];
+  const states = [{}, { lights: "on", vacuum: "cleaning", appliance: "on", printer: "on", vehicles: 1, tempo: "rouge", power: "on", alert: "error", alarm: "triggered", lock: "open", camera_privacy: "on", school: "off", bin: "vert", rain: "on", lamp: "on", light: "on", humidity: "85", fan: "on", occupied: "on", shutter: "40", sleep: "on", night_light: "on", music: "on", pc: "on", led: "cyan", door: "opening", car: "off", motion: "on", busy: "on", washer: "on", dryer: "on", doorbell: "on", mailbox: "on", parcel: "on", watering: "on", mower: "mowing", pump: "on", heater: "on", cleaner: "on", cover: "50", tv: "on", arcade: "on", neon: "cyan", cooking: "on", oven: "on", hood: "on", dishwasher: "on", water_heater: "on", leak: "on", skylight: "closed", projector: "on", sound: "on", treadmill: "on", saw: "on", blinds: "50", heating: "heating", temperature: "19.5", mode: "eco", boiler: "on", plugs: "2", condition: "lightning-rainy", wind: "40", tasks: "4", overdue: "on" }];
   for (const [name, scene] of Object.entries(dh.SCENES)) {
     assert.match(scene.icon, /^mdi:/);
     for (const mode of ["light", "dark"]) {
@@ -149,6 +157,32 @@ test("every scene draws a complete SVG in both themes, whatever its state", () =
       }
     }
   }
+});
+
+test("pages by kind: heating, lighting, weather and to-do follow their state", () => {
+  const p = dh.PALETTE.light;
+  const draw = (name, st) => dh.SCENES[name].draw(sky("light"), st, p, "light");
+  // Heating: heat waves and the thermostat's temperature only when given.
+  assert.match(draw("heating", { heating: "heating", temperature: "19.5" }), /class="steam"[\s\S]*>19\.5°</);
+  assert.doesNotMatch(draw("heating", { heating: "idle" }), /class="steam"|°</);
+  assert.match(draw("heating", { mode: "eco" }), new RegExp(`stroke="${p.blue}" stroke-width="2.4"`));
+  // Lighting: a count lights that many lamps, an on state all four; one plug per count.
+  const lit = (svg) => (svg.match(/fill="light-lampOn"/g) || []).length;
+  assert.equal(lit(draw("lighting", { lights: "0" })), 0);
+  assert.ok(lit(draw("lighting", { lights: "on" })) > lit(draw("lighting", { lights: "2" })));
+  assert.equal((draw("lighting", { plugs: "2" }).match(new RegExp(`fill="${p.green}"`, "g")) || []).length, 2);
+  // Weather: rain, snow, a flash, wind.
+  assert.match(draw("weather", { condition: "rainy" }), /class="rain" stroke="#/);
+  assert.match(draw("weather", { condition: "snowy" }), /h0\.01/);
+  assert.match(draw("weather", { condition: "lightning" }), /class="blink"/);
+  assert.match(draw("weather", { wind: "45" }), /class="spin"/);
+  assert.doesNotMatch(draw("weather", { condition: "sunny", wind: "5" }), /class="(rain|blink|spin)"/);
+  // To do: a note per task (six at most), a tick when none is left, the first note red when overdue.
+  const notes = (svg) => (svg.match(/<g class="[a-z]*" transform="rotate\(/g) || []).length;
+  assert.equal(notes(draw("todo", { tasks: "3" })), 3);
+  assert.equal(notes(draw("todo", { tasks: "12" })), 6);
+  assert.equal(notes(draw("todo", { tasks: "0" })), 0);
+  assert.match(draw("todo", { tasks: "2", overdue: "on" }), /class="pulse"/);
 });
 
 test("every language has every string", () => {
