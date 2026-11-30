@@ -236,7 +236,11 @@ async function makeGif(s, { fps = 15, seconds = 2.4 } = {}) {
   }
   await page.close();
   // DIAG (temporary): keep the raw frames of the flow captures, and one hash per raw frame, to compare runs.
-  if (/^(energy-now|gym-running)/.test(s.file)) execFileSync("cp", ["-r", dir, `/tmp/diag-${s.file}`]);
+  if (/^(energy-now|gym-running)/.test(s.file)) {
+    const tag = /avx512f/.test(readFileSync("/proc/cpuinfo", "utf8")) ? "avx512" : "avx2";
+    mkdirSync(`${root}screenshots/diag-${tag}`, { recursive: true });
+    execFileSync("cp", ["-r", dir, `${root}screenshots/diag-${tag}/${s.file}`]);
+  }
   console.log(`DIAG ${s.file} ${readdirSync(dir).sort().map((f) => createHash("md5").update(readFileSync(join(dir, f))).digest("hex").slice(0, 6)).join(" ")}`);
   const out = join(work, `${s.file}.gif`);
   execFileSync("ffmpeg", [
