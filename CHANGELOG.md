@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1 - 2026-11-30
+
+### Fixes
+- The banner shows again when the file is loaded from a bare URL (the Marketplace resource `/local/community/…`, `extra_module_url`, a manual resource) (#34). Since 1.7.4 such a copy handed over to a copy re-imported under a cache key, which left some browsers with no banner at all; it now runs at once, as up to 1.7.3, and only checks with the server in the background whether the file changed: a newer file replaces the browser's cached copy and runs on the next page load.
+
 ## 1.8.0 - 2026-11-30
 
 ### Features
