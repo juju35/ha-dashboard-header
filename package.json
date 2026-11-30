@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs && node --check dist/dashboard-header.js",
-    "test": "node --test test/*.test.mjs",
+    "test": "TZ=UTC LC_ALL=C.UTF-8 node --test test/*.test.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "license": "MIT",
