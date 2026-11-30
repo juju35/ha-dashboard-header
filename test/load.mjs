@@ -40,5 +40,5 @@ export const load = () => {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox);
-  return { ...sandbox.dashboardHeader, dispatched: sandbox.dispatched, Banner: registry.get("dashboard-header-banner") };
+  return { ...sandbox.dashboardHeader, sandbox, dispatched: sandbox.dispatched, Banner: registry.get("dashboard-header-banner") };
 };

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.3 - 2026-11-30
+
+### Fixes
+- Tabs: the banner keeps following the tab changes on dashboards with many views. A view already shown once is brought back by Home Assistant without any change the banner sees, and its own view index may be updated only later: after a few tab changes the banner stayed on an earlier view. The current view now comes from the address first, and the banner is drawn once more a little after each navigation.
+
 ## 1.7.2 - 2026-11-28
 
 ### Fixes
