@@ -221,14 +221,24 @@ for (const s of shots) {
   await page.close();
 }
 
+// A state with an animated stroke dash (the dots of the power flows, the treadmill belt): repainted frame after frame
+// on one page, its dots come out a few levels apart from one runner's CPU to another (AVX-512 or not), so its GIF was
+// rewritten on every pull request. Drawn on a fresh page, each frame is the same on every runner.
+const dashAnimated = () => animations().some((a) => a.effect?.getKeyframes().some((k) => "strokeDashoffset" in k));
+
 // Records one animated state as a looping GIF: every animation is paused and stepped frame by frame, so the GIF is
 // identical whatever the machine's speed. Only the band is recorded, at the page width.
 async function makeGif(s, { fps = 15, seconds = 2.4 } = {}) {
-  const page = await openPage(browser, s);
+  let page = await openPage(browser, s);
+  const fresh = await page.evaluate(`(() => { const animations = ${animations}; return (${dashAnimated})(); })()`);
   const clip = { x: 0, y: 0, width: s.width, height: 90 };
   const dir = mkdtempSync(join(tmpdir(), "dh-frames-"));
   const frames = Math.round(fps * seconds);
   for (let i = 0; i < frames; i++) {
+    if (fresh && i) {
+      await page.close();
+      page = await openPage(browser, s);
+    }
     const n = await page.evaluate(
       `(() => { const all = (${animations})(); for (const a of all) { a.pause(); a.currentTime = ${(i * 1000) / fps}; } return all.length; })()`,
     );
