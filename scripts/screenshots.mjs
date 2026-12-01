@@ -88,6 +88,8 @@ const ICONS = Object.fromEntries(
     "lightbulb-group",
     "weather-partly-cloudy",
     "clipboard-check-outline",
+    "package-up",
+    "account-group",
     "menu",
     "magnify",
     "comment-processing-outline",

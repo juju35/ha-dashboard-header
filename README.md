@@ -10,7 +10,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/images/icon.svg" alt="Dashboard Header" width="120"></p>
 
-**Illustrated headers for your Home Assistant dashboards**, in the style of the ha-* cards: each dashboard gets a 90 px scene (a house, devices, cars, energy, a server rack, security, family, a terrace, a garden, a pool, a veranda, the entrance, every room of the house, heating, lighting, the weather and tasks to do) that follows the state of your home, with its title, a live subtitle, a status pill and calm text tabs — or a compact bar with pill tabs. Light and dark, with day and night scenes.
+**Illustrated headers for your Home Assistant dashboards**, in the style of the ha-* cards: each dashboard gets a 90 px scene (a house, devices, cars, energy, a server rack, security, family, a terrace, a garden, a pool, a veranda, the entrance, every room of the house, heating, lighting, the weather, tasks to do, updates and who is home) that follows the state of your home, with its title, a live subtitle, a status pill and calm text tabs — or a compact bar with pill tabs. Light and dark, with day and night scenes.
 
 | Light | Dark |
 |---|---|
@@ -20,7 +20,7 @@
 
 - **Thirty-seven scenes**, one per kind of dashboard, room or page: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur` (English names work too: `home`, `devices`, `cars`, `energy`, `system`, `security`, `family`, `outdoor`).
 - **Rooms, entrances, garden, pool and veranda**: `living_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`, `entrance` (outside), `entryway` (inside), `garden`, `pool`, `veranda` (their French names work too: `salon`, `cuisine`, `salle_a_manger`, `chambre_d_amis`, `cinema`, `salle_de_sport`, `atelier`, `cave`, `grenier`, `salle_de_bain`, `toilettes`, `chambre_parents`, `chambre_bebe`, `chambre_enfant`, `chambre_ado`, `couloir`, `bureau`, `buanderie`, `salle_de_jeux`, `entree`, `entree_interieure`, `jardin`, `piscine`, `veranda`; spaces and accents are fine: `Salle de bain`, `chambre bébé`).
-- **Pages by kind**: `heating` (radiator, thermostat, boiler), `lighting` (lights and plugs), `weather` (the sky of your weather entity) and `todo` (a sticky note per task) — French names work too: `chauffage`, `eclairage`, `meteo`, `a_faire` / `suivi`.
+- **Pages by kind**: `heating` (radiator, thermostat, boiler), `lighting` (lights and plugs), `weather` (the sky of your weather entity) and `todo` (a sticky note per task), `updates` (the updates waiting to install) and `people` (who is home, in a zone or away) — French names work too: `chauffage`, `eclairage`, `meteo`, `a_faire` / `suivi`, `mises_a_jour`, `personnes` / `presence`.
 - **The scene follows your home**: lit windows when the lights are on, the robot vacuum leaving its dock, the meter showing today's Tempo color, a blinking LED on the server rack, the alarm shield turning red, rain on the terrace… (`scene_state`, any entity or template).
 - **Live title, subtitle and status pill** from entities or templates, rendered by Home Assistant.
 - **Two modes**: `illustrated` (band + text tabs) or `compact` (one bar, pill tabs) — or `auto`: illustrated on a computer, compact on a phone. The illustrated header **folds to the compact bar when you scroll**, and unfolds at the top.
@@ -110,7 +110,7 @@ views:
         lamp: light.terrace
 ```
 
-### Pages by kind: heating, lighting, weather, to do
+### Pages by kind: heating, lighting, weather, to do, updates, people
 
 Dashboards organised by kind of device rather than by room have their own scenes:
 
@@ -144,13 +144,28 @@ views:
       scene_state:
         tasks: todo.chores         # a to-do list's state is its number of items to do
         overdue: binary_sensor.chores_overdue
+  - title: Updates
+    dashboard_header:
+      scene: updates               # or mises_a_jour
+      scene_state:
+        updates: "{{ states.update | selectattr('state', 'eq', 'on') | list | count }}"
+        installing: "{{ states.update | selectattr('attributes.in_progress', 'eq', true) | list | count > 0 }}"
+  - title: People
+    dashboard_header:
+      scene: people                # or personnes, presence
+      scene_state:
+        people:                    # person entities: their picture, name and state (home, a zone, away)
+          - person.alex
+          - person.sam
+          - name: Guest            # or an object: name, picture, color, and a state given by an entity or a template
+            state: device_tracker.guest_phone
 ```
 
 ### Options reference
 
 | Option | Default | Description |
 |---|---|---|
-| `scene` | `maison` | The illustration: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur`, a room (`living_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`), `entrance`, `entryway`, `garden`, `pool`, `veranda`, a page by kind (`heating`, `lighting`, `weather`, `todo`), or `none` (band without a picture). English and French aliases accepted. |
+| `scene` | `maison` | The illustration: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur`, a room (`living_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`), `entrance`, `entryway`, `garden`, `pool`, `veranda`, a page by kind (`heating`, `lighting`, `weather`, `todo`, `updates`, `people`), or `none` (band without a picture). English and French aliases accepted. |
 | `mode` | `illustrated` | `illustrated` (90 px band and text tabs), `compact` (64 px bar, pill tabs) or `auto` (compact where Home Assistant lays the page out for a phone, illustrated elsewhere; follows rotation and resizing). |
 | `compact_below` | — | With `mode: auto`: switch to compact under this window width, in px (e.g. `600`), instead of Home Assistant's phone layout. |
 | `collapse_on_scroll` | `true` | Illustrated mode: fold to the compact bar once the page scrolls, unfold at the top. |
@@ -372,6 +387,9 @@ The `panels:` lists are read when the panel opens (see [App panels](#app-panels-
 | | `wind` | From 30 km/h (or an on state) the windsock flies and the anemometer turns (an entity in m/s, mph or kn is converted; a plain number is read as km/h). |
 | `todo` | `tasks` | A sticky note per task on the cork board, up to six (a to-do entity's state is its number of items to do); a green tick when none is left (`0` or `off`); an empty board when `unknown`, `unavailable` or the entity is missing. |
 | | `overdue` | The first note turns red and pulses, a day is circled on the calendar. |
+| `updates` | `updates` | A row per update on the screen, up to three (Home Assistant's own first), and the count in a badge (amber); a big green tick when none is left (`0`, `off`, `unknown`, `unavailable` or the entity missing). A number is a count (e.g. the update entities on), an on state one update. |
+| | `installing` | While updates wait: a progress bar runs on the first row and the refresh arrow turns (blue). |
+| `people` | `people` | A list of up to six people: `person.*` entities (their picture, else their initial on a color of the palette; their state) or objects `{ entity, name, picture, color, state }` whose `state` can be an entity (a device tracker…) or a template. Each avatar floats as a pin over where they are: over the house (lit, with the count) when `home`, over a zone's pin with its name when in a zone (two pins at most: a third zone joins the second one's label), grayed on a cloud when `not_home`, `unknown` or missing. Three avatars at most per place, the rest in a `+N` bubble. |
 
 "On" means `on`, `true`, `open`, `home`, `cleaning`, `running`, `armed_*`, a number above 0…
 
@@ -417,6 +435,10 @@ The `panels:` lists are read when the panel opens (see [App panels](#app-panels-
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-lighting.png" alt="Lighting scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-lighting-dark.png" alt="Lighting scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-weather.png" alt="Weather scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-weather-dark.png" alt="Weather scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-todo.png" alt="To do scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-todo-dark.png" alt="To do scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-updates.png" alt="Updates scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-updates-dark.png" alt="Updates scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/updates-done.png" alt="Updates scene: everything up to date" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/updates-done-dark.png" alt="Updates scene: everything up to date, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-people.png" alt="People scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-people-dark.png" alt="People scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/people-zones.png" alt="People scene: two zones, nobody home" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/people-zones-dark.png" alt="People scene: two zones, nobody home, dark" width="420"> |
 
 ### Cars: driveway and station layouts
 
@@ -499,6 +521,7 @@ Each animated state of the scenes (still when the system asks for reduced motion
 | Weather: storm, wind | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-storm.gif" alt="Weather: storm, wind" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-storm-dark.gif" alt="Weather: storm, wind, dark" width="380"> |
 | Weather: snow, below zero | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-snow.gif" alt="Weather: snow, below zero" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/weather-snow-dark.gif" alt="Weather: snow, below zero, dark" width="380"> |
 | To do: a task overdue | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/todo-overdue.gif" alt="To do: a task overdue" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/todo-overdue-dark.gif" alt="To do: a task overdue, dark" width="380"> |
+| Updates: installing | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/updates-installing.gif" alt="Updates: installing" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/updates-installing-dark.gif" alt="Updates: installing, dark" width="380"> |
 
 ## How it works
 

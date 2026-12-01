@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 - 2026-12-01
+
+### Features
+- Two new scenes (#40): `updates` (a screen listing the updates waiting to install, Home Assistant's own first, the count in a badge; a progress bar and a turning refresh arrow while installing, a green tick when all is up to date) and `people` (each person's avatar — their picture, else their initial — floats as a pin over the house when home, over a zone's pin with its name, or grayed on a cloud when away; the house lit and the count beside it when someone is home; two zone pins at most, three avatars per place and a `+N` bubble beyond). People are `person.*` entities or objects whose state can be an entity or a template. French names work too: `mises_a_jour`, `personnes` / `presence`.
+
 ## 1.8.1 - 2026-11-30
 
 ### Fixes
