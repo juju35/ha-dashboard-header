@@ -70,6 +70,10 @@ test("scene names: French, English aliases and accents; unknown falls back to ma
     ["À faire", "todo"],
     ["Suivi à faire", "todo"],
     ["to-do", "todo"],
+    ["Mises à jour", "updates"],
+    ["updates", "updates"],
+    ["Personnes", "people"],
+    ["présence", "people"],
     ["nope", "maison"],
   ])
     assert.equal(dh.sceneName(given), want, given);
@@ -144,7 +148,7 @@ test("templates are recognised", () => {
 });
 
 test("every scene draws a complete SVG in both themes, whatever its state", () => {
-  const states = [{}, { lights: "on", vacuum: "cleaning", appliance: "on", printer: "on", vehicles: 1, tempo: "rouge", power: "on", alert: "error", alarm: "triggered", lock: "open", camera_privacy: "on", school: "off", bin: "vert", rain: "on", lamp: "on", light: "on", humidity: "85", fan: "on", occupied: "on", shutter: "40", sleep: "on", night_light: "on", music: "on", pc: "on", led: "cyan", door: "opening", car: "off", motion: "on", busy: "on", washer: "on", dryer: "on", doorbell: "on", mailbox: "on", parcel: "on", watering: "on", mower: "mowing", pump: "on", heater: "on", cleaner: "on", cover: "50", tv: "on", arcade: "on", neon: "cyan", cooking: "on", oven: "on", hood: "on", dishwasher: "on", water_heater: "on", leak: "on", skylight: "closed", projector: "on", sound: "on", treadmill: "on", saw: "on", blinds: "50", heating: "heating", temperature: "19.5", mode: "eco", boiler: "on", plugs: "2", condition: "lightning-rainy", wind: "40", tasks: "4", overdue: "on" }];
+  const states = [{}, { lights: "on", vacuum: "cleaning", appliance: "on", printer: "on", vehicles: 1, tempo: "rouge", power: "on", alert: "error", alarm: "triggered", lock: "open", camera_privacy: "on", school: "off", bin: "vert", rain: "on", lamp: "on", light: "on", humidity: "85", fan: "on", occupied: "on", shutter: "40", sleep: "on", night_light: "on", music: "on", pc: "on", led: "cyan", door: "opening", car: "off", motion: "on", busy: "on", washer: "on", dryer: "on", doorbell: "on", mailbox: "on", parcel: "on", watering: "on", mower: "mowing", pump: "on", heater: "on", cleaner: "on", cover: "50", tv: "on", arcade: "on", neon: "cyan", cooking: "on", oven: "on", hood: "on", dishwasher: "on", water_heater: "on", leak: "on", skylight: "closed", projector: "on", sound: "on", treadmill: "on", saw: "on", blinds: "50", heating: "heating", temperature: "19.5", mode: "eco", boiler: "on", plugs: "2", condition: "lightning-rainy", wind: "40", tasks: "4", overdue: "on", updates: "150", installing: "on", people: [{ name: "Ana", state: "home" }, { name: "Bo", state: "Work" }, { name: "Cy", state: "School" }, { name: "Di", state: "Gym" }, { name: "Ed", state: "not_home" }, "person.missing"] }];
   for (const [name, scene] of Object.entries(dh.SCENES)) {
     assert.match(scene.icon, /^mdi:/);
     for (const mode of ["light", "dark"]) {
@@ -157,6 +161,76 @@ test("every scene draws a complete SVG in both themes, whatever its state", () =
       }
     }
   }
+});
+
+test("updates: a row per update (three at most), a badge with the count, a tick when none is left", () => {
+  const p = dh.PALETTE.light;
+  const draw = (st, narrow) => dh.SCENES.updates.draw(sky("light"), st, p, "light", undefined, undefined, narrow);
+  const pills = (svg) => (svg.match(/width="22" height="8" rx="4"/g) || []).length;
+  const tick = (svg) => svg.includes("M1123 40 l7 7");
+  assert.equal(pills(draw({ updates: "2" })), 2);
+  assert.equal(pills(draw({ updates: "12" })), 3);
+  assert.match(draw({ updates: "12" }), />12</);
+  assert.match(draw({ updates: "250" }), />99\+</);
+  assert.equal(pills(draw({ updates: "on" })), 1);
+  assert.ok(tick(draw({ updates: "0" })));
+  for (const v of [undefined, "", "unknown", "unavailable", "sensor.missing_updates"]) {
+    const svg = draw({ updates: v });
+    assert.ok(tick(svg) && pills(svg) === 0, `updates ${v}`);
+  }
+  // Installing: the refresh arrow turns and a progress bar runs, only while updates wait.
+  assert.match(draw({ updates: "3", installing: "on" }), /class="spin"/);
+  assert.match(draw({ updates: "3", installing: "on" }), /class="progress"/);
+  assert.doesNotMatch(draw({ updates: "0", installing: "on" }), /class="(spin|progress)"/);
+  // On phones the desk moves left, clear of the band's right edge (1250).
+  assert.match(draw({ updates: "3" }, true), /translate\(-40 0\)/);
+});
+
+test("people: home, zones and away from person states, entities or templates; pictures and overflow", () => {
+  const p = dh.PALETTE.light;
+  const hass = {
+    states: {
+      "person.ana": { state: "home", attributes: { friendly_name: "Ana", entity_picture: "/api/image/serve/ana/512x512" } },
+      "person.bo": { state: "Work", attributes: { friendly_name: "Bo" } },
+      "device_tracker.cy_phone": { state: "home", attributes: {} },
+    },
+  };
+  const list = dh.peopleList(["person.ana", "person.bo", { name: "Cy", state: "device_tracker.cy_phone" }, { name: "Di", state: "{{ x }}" }, "person.missing"], hass, () => "School");
+  assert.deepEqual(
+    list.map((w) => [w.name, w.where, w.zone]),
+    [
+      ["Ana", "home", ""],
+      ["Bo", "zone", "Work"],
+      ["Cy", "home", ""],
+      ["Di", "zone", "School"],
+      ["person.missing", "away", ""],
+    ],
+  );
+  assert.equal(list[0].picture, "/api/image/serve/ana/512x512");
+  // Only http(s) or site-relative pictures; the initial keeps an emoji whole.
+  assert.equal(dh.peopleList([{ name: "X", picture: "javascript:alert(1)" }])[0].picture, null);
+  assert.equal(dh.peopleList([{ name: "😀 Joy" }])[0].initial, "😀");
+  assert.equal(dh.peopleList(Array.from({ length: 9 }, (_, i) => ({ name: `P${i}` }))).length, 6);
+  const draw = (people, narrow) => dh.SCENES.people.draw(sky("light"), { people }, p, "light", hass, () => "School", narrow);
+  // The house lit and the count beside it when someone is home.
+  const svg = draw(["person.ana", "person.bo"]);
+  assert.match(svg, /<image href="\/api\/image\/serve\/ana\/512x512"/);
+  assert.match(svg, />Work</);
+  assert.match(svg, /fill="light-winOn"/);
+  assert.doesNotMatch(draw([{ name: "Bo", state: "not_home" }]), /fill="light-winOn"/);
+  // Two pins at most: a third zone joins the second one's label; four at home show two avatars and "+2".
+  const zones = draw([{ name: "A", state: "Work" }, { name: "B", state: "School" }, { name: "C", state: "Gym" }]);
+  assert.match(zones, />Work</);
+  assert.match(zones, />School \+1</);
+  const crowd = draw(["home", "home", "home", "home"].map((state, i) => ({ name: `H${i}`, state })));
+  assert.match(crowd, />\+2</);
+  assert.equal((crowd.match(/class="drift"/g) || []).length, 2);
+  // A long zone name is cut.
+  assert.match(draw([{ name: "A", state: "Lycée Chateaubriand" }]), />Lycée Chate…</);
+  // Clip ids are unique within one drawing.
+  const ids = (draw(["person.ana", { name: "Z", state: "home", picture: "/a.png" }]).match(/clipPath id="([^"]+)"/g) || []);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.match(draw(["person.ana"], true), /translate\(-50 0\)/);
 });
 
 test("pages by kind: heating, lighting, weather and to-do follow their state", () => {

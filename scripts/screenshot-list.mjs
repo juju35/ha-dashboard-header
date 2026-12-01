@@ -41,6 +41,8 @@ const VIEWS = {
   lighting: ["Lighting", "Lights", "Plugs"],
   weather: ["Weather", "Forecast", "Rain"],
   todo: ["To do", "Shopping", "Chores"],
+  updates: ["Updates", "Add-ons", "Integrations"],
+  people: ["People", "Map", "History"],
 };
 
 // One dashboard per scene: its title, views, and the header block of its YAML.
@@ -91,6 +93,16 @@ export const DASHBOARDS = {
   lighting: { title: "Lighting", header: { scene: "lighting", subtitle: "2 lights on · 1 plug on", status: { text: "3 on", color: "amber" }, scene_state: { lights: "2", plugs: "1", led: "amber" } } },
   weather: { title: "Weather", header: { scene: "weather", subtitle: "12 °C · partly cloudy · wind 8 km/h", status: { text: "No rain", color: "green" }, scene_state: { condition: "partlycloudy", temperature: "12", wind: "8" } } },
   todo: { title: "To do", header: { scene: "todo", subtitle: "3 tasks · next: water the plants", status: { text: "3 to do", color: "violet" }, scene_state: { tasks: "3", overdue: "off" } } },
+  updates: { title: "Updates", header: { scene: "updates", subtitle: "3 updates · Home Assistant Core 2026.12", status: { text: "3 updates", color: "amber" }, scene_state: { updates: "3", installing: "off" } } },
+  people: {
+    title: "People",
+    header: {
+      scene: "people",
+      subtitle: "2 at home · 1 at work · 1 away",
+      status: { text: "2 home", color: "green" },
+      scene_state: { people: [{ name: "Alex", state: "home" }, { name: "Sam", state: "Work" }, { name: "Lou", state: "home" }, { name: "Max", state: "not_home" }] },
+    },
+  },
 };
 export const viewsOf = (scene) => VIEWS[scene].map((title, i) => ({ title, path: `v${i}` }));
 
@@ -112,7 +124,7 @@ export const shots = [
   // scene-office, scene-laundry, scene-entrance, scene-entryway, scene-garden, scene-pool, scene-game_room,
   // scene-living_room, scene-kitchen, scene-dining_room, scene-cellar, scene-attic, scene-guest_room,
   // scene-home_cinema, scene-gym, scene-workshop, scene-veranda, scene-heating, scene-lighting, scene-weather,
-  // scene-todo.
+  // scene-todo, scene-updates, scene-people.
   ...Object.keys(DASHBOARDS).flatMap((scene) => twins(`scene-${scene}`, scene)),
   // Compact mode, desktop and phone; folded on scroll; the illustrated header on a phone.
   // The cars scene's other layouts: the driveway (the compact is away, its spot left empty) and the station.
@@ -141,6 +153,24 @@ export const shots = [
   }),
   ...twins("energy-electricity", "energie", {
     header: { status: { text: "Blue day", color: "blue" }, scene_state: { layout: "electricity", tempo: "Blue", period: "HC", solar: "0.8", battery: "82" } },
+  }),
+  // Updates: everything up to date (the tick). People: two zones, the second gathering a third one, and a "+N" bubble.
+  ...twins("updates-done", "updates", { header: { subtitle: "Everything is up to date", status: { text: "Up to date", color: "green" }, scene_state: { updates: "0" } } }),
+  ...twins("people-zones", "people", {
+    header: {
+      subtitle: "Nobody home · 5 out · 1 away",
+      status: { text: "Away", color: "gray" },
+      scene_state: {
+        people: [
+          { name: "Alex", state: "Work" },
+          { name: "Sam", state: "School" },
+          { name: "Lou", state: "School" },
+          { name: "Max", state: "School" },
+          { name: "Eli", state: "Gym" },
+          { name: "Noa", state: "not_home" },
+        ],
+      },
+    },
   }),
   ...twins("compact", "maison", { header: { mode: "compact" } }),
   ...twins("compact-phone", "maison", { width: 390, narrow: true, header: { mode: "compact" } }),
@@ -190,6 +220,7 @@ export const gifs = [
   ...twins("heating-on", "heating", { header: { status: { text: "Heating", color: "red" }, scene_state: { heating: "heating", temperature: "19", mode: "comfort", boiler: "on" } } }),
   ...twins("weather-storm", "weather", { header: { status: { text: "Storm", color: "red" }, scene_state: { condition: "lightning-rainy", temperature: "16", wind: "45" } } }),
   ...twins("weather-snow", "weather", { header: { status: { text: "Snow", color: "blue" }, scene_state: { condition: "snowy", temperature: "-2", wind: "5" } } }),
+  ...twins("updates-installing", "updates", { header: { subtitle: "Installing Core 2026.12 · 2 waiting", status: { text: "Installing", color: "blue" }, scene_state: { updates: "3", installing: "on" } } }),
   ...twins("todo-overdue", "todo", { header: { status: { text: "1 overdue", color: "red" }, scene_state: { tasks: "5", overdue: "on" } } }),
   ...twins("energy-now", "energie", { header: { status: { text: "1.24 kW", color: "amber" }, scene_state: { layout: "now", grid: "0.44", solar: "0.8" } } }),
 ];

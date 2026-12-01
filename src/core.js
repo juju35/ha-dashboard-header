@@ -191,6 +191,14 @@
     `<path d="M${x + 0.6} 39 Q${x + 0.6} 36 ${x + 4.6} 36 H${x + 8.6}" fill="none" stroke="${v.pole}" stroke-width="1.2"/>` +
     `<rect x="${x + 4.6}" y="36" width="7" height="2.4" rx="1" fill="${v.pole}"/>` +
     `<rect x="${x + 5.6}" y="38.2" width="5" height="1.2" rx="0.6" fill="${v.bulb}"/>`;
+  // A value inside a list item (a car's `home`, a person's `state`): a template (rendered by the banner), an entity id
+  // (its state) or a literal.
+  const readValue = (v, hass, val) => {
+    if (v == null) return undefined;
+    if (isTemplate(v)) return val ? val(v) : undefined;
+    if (typeof v === "string" && ENTITY_ID.test(v)) return hass?.states?.[v]?.state;
+    return v;
+  };
   // Where each picture parks on the road (x of its 124 × 66 box, as in ha-vehicle-card), for one to three vehicles.
   const PARKING = { 1: [1150], 2: [1066, 1196], 3: [1000, 1116, 1232] };
   // The vehicles of the cars scene: a list of picture entities (image.*, or any entity with an entity_picture, e.g.
@@ -205,12 +213,7 @@
     };
     // An object can also tell whether the car is at home ({ home: device_tracker / binary sensor / template value })
     // and whether its tank is low ({ low: … }), for the driveway and station layouts.
-    const flag = (v) => {
-      if (v == null) return undefined;
-      if (isTemplate(v)) return val ? val(v) : undefined;
-      if (typeof v === "string" && ENTITY_ID.test(v)) return hass?.states?.[v]?.state;
-      return v;
-    };
+    const flag = (v) => readValue(v, hass, val);
     if (Array.isArray(raw))
       return raw.slice(0, 3).map((v) => {
         const o = v && typeof v === "object" ? v : {};
@@ -478,6 +481,153 @@
     dark: { duvet: "#3b4470", baby: "#6a4652", babyWall: "#2a2529", kid: "#9a7f2a", kid2: "#8a4337", kid3: "#2f5a82", teen: "#4a3fa0", towel: "#2d6e7a", tile: "#2a333b", bath: "#c9d0db",
       water: "#1f5f73", glow: "#3fb6d4", cover: "#3a4658", felt: "#1d5a3a", sofa: "#3f4d6a",
       stone: "#323843", wine: "#5e1f2a", guest: "#34483a", seat: "#4e1f2a", curtain: "#5a1f2b", cork: "#4d3d2b" },
+  };
+
+  // ---- Updates and people (the updates and people scenes) ----
+  // How many updates wait: a number (a count of update entities on), else one when simply on.
+  const updateCount = (v) => {
+    const n = numOf(v);
+    if (n !== null) return Math.max(0, Math.round(n));
+    return known(v) && truthy(v) ? 1 : 0;
+  };
+  // A round count badge (99+ beyond, in a smaller type).
+  const countBadge = (x, y, n, color) => {
+    const text = n > 99 ? "99+" : String(n);
+    return `<circle cx="${x}" cy="${y}" r="9" fill="${color}"/>${svgText(x, y + (text.length > 2 ? 2.7 : 3.6), text, "#ffffff", text.length > 2 ? 7.5 : 10.5)}`;
+  };
+  // The first character of a name (an emoji or an accented letter kept whole), upper case.
+  const initialOf = (name) => (Array.from(String(name ?? "").trim())[0] || "?").toUpperCase();
+  // A label cut to `max` characters with an ellipsis.
+  const shorten = (s, max) => {
+    const chars = Array.from(String(s ?? ""));
+    return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : chars.join("");
+  };
+  // The people of the people scene: person entities (their state: home, not_home or a zone's name; their picture and
+  // name), or { entity, name, picture, state, color } objects whose state can be an entity (a device tracker…) or a
+  // template. At most six.
+  const peopleList = (raw, hass, val) => {
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    const pictureOf = (v) => (typeof v === "string" && /^(https?:\/\/|\/)/.test(v) ? v : null);
+    return list.slice(0, 6).map((v) => {
+      const o = v && typeof v === "object" ? v : { entity: v };
+      const e = typeof o.entity === "string" ? hass?.states?.[o.entity] : null;
+      const name = String(o.name ?? e?.attributes?.friendly_name ?? o.entity ?? "?");
+      const state = String(readValue(o.state, hass, val) ?? e?.state ?? "");
+      const s = state.trim().toLowerCase();
+      const where = s === "home" ? "home" : !known(state) || s === "not_home" || s === "away" ? "away" : "zone";
+      return { name, initial: initialOf(name), picture: pictureOf(o.picture ?? e?.attributes?.entity_picture), where, zone: where === "zone" ? state.trim() : "", color: o.color };
+    });
+  };
+
+  // The updates scene: a screen on a desk listing the updates (Home Assistant's own first, a progress bar on it while
+  // installing, the count in a badge), a refresh arrow that turns while installing, a green tick when all is up to date.
+  const updatesDraw = (c, st, p, mode, narrow) => {
+    const n = updateCount(st.updates);
+    const installing = n > 0 && truthy(st.installing);
+    const state = n === 0 ? p.green : installing ? p.blue : p.amber;
+    const icons = [p.blue, p.violet, p.amber];
+    const row = (i) => {
+      const y = 22 + i * 13;
+      return (
+        (i === 0
+          ? `<path d="M1086 ${y + 8} V${y + 3.5} L1090 ${y} L1094 ${y + 3.5} V${y + 8}Z" fill="${p.blue}"/>`
+          : `<rect x="1086" y="${y}" width="8" height="8" rx="2" fill="${icons[i]}"/>`) +
+        `<rect x="1098" y="${y + 1}" width="${44 - i * 8}" height="2.6" rx="1.3" fill="${c.line}" opacity="0.7"/>` +
+        (installing && i === 0
+          ? `<rect x="1098" y="${y + 5.4}" width="56" height="2" rx="1" fill="${c.line}" opacity="0.3"/><rect class="progress" x="1098" y="${y + 5.4}" width="56" height="2" rx="1" fill="${p.blue}"/>`
+          : "") +
+        `<rect x="1160" y="${y}" width="22" height="8" rx="4" fill="${installing && i === 0 ? p.blue : p.amber}"/>` +
+        `<path d="M1171 ${y + 6} V${y + 2.4} M1169 ${y + 4} L1171 ${y + 2} L1173 ${y + 4}" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    };
+    // (on phones the desk moves left, clear of the right edge of the band)
+    return (
+      floorStrip(c) +
+      `<g transform="translate(${narrow ? -40 : 0} 0)">` +
+      plant(c, 1010, 78) +
+      `<rect x="1074" y="12" width="120" height="58" rx="4" fill="${c.rack}"/><rect x="1078" y="16" width="112" height="48" rx="2" fill="${mode === "dark" ? "#1a2030" : "#f4f7fb"}"/>` +
+      (n > 0
+        ? Array.from({ length: Math.min(n, 3) }, (_, i) => row(i)).join("")
+        : `<path d="M1123 40 l7 7 l15.4 -16.8" fill="none" stroke="${p.green}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`) +
+      `<path d="M1126 70 L1122 78 H1146 L1142 70" fill="${c.line}"/>` +
+      (n > 0 ? countBadge(1192, 14, n, state) : "") +
+      `<rect x="1050" y="78" width="200" height="4" rx="1" fill="${c.wood}"/>` +
+      `<rect x="1206" y="70" width="18" height="8" rx="2" fill="${ROOM[mode].kid3}"/><path d="M1224 72 q4 0 4 2.5 t-4 2.5" fill="none" stroke="${ROOM[mode].kid3}" stroke-width="1.4"/>` +
+      `<g class="${installing ? "spin" : ""}"><path d="M1262 44 a12 12 0 1 1 -3.5 -8.5" fill="none" stroke="${state}" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M1260 30 L1259 36 L1253 35" fill="none" stroke="${state}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>` +
+      `</g>` +
+      ground(c.wood)
+    );
+  };
+
+  // The people scene: a dotted route from the house to the zones' pins (two at most: the second gathers any other
+  // zone) and on into the distance; each person's avatar (their picture, else their initial on their color) floats as
+  // a pin over where they are, grayed on a cloud when away; the house is lit when someone is home, the count beside it.
+  const peopleDraw = (c, st, p, mode, hass, val, narrow) => {
+    const people = peopleList(st.people, hass, val);
+    const colors = [p.blue, p.violet, p.amber, p.cyan, p.red, p.green];
+    const col = (w, i) => colorOf(w.color, mode, colors[i % colors.length]);
+    const tagged = people.map((w, i) => ({ w, i }));
+    const home = tagged.filter((x) => x.w.where === "home");
+    const away = tagged.filter((x) => x.w.where === "away");
+    const zones = [];
+    for (const x of tagged.filter((t) => t.w.where === "zone")) {
+      let z = zones.find((zz) => zz.names.includes(x.w.zone));
+      if (!z && zones.length < 2) zones.push((z = { names: [x.w.zone], list: [] }));
+      if (!z) {
+        z = zones[1];
+        if (!z.names.includes(x.w.zone)) z.names.push(x.w.zone);
+      }
+      z.list.push(x);
+    }
+    let clip = 0;
+    const avatar = (x, y, r, w, color, faded) => {
+      const id = `dh-av-${++clip}`;
+      return (
+        `<g opacity="${faded ? 0.6 : 1}">` +
+        (w.picture
+          ? `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>` +
+            `<image href="${esc(w.picture)}" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`
+          : `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>${svgText(x, y + r * 0.38, w.initial, "#ffffff", r * 1.05)}`) +
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c.appl}" stroke-width="2"/></g>`
+      );
+    };
+    const bubble = (x, y, { w, i }, faded) => {
+      const color = faded ? c.line : col(w, i);
+      return `<g class="${faded ? "" : "drift"}"><path d="M${x - 4} ${y + 9} L${x} ${y + 15} L${x + 4} ${y + 9}Z" fill="${color}"/>${avatar(x, y, 10, w, color, faded)}</g>`;
+    };
+    const more = (x, y, k) => `<circle cx="${x}" cy="${y}" r="10" fill="${c.glass}" stroke="${c.line}" stroke-width="1"/>${svgText(x, y + 3.4, `+${k}`, c.text, 9)}`;
+    // A row of avatars centered on x: `max` at most, the rest counted in a "+N" bubble.
+    const row = (list, cx, y, max, faded) => {
+      const shown = list.length > max ? list.slice(0, max - 1) : list;
+      const items = shown.map((x) => (xx) => bubble(xx, y, x, faded));
+      if (list.length > shown.length) items.push((xx) => more(xx, y, list.length - shown.length));
+      return items.map((draw, k) => draw(cx + (k - (items.length - 1) / 2) * 24)).join("");
+    };
+    const pin = (x, color) => `<path d="M${x} 76 c-7 -9 -10 -13 -10 -18 a10 10 0 0 1 20 0 c0 5 -3 9 -10 18z" fill="${color}"/><circle cx="${x}" cy="58" r="3.6" fill="${c.appl}"/>`;
+    const label = (x, names) => {
+      const text = shorten(names[0], 12) + (names.length > 1 ? ` +${names.length - 1}` : "");
+      const w = Math.round(Array.from(text).length * 5.2 + 12);
+      return `<rect x="${x - w / 2}" y="76" width="${w}" height="11" rx="5.5" fill="${c.glass}"/>${svgText(x, 84.5, text, c.text, 8)}`;
+    };
+    const zoneX = zones.length > 1 ? [1010, 1100] : [1060];
+    const zonePins = (zones.length ? zones : [null]).map((z, k) =>
+      z ? pin(zoneX[k], p.green) + label(zoneX[k], z.names) + row(z.list, zoneX[k], 28, zones.length > 1 ? 2 : 3, false) : pin(zoneX[k], c.line),
+    );
+    // (on phones the scene moves left, the house and its avatars clear of the right edge of the band)
+    return (
+      hills(c, "M0 76 Q250 66 500 72 T1000 70 T1400 72 V90 H0z") +
+      `<g transform="translate(${narrow ? -50 : 0} 0)">` +
+      `<path d="M900 76 C960 66 1000 82 1060 74 S1140 64 1190 74" fill="none" stroke="${c.line}" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>` +
+      `<g fill="${c.cloud}" opacity="0.9"><ellipse cx="918" cy="60" rx="22" ry="7"/><ellipse cx="934" cy="55" rx="12" ry="6"/></g>` +
+      row(away, 920, 32, 3, true) +
+      zonePins.join("") +
+      `<g transform="translate(1190 0) scale(0.8) translate(-1190 22)">${housePlain(c, 1190, home.length > 0)}</g>` +
+      row(home, 1232, 22, 3, false) +
+      (home.length ? `<rect x="1268" y="58" width="22" height="14" rx="7" fill="${p.green}"/>${svgText(1279, 68, String(home.length), "#ffffff", 9)}` : "") +
+      `</g>` +
+      ground(c.grass)
+    );
   };
 
   const SCENES = {
@@ -1780,6 +1930,20 @@
         );
       },
     },
+    updates: {
+      icon: "mdi:package-up",
+      accent: "blue",
+      bg: "wall",
+      keys: ["updates", "installing"],
+      draw: (c, st, p, mode, _hass, _val, narrow) => updatesDraw(c, st, p, mode, narrow),
+    },
+    people: {
+      icon: "mdi:account-group",
+      accent: "green",
+      bg: "sky",
+      keys: ["people"],
+      draw: peopleDraw,
+    },
   };
   const SCENE_ALIASES = { home: "maison", house: "maison", devices: "equipements", equipment: "equipements", "équipements": "equipements", cars: "voitures", vehicles: "voitures", energy: "energie", "énergie": "energie", system: "systeme", "système": "systeme", security: "securite", "sécurité": "securite", family: "famille", outdoor: "exterieur", "extérieur": "exterieur",
     // The rooms, entrances and garden have English names; their French names (and a few others) are aliases.
@@ -1804,7 +1968,10 @@
     chauffage: "heating", heat: "heating", radiateur: "heating", radiateurs: "heating", radiators: "heating", thermostat: "heating", thermostats: "heating",
     eclairage: "lighting", lumiere: "lighting", lumieres: "lighting", lights: "lighting", lumieres_et_prises: "lighting", eclairage_et_prises: "lighting", lights_and_plugs: "lighting", prises: "lighting", plugs: "lighting",
     meteo: "weather", forecast: "weather", previsions: "weather",
-    to_do: "todo", a_faire: "todo", suivi: "todo", suivi_a_faire: "todo", taches: "todo", tasks: "todo", todo_list: "todo", to_do_list: "todo", checklist: "todo" };
+    to_do: "todo", a_faire: "todo", suivi: "todo", suivi_a_faire: "todo", taches: "todo", tasks: "todo", todo_list: "todo", to_do_list: "todo", checklist: "todo",
+    // Updates waiting to install, and where the household's people are.
+    mises_a_jour: "updates", mise_a_jour: "updates", maj: "updates", update: "updates",
+    personnes: "people", persons: "people", person: "people", presence: "people", household: "people" };
   const sceneName = (v) => {
     const raw = String(v ?? "maison").toLowerCase();
     if (SCENES[raw]) return raw;
@@ -2570,6 +2737,6 @@
   });
   queue();
 
-  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
+  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
   console.info(`%c DASHBOARD-HEADER %c ${VERSION} `, "color:#fff;background:#2459bd;font-weight:700", "color:#2459bd;background:#fff");
 })();
