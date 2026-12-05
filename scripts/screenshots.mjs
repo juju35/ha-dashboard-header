@@ -239,9 +239,18 @@ async function settled() {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
-// The header's animations (its shadow root: document.getAnimations() leaves out the shadow trees).
-const animations = () =>
-  document.querySelector("hui-root").shadowRoot.querySelector("dashboard-header-banner").shadowRoot.getAnimations();
+// Every animation of the page: the document's and those of every shadow root, walked by hand (document.getAnimations()
+// leaves out the shadow trees). A root's getAnimations() includes the animations of ::before / ::after, which
+// Element.getAnimations() leaves out.
+const animations = () => {
+  const out = new Set();
+  const walk = (root) => {
+    for (const a of root.getAnimations()) out.add(a);
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+  };
+  walk(document);
+  return [...out];
+};
 // The capture: the header and the top of the view under it.
 const clipOf = async (page, s) => {
   const h = await page.evaluate(() => {
