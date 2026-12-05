@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0 - 2026-12-05
+
+### Features
+- A `scene_state` key can take a **list** of entities, templates or literals: the scene follows the first one that is active (on, cleaning, returning…), so it moves when any of them does — two robot vacuums on the `equipements` scene, every light of a floor; the counts (`updates`, `tasks`, `overdue`) add up. The `vehicles` and `people` lists are unchanged (#43).
+
 ## 1.9.0 - 2026-12-01
 
 ### Features
