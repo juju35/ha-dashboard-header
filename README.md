@@ -180,7 +180,7 @@ views:
 | `status.text` | — | Status pill text: text, entity id or template. No pill without it. |
 | `status.entity` | — | Show this entity's state as the status text (instead of `status.text`). |
 | `status.color` | accent | Pill color: palette name, CSS color or template. |
-| `scene_state` | — | What the scene shows: see below. Each value is an entity id, a template or a literal. |
+| `scene_state` | — | What the scene shows: see below. Each value is an entity id, a template or a literal, or a list of them. |
 | `illustration_theme` | theme | `day` or `night` to force the scene; by default dark theme = night. |
 | `enabled` | `true` | In a view's block: `false` keeps the native header on that view. |
 | `subviews` | `true` | Dashboard block: `false` keeps the native header on subviews (a subview with its own block still gets the banner). See [Subviews](#subviews). |
@@ -273,6 +273,17 @@ dashboard_header:
 The `panels:` lists are read when the panel opens (see [App panels](#app-panels-add-ons)); no `extra_module_url` is needed for the Energy panel when the resource is loaded, but it helps when `/energy` is the first page opened.
 
 ### Scene states
+
+A key can also take a **list** of entities, templates or literals — two robot vacuums, every light of the floor… The scene then follows the first one that is active (on, cleaning, returning…), so it moves when any of them does; the counts (`updates`, `tasks`, `overdue`) add up ([#43](https://github.com/juju35/ha-dashboard-header/issues/43)):
+
+```yaml
+dashboard_header:
+  scene: equipements
+  scene_state:
+    vacuum:
+      - vacuum.roomba_bathroom
+      - vacuum.roomba_living_room
+```
 
 | Scene | Key | Shows |
 |---|---|---|

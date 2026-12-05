@@ -141,6 +141,20 @@ test("cars scene layouts: driveway leaves an away car's spot empty, station puts
   assert.ok(station.indexOf("/b.png") < station.indexOf("/a.png"), "the low car comes first, at the pump");
 });
 
+test("a scene key given a list follows the first one active (#43): two robots, counts added up", () => {
+  assert.equal(dh.combine("vacuum", ["docked", "cleaning"]), "cleaning");
+  assert.equal(dh.combine("vacuum", ["returning", "docked"]), "returning");
+  assert.equal(dh.combine("vacuum", ["docked", "docked"]), "docked");
+  assert.equal(dh.combine("vacuum", ["unavailable", "docked"]), "docked");
+  assert.equal(dh.combine("lights", ["off", "on", "off"]), "on");
+  assert.equal(dh.combine("updates", ["2", 3, "unknown"]), 5);
+  assert.equal(dh.combine("vacuum", ["unavailable"]), "unavailable");
+  // The equipment scene's robot leaves its dock when one of the two cleans.
+  const draw = (vacuum) => dh.SCENES.equipements.draw(sky("light"), { vacuum }, dh.PALETTE.light, "light");
+  assert.match(draw(dh.combine("vacuum", ["docked", "cleaning"])), /robot-away/);
+  assert.doesNotMatch(draw(dh.combine("vacuum", ["docked", "docked"])), /robot-away/);
+});
+
 test("templates are recognised", () => {
   assert.equal(dh.isTemplate("{{ states('sensor.x') }}"), true);
   assert.equal(dh.isTemplate("{% if x %}a{% endif %}"), true);

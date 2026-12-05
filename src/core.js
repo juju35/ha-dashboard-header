@@ -117,6 +117,22 @@
     return s !== "" && !Number.isNaN(n) && n > 0;
   };
 
+  // A scene key given a list (two robot vacuums, several lights, #43), the scenes that take a list of their own
+  // (vehicles, people) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
+  // that is active (on, cleaning, returning…), else the first one — the scene moves when one of them does.
+  const LIST_KEYS = new Set(["vehicles", "people"]);
+  const SUM_KEYS = new Set(["updates", "tasks", "overdue"]);
+  const ACTIVE = /clean|return|moving|mowing|print|heat|cool|dry|wash/;
+  const combine = (key, values) => {
+    const seen = values.filter((v) => v != null && v !== "" && !/^(unknown|unavailable)$/i.test(String(v)));
+    if (!seen.length) return values[0];
+    if (SUM_KEYS.has(key)) {
+      const nums = seen.map(Number);
+      if (nums.every(Number.isFinite)) return nums.reduce((a, b) => a + b, 0);
+    }
+    return seen.find((v) => truthy(v) || ACTIVE.test(String(v).toLowerCase())) ?? seen[0];
+  };
+
   // A palette name (green, amber, blue, cyan, violet, red, gray and their aliases) or any CSS color.
   // A CSS color as written goes into style attributes: one value only (no ";", braces, url() or quotes), so that a
   // template or a sensor's state cannot add other declarations (a background image fetched from elsewhere…).
@@ -2290,7 +2306,10 @@
       const compact = cfg.mode === "compact" || this._collapsed;
       const narrow = Boolean(root.narrow);
       const st = {};
-      for (const k of scene ? scene.keys : []) st[k] = this.value(cfg.sceneState?.[k]);
+      for (const k of scene ? scene.keys : []) {
+        const raw = cfg.sceneState?.[k];
+        st[k] = Array.isArray(raw) && !LIST_KEYS.has(k) ? combine(k, raw.map((v) => this.value(v))) : this.value(raw);
+      }
       // Units of the entities given (the Energy layouts show values with them).
       st.units = {};
       for (const [k, v] of Object.entries(cfg.sceneState || {}))
@@ -2737,6 +2756,6 @@
   });
   queue();
 
-  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
+  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, combine, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
   console.info(`%c DASHBOARD-HEADER %c ${VERSION} `, "color:#fff;background:#2459bd;font-weight:700", "color:#2459bd;background:#fff");
 })();
