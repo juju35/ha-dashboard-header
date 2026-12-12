@@ -1,0 +1,49 @@
+// ha-* charter: no filled button. Every button of the cards (and their popups) is an outline on a see-through face;
+// the active one shows by an accent outline and text, never a fill. Buttons on the illustration (the round toolbar
+// buttons on the band) keep their frosted face and are left out.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { sources } from "./source.mjs";
+
+// The bundles the tests evaluate, and every source file (a card may ship as its own file next to the bundle).
+const files = readdirSync(new URL("../src", import.meta.url), { recursive: true }).filter((f) => f.endsWith(".js") && !/i18n/.test(f));
+const source = [...Object.values(sources), ...files.map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"))].join("\n");
+
+// [selector, declarations] of every CSS rule in the bundle, comments removed.
+const RULES = [...source.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}`;]*)\{([^{}]*)\}/g)].map(([, sel, body]) => [sel.trim(), body]);
+const rule = (sel) => RULES.find(([s]) => s === sel)?.[1] ?? "";
+
+// The view tabs: underlined text tabs under the band, outlined pills in the compact bar. The round buttons of the
+// toolbar sit on the illustration (frosted face kept).
+const BUTTONS = ["tab"];
+const REST = [".pills .tab"];
+const ACTIVE = [".pills .tab.active"];
+const TILES = [];
+
+/** The rules styling a button itself (its class on the last compound of a selector), outside hover and focus. */
+const buttonRules = () => {
+  const re = new RegExp(`(?:^|\\s)[\\w-]*\\.(?:${BUTTONS.join("|")})(?![\\w-])[^\\s]*$`);
+  return RULES.filter(([sel]) => sel.split(",").some((s) => re.test(s.trim())) && !/:hover|:focus/.test(sel));
+};
+
+test("charter: no filled button, at rest or active", () => {
+  const found = buttonRules();
+  assert.ok(found.length, "no button rule found");
+  for (const [sel, body] of found) {
+    const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+    if (bg) assert.match(bg[1].trim(), /^(transparent|none)$/, `${sel} is filled: ${bg[1]}`);
+  }
+});
+
+test("charter: the outline of reference at rest, the panels' 1.5 px accent outline when active", () => {
+  for (const sel of REST) {
+    const body = rule(sel);
+    assert.match(body, /border:\s*1px solid color-mix\(in srgb, var\(--primary-text-color(?:, #212121)?\) 18%, transparent\)/, sel);
+  }
+  for (const sel of ACTIVE) {
+    const body = rule(sel);
+    assert.match(body, /border:\s*1\.5px solid var\(--accent\)/, sel);
+    assert.match(body, /(?:^|;)\s*color:\s*var\(--accent\)/, sel);
+  }
+});

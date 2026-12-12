@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 - 2026-12-12
+
+### Fixes
+- **Compact bar: the view tabs follow the ha-* buttons**: the active pill was tinted; every pill is now an outline on a see-through face (18 % of the text colour), radius 18 px, the same height, and the active one shows by its accent outline, icon and text, never a fill.
+- Compact bar: the active view tab is outlined in the accent (1.5 px) with its icon and text in the accent, as the selected tab pill of the ha-* panels' folded bar.
+
 ## 1.10.0 - 2026-12-05
 
 ### Features
