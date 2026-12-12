@@ -1,6 +1,6 @@
 // ha-* charter: no filled button. Every button of the cards (and their popups) is an outline on a see-through face;
-// the active or main one shows by an accent outline and text, never a fill. Buttons on an illustration (the
-// minis' zoom button) keep their frosted face and are left out. 
+// the active one shows by an accent outline and text, never a fill. Buttons on the illustration (the round toolbar
+// buttons on the band) keep their frosted face and are left out.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
