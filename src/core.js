@@ -2463,12 +2463,12 @@
     .compact { height: ${COMPACT}px; background: var(--card-background-color, #fff); border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
     .collapsed .compact { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
     .pills { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    /* The compact bar's pill tabs follow the ha-* buttons: an outline on a see-through face, the active one by its
-       accent outline, icon and text, never a fill. */
+    /* The compact bar's pill tabs follow the ha-* buttons: an outline on a see-through face, never a fill; the active
+       one as the selected pill of the ha-* panels' folded bar: a 1.5 px accent outline, its icon and text in the accent. */
     .pills .tab { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent);
       font-size: 13px; font-weight: 500; color: var(--primary-text-color); background: transparent; box-sizing: border-box; }
     .pills .tab:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
-    .pills .tab.active { color: color-mix(in srgb, var(--accent) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: transparent; }
+    .pills .tab.active { color: var(--accent); border: 1.5px solid var(--accent); background: transparent; }
     .pills .tab.active svg { color: var(--accent); }
     .pills.row { height: ${TABS}px; align-items: center; padding: 0 12px; box-sizing: border-box; background: var(--card-background-color, #fff);
       border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
