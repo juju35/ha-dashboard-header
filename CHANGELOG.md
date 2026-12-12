@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 - 2026-12-12
+
+### Fixes
+- **Compact bar: the view tabs follow the ha-* buttons**: the active pill was tinted; every pill is now an outline on a see-through face (18 % of the text colour), radius 18 px, the same height, and the active one shows by its accent outline, icon and text, never a fill.
+
 ## 1.10.0 - 2026-12-05
 
 ### Features
