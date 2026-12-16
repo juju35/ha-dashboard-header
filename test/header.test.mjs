@@ -536,3 +536,11 @@ test("a copy from a bare URL runs at once and revalidates the file in the backgr
   assert.equal(typeof keyed.VERSION, "string");
   assert.equal(calls.length, 1);
 });
+
+test("the sidebar button follows the dashboard setting and per-view overrides", () => {
+  const hidden = { dashboard_header: { menu_button: false } };
+  assert.equal(dh.resolveConfig({ dashboard_header: {} }).menuButton, true);
+  assert.equal(dh.resolveConfig(hidden).menuButton, false);
+  assert.equal(dh.resolveConfig(hidden, { dashboard_header: { menu_button: true } }).menuButton, true);
+  assert.equal(dh.resolveSubviewConfig(hidden, { subview: true }).subview, true);
+});

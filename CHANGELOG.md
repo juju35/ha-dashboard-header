@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 - 2026-12-16
+
+### Features
+- Set `menu_button: false` on a dashboard or a view to hide the sidebar button drawn by the header (#47).
+
 ## 1.10.1 - 2026-12-12
 
 ### Fixes

@@ -175,6 +175,7 @@ views:
 | `collapse_on_scroll` | `true` | Illustrated mode: fold to the compact bar once the page scrolls, unfold at the top. |
 | `title` | dashboard title | Text, entity id or template. |
 | `subtitle` | — | Text, entity id or template. |
+| `menu_button` | `true` | Set to `false` to hide the sidebar button drawn by the header. The subview back button and Home Assistant toolbar are unchanged. |
 | `icon` | per scene | MDI icon of the badge, e.g. `mdi:home-assistant`. |
 | `accent` | per scene | Badge, active tab and default status color: a palette name (`green`, `amber`, `blue`, `cyan`, `violet`, `red`, `gray`) or any CSS color. |
 | `status.text` | — | Status pill text: text, entity id or template. No pill without it. |
