@@ -2018,6 +2018,7 @@
     return {
       scene,
       mode,
+      menuButton: cfg.menu_button !== false,
       compactBelow: Number.isFinite(below) && below > 0 ? below : null,
       collapse: mode !== "compact" && cfg.collapse_on_scroll !== false,
       title: cfg.title,
@@ -2339,13 +2340,14 @@
       // An app panel draws its sidebar button in its own small header, shown under the same conditions.
       const app = root.localName === "ha-panel-app";
       const native = app ? null : root.shadowRoot?.querySelector(".toolbar ha-menu-button");
-      const showMenu = app
+      const nativeMenu = app
         ? Boolean(root.shadowRoot?.querySelector(".header"))
         : native
           ? typeof native._show === "boolean"
             ? native._show
             : Boolean(native.shadowRoot?.querySelector("ha-icon-button"))
           : false;
+      const showMenu = cfg.menuButton && nativeMenu;
       const menuDot = showMenu && Boolean(native?._hasNotifications);
       const backLabel = hass?.localize?.("ui.common.back") || "Back";
       const menuLabel = hass?.localize?.("ui.sidebar.sidebar_toggle") || "Menu";
