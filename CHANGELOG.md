@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 - 2026-12-17
+
+### Features
+- Weather scene: add `wind_threshold` under `scene_state` (default `30` km/h; accepts a number, entity id or template, converted from m/s, mph or kn when given by an entity) to choose the wind speed at which the windsock and anemometer animate (#49).
+
 ## 1.11.0 - 2026-12-16
 
 ### Features

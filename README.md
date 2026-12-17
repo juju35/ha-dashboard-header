@@ -142,6 +142,7 @@ views:
         condition: weather.home
         temperature: sensor.outdoor_temperature
         wind: sensor.wind_speed
+        wind_threshold: 10       # km/h (default 30)
   - title: To do
     dashboard_header:
       scene: todo                  # or a_faire, suivi
@@ -400,7 +401,8 @@ dashboard_header:
 | | `led` | The LED strip under the shelf in this color (a palette name or CSS color; amber when simply on). |
 | `weather` | `condition` | The sky of a weather entity's state: `sunny` / `clear-night` (sun, or moon in a dark theme), `partlycloudy` (default when not given), `cloudy`, `rainy` / `pouring` (rain), `snowy` (snow), `lightning` / `lightning-rainy` (a flash), `fog`, `windy`; a plain sky when `unknown`, `unavailable` or the entity is missing. |
 | | `temperature` | The thermometer rises from −10 to 40 °C, blue at 0 °C or less (an entity in °F or K is converted). |
-| | `wind` | From 30 km/h (or an on state) the windsock flies and the anemometer turns (an entity in m/s, mph or kn is converted; a plain number is read as km/h). |
+| | `wind` | From `wind_threshold` (default `30` km/h, or an on state) the windsock flies and the anemometer turns (an entity in m/s, mph or kn is converted; a plain number is read as km/h). |
+| | `wind_threshold` | Speed threshold in km/h (default `30`, number, entity id or template) at which the wind animation starts (an entity in m/s, mph or kn is converted). |
 | `todo` | `tasks` | A sticky note per task on the cork board, up to six (a to-do entity's state is its number of items to do); a green tick when none is left (`0` or `off`); an empty board when `unknown`, `unavailable` or the entity is missing. |
 | | `overdue` | The first note turns red and pulses, a day is circled on the calendar. |
 | `updates` | `updates` | A row per update on the screen, up to three (Home Assistant's own first), and the count in a badge (amber); a big green tick when none is left (`0`, `off`, `unknown`, `unavailable` or the entity missing). A number is a count (e.g. the update entities on), an on state one update. |
