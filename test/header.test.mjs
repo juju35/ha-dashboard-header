@@ -286,6 +286,18 @@ test("pages by kind: heating, lighting, weather and to-do follow their state", (
   assert.match(draw("weather", { wind: "10", units: { wind: "m/s" } }), /class="spin"/);
   assert.match(draw("weather", { wind: "25", units: { wind: "mph" } }), /class="spin"/);
   assert.doesNotMatch(draw("weather", { wind: "25", units: { wind: "km/h" } }), /class="spin"/);
+  // Configurable wind_threshold (default 30 km/h; accepts numbers, entities with units, 0, and falls back to 30 when invalid).
+  assert.match(draw("weather", { wind: "10", wind_threshold: 10 }), /class="spin"/);
+  assert.match(draw("weather", { wind: "10", wind_threshold: 10 }), /class="flap"/);
+  assert.doesNotMatch(draw("weather", { wind: "9", wind_threshold: 10 }), /class="(spin|flap)"/);
+  assert.match(draw("weather", { wind: "3", units: { wind: "m/s" }, wind_threshold: 10 }), /class="spin"/);
+  assert.match(draw("weather", { wind: "12", wind_threshold: "3", units: { wind: "km/h", wind_threshold: "m/s" } }), /class="spin"/);
+  assert.doesNotMatch(draw("weather", { wind: "10", wind_threshold: "3", units: { wind: "km/h", wind_threshold: "m/s" } }), /class="spin"/);
+  assert.match(draw("weather", { wind: "0", wind_threshold: 0 }), /class="spin"/);
+  for (const bad of ["", "unknown", "unavailable", -5, "input_number.missing_threshold"]) {
+    assert.doesNotMatch(draw("weather", { wind: "25", wind_threshold: bad }), /class="spin"/, `wind_threshold ${bad}`);
+    assert.match(draw("weather", { wind: "30", wind_threshold: bad }), /class="spin"/, `wind_threshold ${bad}`);
+  }
   assert.match(draw("weather", { temperature: "30", units: { temperature: "°F" } }), new RegExp(`r="6" fill="${p.blue}"`));
   assert.match(draw("weather", { temperature: "40", units: { temperature: "°F" } }), new RegExp(`r="6" fill="${p.red}"`));
   // To do: a note per task (six at most), a tick when none is left, the first note red when overdue.

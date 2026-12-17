@@ -1847,7 +1847,7 @@
       icon: "mdi:weather-partly-cloudy",
       accent: "blue",
       bg: "sky",
-      keys: ["condition", "temperature", "wind"],
+      keys: ["condition", "temperature", "wind", "wind_threshold"],
       // The sky of the weather entity's condition (sun or moon, clouds, rain, snow, a flash of lightning, fog) over a
       // house, a windsock and a weather station: its anemometer turns and the sock flies in the wind, the
       // thermometer rises with the temperature.
@@ -1862,8 +1862,10 @@
         const fog = /fog|brouillard|mist|brume|haz/.test(s);
         const partly = unset || /partly|eclaircie|éclaircie|variable/.test(s);
         const overcast = !partly && (/cloud|nuag|couvert|overcast/.test(s) || rain || snow || storm);
+        const rawThreshold = toKmh(numOf(st.wind_threshold), st.units?.wind_threshold);
+        const threshold = rawThreshold !== null && rawThreshold >= 0 ? rawThreshold : 30;
         const w = toKmh(numOf(st.wind), st.units?.wind);
-        const windy = /wind|vent/.test(s) || (w === null ? truthy(st.wind) : w >= 30);
+        const windy = /wind|vent/.test(s) || (w === null ? truthy(st.wind) : w >= threshold);
         const t = toCelsius(numOf(st.temperature), st.units?.temperature);
         const level = t === null ? 0.5 : Math.max(0.08, Math.min(1, (t + 10) / 50));
         const cloudFill = storm || /pouring/.test(s) ? c.line : c.cloud;
