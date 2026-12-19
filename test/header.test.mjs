@@ -596,3 +596,32 @@ test("status tap_action: navigate, url, more-info, toggle, perform-action and no
   assert.equal(d.runAction(el, hass, { action: "navigate" }), false);
   assert.equal(d.runAction(el, hass, undefined), false);
 });
+
+test("status tap_action: the pill becomes a button (once per key press), else stays a status", () => {
+  const pushed = [];
+  const d = load({ extra: { history: { pushState: (_s, _t, u) => pushed.push(u) } } });
+  const draw = (status) => {
+    const b = new d.Banner();
+    const handlers = {};
+    const pill = { addEventListener: (type, fn) => (handlers[type] = fn) };
+    b.shadowRoot = { innerHTML: "", querySelector: (s) => (s === ".pill.action" ? pill : null), querySelectorAll: () => [] };
+    b._root = { hass: { states: {} }, lovelace: { config: { views: [] } }, style: { setProperty() {} }, shadowRoot: { querySelector: () => null } };
+    b._cfg = d.resolveConfig({ dashboard_header: { status } }, {});
+    b.render();
+    return { html: b.shadowRoot.innerHTML, handlers };
+  };
+  const plain = draw({ text: "OK" });
+  assert.match(plain.html, /class="pill" role="status"/);
+  assert.doesNotMatch(plain.html, /tabindex|aria-live/);
+  const { html, handlers } = draw({ text: "3", tap_action: { action: "navigate", navigation_path: "/dashboard-home/7" } });
+  assert.match(html, /class="pill action" role="button" tabindex="0"/);
+  assert.match(html, /<span class="label" aria-live="polite">3<\/span>/);
+  const key = (key, repeat = false) => ({ key, repeat, preventDefault() {} });
+  handlers.click();
+  handlers.keydown(key("Enter"));
+  handlers.keydown(key("Enter", true));
+  handlers.keydown(key(" "));
+  handlers.keyup(key(" "));
+  assert.equal(pushed.length, 3);
+  assert.equal(draw({ text: "3", tap_action: { action: "none" } }).html.includes('role="status"'), true);
+});

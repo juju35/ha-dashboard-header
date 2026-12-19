@@ -2005,7 +2005,7 @@
   const deepValues = (o) => (o && typeof o === "object" ? Object.values(o).flatMap(deepValues) : [o]);
 
   // The status pill's `tap_action`, run as Home Assistant's own actions do: navigate (in the app, without a reload), url
-  // (in a new tab unless `new_tab: false`), more-info (the action's entity, else the status entity), toggle,
+  // (in a new tab), more-info (the action's entity, else the status entity), toggle,
   // perform-action (`call-service` still read) or none. Returns false when nothing ran.
   const runAction = (el, hass, action, entity) => {
     const a = action && typeof action === "object" ? action : null;
@@ -2020,8 +2020,7 @@
     }
     if (kind === "url") {
       if (!a.url_path) return false;
-      if (a.new_tab === false) location.assign(a.url_path);
-      else window.open(a.url_path, "_blank", "noopener");
+      window.open(a.url_path, "_blank", "noopener");
       return true;
     }
     const id = a.entity || entity;
@@ -2384,7 +2383,7 @@
 
       const tap = status?.tap_action?.action && status.tap_action.action !== "none";
       const pill = statusText
-        ? `<span class="pill${tap ? " action" : ""}" ${tap ? 'role="button" tabindex="0"' : 'role="status"'} title="${esc(statusText)}" style="color:${esc(statusColor)}"><span class="dot" style="background:${esc(statusColor)}"></span><span class="label">${esc(statusText)}</span></span>`
+        ? `<span class="pill${tap ? " action" : ""}" ${tap ? 'role="button" tabindex="0"' : 'role="status"'} title="${esc(statusText)}" style="color:${esc(statusColor)}"><span class="dot" style="background:${esc(statusColor)}"></span><span class="label"${tap ? ' aria-live="polite"' : ""}>${esc(statusText)}</span></span>`
         : "";
 
       // Home Assistant's sidebar button decides when it shows (phones, sidebar always hidden, not with the companion
@@ -2441,8 +2440,14 @@
         if (pillEl) {
           const run = () => runAction(this, this.hass, this._cfg?.status?.tap_action, this._statusEntity());
           pillEl.addEventListener("click", run);
+          // As a native button: Enter on press (held down, it runs once), Space on release.
           pillEl.addEventListener("keydown", (ev) => {
             if (ev.key !== "Enter" && ev.key !== " ") return;
+            ev.preventDefault();
+            if (ev.key === "Enter" && !ev.repeat) run();
+          });
+          pillEl.addEventListener("keyup", (ev) => {
+            if (ev.key !== " ") return;
             ev.preventDefault();
             run();
           });

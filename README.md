@@ -185,7 +185,7 @@ views:
 | `status.text` | — | Status pill text: text, entity id or template. No pill without it. |
 | `status.entity` | — | Show this entity's state as the status text (instead of `status.text`). |
 | `status.color` | accent | Pill color: palette name, CSS color or template. |
-| `status.tap_action` | — | What a click on the pill does, as on Home Assistant's cards: `navigate` (`navigation_path`, `navigation_replace`), `url` (`url_path`, `new_tab: false` to stay in the tab), `more-info` (`entity`, else the status entity), `toggle` (`entity`), `perform-action` (`perform_action`, `data`, `target`) or `none`. |
+| `status.tap_action` | — | What a click on the pill does, as on Home Assistant's cards: `navigate` (`navigation_path`, `navigation_replace`), `url` (`url_path`, opened in a new tab), `more-info` (`entity`, else the status entity), `toggle` (`entity`), `perform-action` (`perform_action`, `data`, `target`) or `none`. |
 | `scene_state` | — | What the scene shows: see below. Each value is an entity id, a template or a literal, or a list of them. |
 | `illustration_theme` | theme | `day` or `night` to force the scene; by default dark theme = night. |
 | `enabled` | `true` | In a view's block: `false` keeps the native header on that view. |
