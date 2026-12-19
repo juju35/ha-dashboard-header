@@ -2004,6 +2004,47 @@
   // Every leaf value of a config block (lists and objects included): the entities and templates it reads.
   const deepValues = (o) => (o && typeof o === "object" ? Object.values(o).flatMap(deepValues) : [o]);
 
+  // The status pill's `tap_action`, run as Home Assistant's own actions do: navigate (in the app, without a reload), url
+  // (in a new tab unless `new_tab: false`), more-info (the action's entity, else the status entity), toggle,
+  // perform-action (`call-service` still read) or none. Returns false when nothing ran.
+  const runAction = (el, hass, action, entity) => {
+    const a = action && typeof action === "object" ? action : null;
+    const kind = a?.action;
+    if (!kind || kind === "none") return false;
+    const fire = (type, detail) => el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+    if (kind === "navigate") {
+      if (!a.navigation_path) return false;
+      history[a.navigation_replace ? "replaceState" : "pushState"](null, "", a.navigation_path);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: Boolean(a.navigation_replace) } }));
+      return true;
+    }
+    if (kind === "url") {
+      if (!a.url_path) return false;
+      if (a.new_tab === false) location.assign(a.url_path);
+      else window.open(a.url_path, "_blank", "noopener");
+      return true;
+    }
+    const id = a.entity || entity;
+    if (kind === "more-info") {
+      if (!id) return false;
+      fire("hass-more-info", { entityId: id });
+      return true;
+    }
+    if (kind === "toggle") {
+      if (!id || !hass) return false;
+      hass.callService("homeassistant", "toggle", { entity_id: id });
+      return true;
+    }
+    if (kind === "perform-action" || kind === "call-service") {
+      const svc = a.perform_action || a.service;
+      if (!svc || !hass || !svc.includes(".")) return false;
+      const [domain, name] = svc.split(".", 2);
+      hass.callService(domain, name, a.data || a.service_data || {}, a.target);
+      return true;
+    }
+    return false;
+  };
+
   // ---- Configuration ----
   // The dashboard's `dashboard_header:` block, overlaid by the current view's own block (a view can change the
   // scene, the subtitle… or turn the header off with `enabled: false`).
@@ -2284,6 +2325,14 @@
       history.back();
     }
 
+    // The entity the status shows (status.entity, else status.text when it is an entity id): more-info and toggle use it.
+    _statusEntity() {
+      const st = this._cfg?.status;
+      if (!st) return null;
+      if (st.entity) return st.entity;
+      return typeof st.text === "string" && ENTITY_ID.test(st.text) ? st.text : null;
+    }
+
     _icon(icon, size) {
       if (customElements.get("ha-icon")) return `<ha-icon icon="${esc(icon)}" style="--mdc-icon-size:${size}px"></ha-icon>`;
       return "";
@@ -2333,8 +2382,9 @@
         )
         .join("");
 
+      const tap = status?.tap_action?.action && status.tap_action.action !== "none";
       const pill = statusText
-        ? `<span class="pill" role="status" title="${esc(statusText)}" style="color:${esc(statusColor)}"><span class="dot" style="background:${esc(statusColor)}"></span><span class="label">${esc(statusText)}</span></span>`
+        ? `<span class="pill${tap ? " action" : ""}" ${tap ? 'role="button" tabindex="0"' : 'role="status"'} title="${esc(statusText)}" style="color:${esc(statusColor)}"><span class="dot" style="background:${esc(statusColor)}"></span><span class="label">${esc(statusText)}</span></span>`
         : "";
 
       // Home Assistant's sidebar button decides when it shows (phones, sidebar always hidden, not with the companion
@@ -2386,6 +2436,17 @@
         this.shadowRoot.querySelector("button.menu:not(.back)")?.addEventListener("click", () =>
           this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })),
         );
+        // The status pill's tap_action (Enter or Space from the keyboard too).
+        const pillEl = this.shadowRoot.querySelector(".pill.action");
+        if (pillEl) {
+          const run = () => runAction(this, this.hass, this._cfg?.status?.tap_action, this._statusEntity());
+          pillEl.addEventListener("click", run);
+          pillEl.addEventListener("keydown", (ev) => {
+            if (ev.key !== "Enter" && ev.key !== " ") return;
+            ev.preventDefault();
+            run();
+          });
+        }
         // Back: Home Assistant's own arrow does it (back_path, the history, or the dashboard's first view).
         this.shadowRoot.querySelector("button.back")?.addEventListener("click", () => this._goBack());
         // The current tab in sight in a scrolling tab row (without scrolling the page).
@@ -2456,6 +2517,9 @@
     .pill { position: relative; margin-inline-start: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
       border-radius: 999px; background: var(--glass); font-size: 12px; font-weight: 600; white-space: nowrap; }
     .is-compact .pill { background: color-mix(in srgb, currentColor 12%, transparent); }
+    .pill.action { cursor: pointer; }
+    .pill.action:hover { filter: brightness(1.08); }
+    .pill.action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; }
     .tabs { display: flex; gap: 2px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; background: var(--card-background-color, #fff);
       border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
@@ -2764,6 +2828,6 @@
   });
   queue();
 
-  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, combine, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
+  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, runAction, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, combine, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
   console.info(`%c DASHBOARD-HEADER %c ${VERSION} `, "color:#fff;background:#2459bd;font-weight:700", "color:#2459bd;background:#fff");
 })();
