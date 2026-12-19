@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0 - 2026-12-19
+
+### Features
+- The status pill takes a `tap_action`, as Home Assistant's cards do: `navigate`, `url`, `more-info`, `toggle`, `perform-action` or `none` — e.g. open the view listing the alerts the pill counts. Reachable from the keyboard too (Enter or Space) (#52).
+
 ## 1.12.0 - 2026-12-17
 
 ### Features

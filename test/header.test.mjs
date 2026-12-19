@@ -556,3 +556,72 @@ test("the sidebar button follows the dashboard setting and per-view overrides", 
   assert.equal(dh.resolveConfig(hidden, { dashboard_header: { menu_button: true } }).menuButton, true);
   assert.equal(dh.resolveSubviewConfig(hidden, { subview: true }).subview, true);
 });
+
+test("status tap_action: navigate, url, more-info, toggle, perform-action and none", () => {
+  const pushed = [];
+  const opened = [];
+  const calls = [];
+  const events = [];
+  const d = load({
+    extra: {
+      history: { pushState: (_s, _t, u) => pushed.push(["push", u]), replaceState: (_s, _t, u) => pushed.push(["replace", u]) },
+      open: (u, target) => opened.push([u, target]),
+      CustomEvent: class {
+        constructor(type, init) {
+          this.type = type;
+          this.detail = init?.detail;
+        }
+      },
+    },
+  });
+  const el = { dispatchEvent: (ev) => events.push(ev) };
+  const hass = { callService: (...a) => calls.push(a) };
+  assert.equal(d.runAction(el, hass, { action: "navigate", navigation_path: "/dashboard-home/7" }), true);
+  assert.deepEqual(pushed, [["push", "/dashboard-home/7"]]);
+  assert.ok(d.dispatched.includes("location-changed"));
+  d.runAction(el, hass, { action: "navigate", navigation_path: "/x", navigation_replace: true });
+  assert.deepEqual(pushed.at(-1), ["replace", "/x"]);
+  assert.equal(d.runAction(el, hass, { action: "url", url_path: "https://example.org" }), true);
+  assert.deepEqual(opened, [["https://example.org", "_blank"]]);
+  assert.equal(d.runAction(el, hass, { action: "more-info" }, "sensor.alerts"), true);
+  assert.equal(events[0].type, "hass-more-info");
+  assert.equal(events[0].detail.entityId, "sensor.alerts");
+  assert.equal(d.runAction(el, hass, { action: "toggle", entity: "switch.pump" }), true);
+  assert.equal(d.runAction(el, hass, { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: "script.x" } }), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    ["homeassistant", "toggle", { entity_id: "switch.pump" }],
+    ["script", "turn_on", {}, { entity_id: "script.x" }],
+  ]);
+  assert.equal(d.runAction(el, hass, { action: "none" }), false);
+  assert.equal(d.runAction(el, hass, { action: "navigate" }), false);
+  assert.equal(d.runAction(el, hass, undefined), false);
+});
+
+test("status tap_action: the pill becomes a button (once per key press), else stays a status", () => {
+  const pushed = [];
+  const d = load({ extra: { history: { pushState: (_s, _t, u) => pushed.push(u) } } });
+  const draw = (status) => {
+    const b = new d.Banner();
+    const handlers = {};
+    const pill = { addEventListener: (type, fn) => (handlers[type] = fn) };
+    b.shadowRoot = { innerHTML: "", querySelector: (s) => (s === ".pill.action" ? pill : null), querySelectorAll: () => [] };
+    b._root = { hass: { states: {} }, lovelace: { config: { views: [] } }, style: { setProperty() {} }, shadowRoot: { querySelector: () => null } };
+    b._cfg = d.resolveConfig({ dashboard_header: { status } }, {});
+    b.render();
+    return { html: b.shadowRoot.innerHTML, handlers };
+  };
+  const plain = draw({ text: "OK" });
+  assert.match(plain.html, /class="pill" role="status"/);
+  assert.doesNotMatch(plain.html, /tabindex|aria-live/);
+  const { html, handlers } = draw({ text: "3", tap_action: { action: "navigate", navigation_path: "/dashboard-home/7" } });
+  assert.match(html, /class="pill action" role="button" tabindex="0"/);
+  assert.match(html, /<span class="label" aria-live="polite">3<\/span>/);
+  const key = (key, repeat = false) => ({ key, repeat, preventDefault() {} });
+  handlers.click();
+  handlers.keydown(key("Enter"));
+  handlers.keydown(key("Enter", true));
+  handlers.keydown(key(" "));
+  handlers.keyup(key(" "));
+  assert.equal(pushed.length, 3);
+  assert.equal(draw({ text: "3", tap_action: { action: "none" } }).html.includes('role="status"'), true);
+});
