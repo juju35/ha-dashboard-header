@@ -64,6 +64,7 @@ test("scene names: French, English aliases and accents; unknown falls back to ma
     ["cinéma", "home_cinema"],
     ["salle de sport", "gym"],
     ["atelier", "workshop"],
+    ["Lodgia", "loggia"],
     ["véranda", "veranda"],
     ["chauffage", "heating"],
     ["Éclairage", "lighting"],
@@ -662,5 +663,18 @@ test("the combined living and dining room keeps the TV, lighting and shutter con
     assert.doesNotMatch(draw({ tv: "off" }), /class="pulse"/);
     assert.notEqual(draw({ lights: "on" }), draw({ lights: "off" }));
     assert.notEqual(draw({ shutter: "100" }), draw({ shutter: "0" }));
+  }
+});
+
+test("loggia lights and cover position work in both layouts", () => {
+  for (const mode of ["light", "dark"]) {
+    for (const narrow of [false, true]) {
+      const draw = (blinds, lights) => dh.SCENES.loggia.draw(sky(mode), { blinds, lights }, dh.PALETTE[mode], mode, undefined, undefined, narrow);
+      assert.equal(draw("open"), draw(100));
+      assert.equal(draw("closed"), draw(0));
+      assert.match(draw(50, "on"), /width="294" height="32"/);
+      assert.match(draw(50, "on"), /dh-halo/);
+      assert.doesNotMatch(draw(100, "off"), /dh-halo|width="294"/);
+    }
   }
 });

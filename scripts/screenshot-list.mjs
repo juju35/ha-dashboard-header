@@ -37,6 +37,7 @@ const VIEWS = {
   home_cinema: ["Cinema", "Projector", "Sound"],
   gym: ["Gym", "Treadmill", "Climate"],
   workshop: ["Workshop", "3D printer", "Tools"],
+  loggia: ["Loggia", "Lights", "Blinds"],
   veranda: ["Veranda", "Blinds", "Climate"],
   heating: ["Heating", "Thermostats", "Boiler"],
   lighting: ["Lighting", "Lights", "Plugs"],
@@ -90,6 +91,7 @@ export const DASHBOARDS = {
   home_cinema: { title: "Cinema", header: { scene: "home_cinema", subtitle: "Projector off · amplifier off", status: { text: "Off", color: "gray" }, scene_state: { projector: "off", lights: "on", sound: "off" } } },
   gym: { title: "Gym", header: { scene: "gym", subtitle: "19 °C · treadmill off", status: { text: "Idle", color: "gray" }, scene_state: { treadmill: "off", fan: "off", lights: "on" } } },
   workshop: { title: "Workshop", header: { scene: "workshop", subtitle: "3D printer idle · saw off", status: { text: "Idle", color: "gray" }, scene_state: { lights: "on", printer: "off", saw: "off" } } },
+  loggia: { title: "Loggia", header: { scene: "loggia", subtitle: "String lights on · blinds 90% open", scene_state: { lights: "on", blinds: "90" } } },
   veranda: { title: "Veranda", header: { scene: "veranda", subtitle: "23 °C · blinds open", status: { text: "Comfort", color: "green" }, scene_state: { blinds: "open", lights: "off", fan: "off" } } },
   heating: { title: "Heating", header: { scene: "heating", subtitle: "20.5 °C · eco until 6 pm", status: { text: "Eco", color: "blue" }, scene_state: { heating: "off", temperature: "20.5", mode: "eco", boiler: "off" } } },
   lighting: { title: "Lighting", header: { scene: "lighting", subtitle: "2 lights on · 1 plug on", status: { text: "3 on", color: "amber" }, scene_state: { lights: "2", plugs: "1", led: "amber" } } },
@@ -125,7 +127,7 @@ export const shots = [
   // scene-bedroom, scene-nursery, scene-kids_room, scene-teen_room, scene-garage, scene-hallway,
   // scene-office, scene-laundry, scene-entrance, scene-entryway, scene-garden, scene-pool, scene-game_room,
   // scene-living_dining_room, scene-living_room, scene-kitchen, scene-dining_room, scene-cellar, scene-attic, scene-guest_room,
-  // scene-home_cinema, scene-gym, scene-workshop, scene-veranda, scene-heating, scene-lighting, scene-weather,
+  // scene-home_cinema, scene-gym, scene-workshop, scene-loggia, scene-veranda, scene-heating, scene-lighting, scene-weather,
   // scene-todo, scene-updates, scene-people.
   ...Object.keys(DASHBOARDS).flatMap((scene) => twins(`scene-${scene}`, scene)),
   // Compact mode, desktop and phone; folded on scroll; the illustrated header on a phone.

@@ -1803,6 +1803,47 @@
         );
       },
     },
+    loggia: {
+      icon: "mdi:balcony",
+      accent: "amber",
+      bg: "sky",
+      keys: ["lights", "blinds"],
+      draw: (c, st, _p, mode, _hass, _val, narrow) => {
+        const night = mode === "dark";
+        const rail = night ? "#7b8fa8" : "#425974";
+        const on = truthy(st.lights);
+        const height = Math.round(63 * closedShare(st.blinds));
+        const slats = Array.from({ length: Math.floor(height / 4) }, (_, i) => `M118 ${19 + 4 * i}h294`).join(" ");
+        const blind = height ? `<rect x="118" y="16" width="294" height="${height}" fill="url(#dh-wood)"/><path d="${slats}" stroke="#694126" opacity=".45"/>` : "";
+        const bulbs = [133, 157, 184, 211, 237, 263, 289, 316, 342, 369, 396].map((x, i) => {
+          const y = 19 + 14 * Math.sin(Math.PI * (i % 5) / 5);
+          const glow = on ? '<circle r="11" fill="url(#dh-halo)"/>' : "";
+          return `<g transform="translate(${x} ${y})"><path d="M0 -5v4" stroke="#583929" stroke-width="2"/>${glow}<circle r="2.6" fill="${on ? "#fff9dc" : c.lamp}"/></g>`;
+        }).join("");
+        return (
+          stars(c, [[864, 18, 1], [940, 26, 1], [1301, 21, 1], [1360, 37, 1]]) +
+          cloudBank(930, 26, .88) + cloudBank(1290, 18, .7) +
+          sun(c, narrow, 1330, 32, 10) +
+          hills(c, "M0 67Q60 45 180 65T365 62T700 57T1050 65T1400 59 V90 H0z") +
+          '<rect y="79" width="1600" height="11" fill="url(#dh-deck)"/><path d="M0 84h1600" stroke="#573827" opacity=".3"/>' +
+          (narrow ? '<g transform="translate(1026 46) scale(.48)">' : '<g transform="translate(865 0)">') +
+          '<path d="M100 8H430L412 17H118Z" fill="url(#dh-wood)"/><path d="M103 8L119 17V79H103ZM427 8L411 17V79H427Z" fill="url(#dh-stone)"/>' +
+          `<path stroke="${rail}" stroke-width="1.5" d="${Array.from({ length: 25 }, (_, i) => `M${121 + i * 12} 51v28`).join(" ")}"/><path d="M116 51H414M115 76H412" stroke="${rail}" stroke-width="3"/>` +
+          blind +
+          `<rect x="97" width="336" height="9" fill="url(#dh-appl)"/><path d="M97 9h336" stroke="#78634b"/>` +
+          `${[96, 422].map((x) => `<rect x="${x}" y="7" width="12" height="73" fill="url(#dh-appl)"/><rect x="${x - 2}" y="74" width="16" height="7" fill="url(#dh-stone)"/>`).join('')}` +
+          `<path d="M119 15q68 27 144 0 75 28 148 0" fill="none" stroke="#644937"/>` +
+          bulbs +
+          `<rect x="176" y="78" width="184" height="6" rx="3" fill="url(#dh-clay)"/><path d="M182 81h171" stroke="#ffddb7" stroke-dasharray="3 3"/>` +
+          `${[0, 1].map((i) => `<g transform="translate(${i ? 359 : 176} 0) scale(${i ? -1 : 1} 1)"><path d="M8 71L5 80M49 71L52 80" stroke="${c.wood}" stroke-width="4"/><rect y="42" width="55" height="32" rx="10" fill="url(#dh-sofa)"/><rect x="7" y="60" width="48" height="11" rx="5" fill="url(#dh-sofa)" stroke="#d392ca"/><rect y="53" width="10" height="21" rx="4" fill="url(#dh-sofa)"/><rect x="15" y="47" width="19" height="15" rx="4" fill="url(#dh-${i ? "kid" : "teal"})" transform="rotate(-10 24 54)"/><path d="M18 55l5 -5 7 3 -5 6Z" fill="none" stroke="#fff" opacity=".7"/></g>`).join('')}` +
+          `<path d="M267 64v14m-11 0h22" stroke="${rail}" stroke-width="3"/><rect x="242" y="62" width="51" height="5" rx="2" fill="url(#dh-wood)"/>` +
+          `<path d="M252 56h9v6h-9ZM275 56h9v6h-9Z" fill="url(#dh-paper)"/><path d="M261 57q6 0 0 4m14 -4q-6 0 0 4" fill="none" stroke="${c.paper}"/>` +
+          `${plant(c,155,79)}${plant(c,378,79)}${plant(c,396,79)}` +
+          `<g transform="translate(132 79) scale(1.46) translate(-132 -79)">${plant(c,132,79)}</g>` +
+          "</g>" + ground(c.wood)
+        );
+      },
+    },
     veranda: {
       icon: "mdi:greenhouse",
       accent: "green",
@@ -2066,6 +2107,7 @@
     cave: "cellar", basement: "cellar", sous_sol: "cellar", cave_a_vin: "cellar", wine_cellar: "cellar", grenier: "attic", combles: "attic", loft: "attic",
     chambre_d_amis: "guest_room", chambre_amis: "guest_room", chambre_invites: "guest_room", guest: "guest_room", guests: "guest_room",
     home_cinema: "home_cinema", cinema: "home_cinema", home_theater: "home_cinema", home_theatre: "home_cinema", salle_de_cinema: "home_cinema",
+    lodgia: "loggia",
     salle_de_sport: "gym", fitness: "gym", home_gym: "gym", atelier: "workshop", bricolage: "workshop", veranda: "veranda", sunroom: "veranda", conservatory: "veranda",
     // The pages by kind: heating, lighting (lights and plugs), weather, tasks to do.
     chauffage: "heating", heat: "heating", radiateur: "heating", radiateurs: "heating", radiators: "heating", thermostat: "heating", thermostats: "heating",
