@@ -170,19 +170,76 @@
   const ground = (fill) => `<rect x="0" y="86" width="1600" height="4" fill="${fill}"/>`;
   const stars = (c, pts) => `<g fill="#ffffff" opacity="${c.stars}">${pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`;
   // Hills drawn to x 1400, carried on flat to 1600 (the extra sky wide screens show under the buttons).
-  const hills = (c, d) => `<path d="${d.replace(/ (\d+) V90 H0z$/, " $1 L1600 $1 V90 H0z")}" fill="${c.hill}"/>`;
-  const house = (c, { x = 1094, lit = false, lit2 = false, door = c.door, led } = {}) =>
-    `<rect x="${x}" y="50" width="104" height="36" fill="${c.house}"/>` +
-    `<polygon points="${x - 10},52 ${x + 52},18 ${x + 114},52" fill="${c.roof}"/>` +
-    `<rect x="${x + 12}" y="58" width="18" height="14" rx="2" fill="${lit ? c.winOn : c.winOff}"/>` +
-    `<rect x="${x + 74}" y="58" width="18" height="14" rx="2" fill="${lit2 ? c.winOn : c.winOff}"/>` +
-    `<rect x="${x + 42}" y="62" width="20" height="24" rx="2" fill="${door}"/>` +
-    (led ? `<circle class="${led.blink ? "blink" : ""}" cx="${x + 57}" cy="75" r="2.2" fill="${led.color}"/>` : "");
+  const hills = (_c, d) => `<path d="${d.replace(/ (\d+) V90 H0z$/, " $1 L1600 $1 V90 H0z")}" fill="url(#dh-hill)"/>`;
+  // Paint servers live inside the banner's shadow root. Only emit the ones used by this scene.
+  const scenePaint = (svg, mode) => {
+    const night = mode === "dark";
+    const colors = {
+      ...SKY[mode], ...ROOM[mode],
+      facade: night ? ["#102b4b", "#203c60"] : ["#234364", "#456784"],
+      tiles: ["#ff741c", "#e63807"], teal: ["#01898d", "#04d8b0"], lit: ["#ffc32c", "#fff290"],
+      leaf: night ? ["#abcd24", "#398924", "#09592f"] : ["#c3db3a", "#83b224", "#417b1d"],
+      hedge: night ? ["#92bf19", "#38881b", "#064828"] : ["#b9d92a", "#84b516", "#47891c"],
+      lawn: night ? ["#739e32", "#35682c", "#153e30"] : ["#acd74c", "#76ae32", "#4b8729"],
+      mist: night ? ["#596f93", "#344968", "#263654"] : ["#ffffff", "#f7fbff", "#c3dbf3"],
+      storm: night ? ["#76839a", "#3b4b66"] : ["#b2c2d5", "#697b92"],
+      sun: night ? ["#fffbe6", "#d9d3bb"] : ["#ffda45", "#ffa702"],
+      hill: night ? ["#263d5a", "#15283e"] : ["#bfdcae", "#8abb86"],
+      sofa: night ? ["#8953aa", "#47245e"] : ["#c56ae0", "#772d9b"],
+      clay: night ? ["#df8835", "#8b390e"] : ["#ffad4b", "#d9530b"],
+      water: night ? ["#3c9daf", "#124269"] : ["#85ecf3", "#299acf"],
+    };
+    let defs = "";
+    for (const key of new Set(Array.from(svg.matchAll(/url\(#dh-([a-zA-Z0-9]+)\)/g), (m) => m[1]))) {
+      if (key === "halo") {
+        defs += '<radialGradient id="dh-halo"><stop stop-color="#ffce39" stop-opacity=".85"/><stop offset="1" stop-color="#ffb31c" stop-opacity="0"/></radialGradient>';
+        continue;
+      }
+      const color = colors[key];
+      if (!Object.hasOwn(colors, key) || !color) continue;
+      const stops = Array.isArray(color) ? color : [tint(color, night ? 0.18 : 0.24), color, tint(color, -0.21)];
+      defs += `<linearGradient id="dh-${key}" x2="0" y2="100%">${stops.map((s, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${s}"/>`).join("")}</linearGradient>`;
+    }
+    return `<defs>${defs}</defs>${svg}`;
+  };
+  const tint = (hex, amount) => {
+    const channels = hex.slice(1).match(/../g).map((part) => {
+      const value = Number.parseInt(part, 16);
+      return Math.round(value + ((amount > 0 ? 255 : 0) - value) * Math.abs(amount));
+    });
+    return `rgb(${channels.join(",")})`;
+  };
+  const cloudShape = "M-34 5Q-28 4 -23 2Q-19 -2 -13 -1Q-9 -6 -4 -5C1 -14 14 -13 18 -5Q24 -6 28 0L41 5Q7 8 -34 5Z";
+  const cloudBank = (x, y, scale = 1, storm = false) =>
+    `<path transform="translate(${x} ${y}) scale(${scale})" d="${cloudShape}" fill="url(#dh-${storm ? "storm" : "mist"})"/>`;
+  const bush = (x, scale) =>
+    `<path transform="translate(${x} 86) scale(${scale})" d="M-1 0Q-6 -6 0 -7Q3 -16 11 -10Q18 -23 28 -12Q35 -14 37 -7Q45 -8 42 0Z" fill="url(#dh-hedge)" stroke="#d7e963" stroke-width=".6"/>`;
+  const grass = (x) =>
+    `<path transform="translate(${x} 86)" fill="url(#dh-lawn)" d="M-7 0l-3 -4 5 2 -1 -5 4 5 3 -6 1 6 6 -4 -3 6Z M12 0l-2 -3 4 2 2 -4 1 4 4 -2 -2 3Z"/>`;
+  const lawn = () => grass(932) + grass(1033) + grass(1343) + grass(1380) +
+    ground("url(#dh-lawn)") + '<path d="M0 86.3H1600" stroke="#d7ec75" opacity=".5"/>';
+  const tree = (c, x, y, r) =>
+    `<g transform="translate(${x} ${y})"><circle r="${r}" fill="url(#dh-leaf)"/><path d="M${-r} 0 A${r} ${r} 0 0 1 ${r} 0" fill="none" stroke="#e5f974" stroke-width=".85" opacity=".8"/>` +
+    `<path d="M0 ${86 - y}V-3 M0 6L-7 -1 M0 10L6 4" stroke="${c.stars ? "#352318" : "#704326"}" stroke-linecap="round" stroke-width="2.8"/><path d="M-.7 16V-3 M-1 4L-7 -1 M1 8L6 4" stroke="#dc9850" opacity=".57" stroke-width=".75"/></g>` +
+    bush(x - r, r / 22);
+  const house = (c, { x = 1094, lit = false, led, solar = true } = {}) =>
+    `<g transform="translate(${x + 1} 7) scale(1.02)">` +
+    `<path fill="url(#dh-facade)" d="M1 77V37L24 17L46 36H98V77Z"/><path fill="#091e3c" opacity=".27" d="M44 37H98V77H44Z"/><path d="M1 38L24 19 46 38H98" fill="none" stroke="#041938" stroke-width="4" opacity=".45"/>` +
+    `<path d="M-2 37L24 15H75L102 37V39H46L24 19 -2 39Z" fill="#aa2d0b"/><path d="M-2 37L24 15H75L102 37H46L24 18Z" fill="url(#dh-tiles)" stroke="#ff9d39" stroke-width=".6"/>` +
+    `<path fill="#a0a5ae" d="M28 4H39V19H34L28 14Z"/><path fill="#727982" d="M28 5H34V19L28 14Z"/><rect x="26" y="2" width="15" height="4" rx="1" fill="#c1c3c6"/>` +
+    (solar ? `<g transform="translate(39 19) skewX(48)">${[0, 23].map((j) => `<g transform="translate(${j} 0)"><rect y="1" width="19" height="12" fill="#692c23"/><path d="M0 0H19V12H0Z M9.5 0V12 M0 6H19" stroke="#acdafa" stroke-width=".7" fill="#10479d"/></g>`).join('')}</g>` : "") +
+    '<circle cx="23" cy="30" r="3.3" fill="#0c223d" stroke="#54718a" stroke-width=".6"/>' +
+    [11, 72].map((left) =>
+      `<g transform="translate(${left} 45)" fill="${lit ? c.winOn : c.winOff}">` +
+      (lit ? '<ellipse cx="11" cy="7" rx="23" ry="21" fill="url(#dh-halo)"/>' : "") +
+      `<path d="M0 0H22V15H0Z M11 0V15 M0 7.5H22" fill="${lit ? "url(#dh-lit)" : "url(#dh-winOff)"}" stroke="${lit ? "#875119" : "#182d49"}" stroke-width="1.3"/><path d="M2 12L9 4M13 11L20 3" stroke="#fff" opacity=".65"/></g>`
+    ).join("") +
+    `<rect x="51" y="45" width="14" height="30" stroke="#0e3046" stroke-width="1.5" fill="url(#dh-teal)"/><path fill="${lit ? "#ffe957" : c.winOff}" d="M55 50H61V56H55Z"/><circle cx="54" cy="63" r="1" fill="#eac370"/><rect x="48" y="75" width="20" height="2" rx="1" fill="#c6ced1"/>` +
+    (led ? `<circle class="${led.blink ? "blink" : ""}" cx="61" cy="64" r="2.4" stroke="#19314e" fill="${led.color}"/>` : "") + "</g>";
   // The sun (or moon). On phones the band shows only the right end of the 1250-wide viewBox, as wide as the screen,
   // so a sun at a fixed x of the wide layout lands under the title and the icon: it is anchored to the right instead,
   // just left of the house, above the subtitle and clear of Home Assistant's buttons, whatever the phone's width.
-  const sun = (c, narrow, x, y, r) => `<circle cx="${narrow ? 1046 : x}" cy="${narrow ? 18 : y}" r="${narrow ? 11 : r}" fill="${c.sun}"/>`;
-  const tree = (c, x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.tree}"/><rect x="${x - 2}" y="${y + 4}" width="4" height="${86 - y - 4}" fill="${c.tree}"/>`;
+  const sun = (_c, narrow, x, y, r) => `<circle cx="${narrow ? 1046 : x}" cy="${narrow ? 18 : y}" r="${narrow ? 11 : r}" fill="url(#dh-sun)"/>`;
   const pylon = (c, x) => `<path d="M${x - 10} 86 L${x} 24 L${x + 10} 86 M${x - 6} 60 H${x + 6} M${x - 4} 44 H${x + 4} M${x - 14} 30 H${x + 14}" fill="none" stroke="${c.line}" stroke-width="2"/>`;
   // The roadside of ha-vehicle-card (rnSceneSvg / RN_SCENE_STYLE), at its own scale: its sky gradient, sun or moon,
   // drifting clouds, two hills, street lamp (lit at night), bush and 10 px road; the cars park on the road.
@@ -196,11 +253,10 @@
     light: "linear-gradient(90deg, #f1f8ff 0%, #e2f1fd 34%, #b9def8 70%, #9fd0f3 100%)",
     dark: "linear-gradient(90deg, #1b2f52 0%, #15284a 36%, #0f1f3d 72%, #0a1830 100%)",
   };
-  const VC_CLOUD = "M-14,4 C-17,4 -18,0 -14.5,-1 C-14,-5 -8,-6 -6,-3 C-4,-8 4,-8 5,-2 C9,-3 12,0 10,4 Z";
   // ha-vehicle-card's plain car (rnSceneCar), drawn when a vehicle has no picture.
   const plainCar = (v, color, x, y = 79) =>
     `<g transform="translate(${x} ${y}) scale(2.1)"><path d="M0 -6 Q1 -11 8 -12 L14 -16 H26 L33 -12 Q40 -11 40 -6 V-2 H0Z" fill="${color}"/>` +
-    `<path d="M15 -15 H25 L30 -12 H11Z" fill="${v.glass}"/><circle cx="9" cy="-2" r="3.4" fill="${v.tyre}"/><circle cx="31" cy="-2" r="3.4" fill="${v.tyre}"/></g>`;
+    `<path d="M15 -15 H25 L30 -12 H11Z" fill="${v.glass}"/><circle cx="9" cy="-2" r="3.4" fill="${v.tyre}"/><circle cx="31" cy="-2" r="3.4" fill="${v.tyre}"/><g fill="${v.drive ?? v.glass}"><circle cx="9" cy="-2" r="1.7"/><circle cx="31" cy="-2" r="1.7"/></g><path d="M20 -15V-3 M12 -4H28 M16 -10H18 M25 -10H27" stroke="${v.tyre}" stroke-width=".65" opacity=".45"/><path d="M1 -7H4" stroke="#fd897c" stroke-width="1.4"/><path d="M36 -7H39" stroke="#fff4cc" stroke-width="1.4"/><path d="M2 -9Q8 -11 14 -11H32L37 -9 M13 -5H27 M15 -14l-2 2 M16 -14l-2 2 M23 -14l-2 2" fill="none" stroke="#fff" stroke-width=".55" opacity=".62"/><path d="M11 -11L13 -7V-4 M30 -11L28 -7V-4 M1 -4H5 M35 -4H39 M5 -2a4 4 0 0 1 8 0 M27 -2a4 4 0 0 1 8 0" fill="none" stroke="${v.tyre}" stroke-width=".55" opacity=".62"/><g stroke="${v.tyre}" stroke-width=".4"><path d="M9 -3.7v3.4 M7.5 -2.9l3 1.8 M7.5 -1.1l3 -1.8 M31 -3.7v3.4 M29.5 -2.9l3 1.8 M29.5 -1.1l3 -1.8"/></g><path d="M28 -11h2" stroke="${v.tyre}" stroke-linecap="round"/></g>`;
   const streetLamp = (v, x, night) =>
     (night ? `<circle cx="${x + 7.6}" cy="40" r="16" fill="#ffd27a" opacity="0.3"/>` : "") +
     `<rect x="${x}" y="38" width="1.4" height="42" fill="${v.pole}"/>` +
@@ -247,10 +303,10 @@
     `<path d="M966 30 C1080 48 1190 48 1286 30 M994 30 C1100 52 1200 52 1314 30" fill="none" stroke="${c.line}" stroke-width="1"/>` +
     pylon(c, 980) +
     pylon(c, 1300) +
-    `<rect x="1112" y="50" width="56" height="36" rx="5" fill="${c.appl}" stroke="${c.line}"/>` +
+    `<rect x="1112" y="50" width="56" height="36" rx="5" fill="url(#dh-appl)" stroke="${c.line}"/>` +
     `<rect x="1119" y="56" width="42" height="12" rx="2" fill="${tempoColor(st.tempo, mode, c)}"/>` +
     `<path class="${truthy(st.power) ? "pulse" : ""}" d="M1142 72 l-4 7h5l-3 6" fill="none" stroke="${truthy(st.power) ? p.amber : c.line}" stroke-width="1.8" stroke-linecap="round"/>` +
-    ground(c.grass);
+    lawn();
 
   // ---- The Energy panel's layouts (scene_state.layout: overview, electricity, now) ----
   const energyLayout = (v) => {
@@ -282,28 +338,12 @@
   };
   const svgText = (x, y, text, fill, size = 10.5, anchor = "middle") =>
     text ? `<text x="${x}" y="${y}" font-size="${size}" font-weight="700" fill="${fill}" text-anchor="${anchor}" font-family="inherit">${esc(text)}</text>` : "";
-  const housePlain = (c, x, lit) =>
-    `<rect x="${x}" y="50" width="104" height="36" fill="${c.house}"/>` +
-    `<polygon points="${x - 10},52 ${x + 52},18 ${x + 114},52" fill="${c.roof}"/>` +
-    `<rect x="${x + 12}" y="58" width="18" height="14" rx="2" fill="${lit ? c.winOn : c.winOff}"/>` +
-    `<rect x="${x + 74}" y="58" width="18" height="14" rx="2" fill="${lit ? c.winOn : c.winOff}"/>` +
-    `<rect x="${x + 42}" y="62" width="20" height="24" rx="2" fill="${c.door}"/>`;
-  // Solar panels: along a roof slope, or on ground racks.
-  const solarPanels = (x, y, n, dark, roof) => {
-    const fill = dark ? "#2a3a5c" : "#34507e";
+  const housePlain = (c, x, lit, solar = false) => house(c, { x, lit, solar });
+  const solarPanels = (x, y, n, dark) => {
     const edge = dark ? "#4d6694" : "#9db4da";
-    let out = "";
-    for (let i = 0; i < n; i++) {
-      if (roof) {
-        const px = x + i * 13;
-        const py = y - i * 7;
-        out += `<polygon points="${px},${py} ${px + 12},${py - 6.5} ${px + 16},${py - 3} ${px + 4},${py + 3.5}" fill="${fill}" stroke="${edge}" stroke-width="0.8"/>`;
-      } else {
-        const px = x + i * 22;
-        out += `<path d="M${px + 9} ${y} V${y - 8}" stroke="${edge}" stroke-width="1.5"/><polygon points="${px},${y - 8} ${px + 18},${y - 8} ${px + 14},${y - 18} ${px + 4},${y - 18}" fill="${fill}" stroke="${edge}" stroke-width="0.8"/>`;
-      }
-    }
-    return out;
+    return Array.from({ length: n }, (_, i) =>
+      `<g transform="translate(${x + i * 22} ${y})" stroke="${edge}"><path d="M9 0V-8" stroke-width="1.5"/><path d="M0 -8H18L14 -18H4Z M9 -8V-18 M2 -13H16" fill="#10479d" stroke-width=".8"/></g>`
+    ).join("");
   };
   // Dots running along a wire (an animated dash pattern): reversed when the power goes the other way.
   const flowLine = (d, color, reverse) =>
@@ -317,7 +357,7 @@
   const batteryBox = (c, p, x, pct) => {
     const h = Math.round((Math.max(0, Math.min(100, pct)) / 100) * 21);
     return (
-      `<rect x="${x}" y="60" width="18" height="26" rx="3" fill="${c.appl}" stroke="${c.line}"/><rect x="${x + 5}" y="57" width="8" height="3" fill="${c.line}"/>` +
+      `<rect x="${x}" y="60" width="18" height="26" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="${x + 5}" y="57" width="8" height="3" fill="url(#dh-line)"/>` +
       `<rect x="${x + 4}" y="${83 - h}" width="10" height="${h}" rx="1" fill="${pct < 20 ? p.red : pct < 50 ? p.amber : p.green}"/>`
     );
   };
@@ -330,7 +370,7 @@
       (narrow
         ? housePlain(c, 1094, st.lights === undefined || truthy(st.lights)) +
           (has(st.gas)
-            ? `<path d="M1204 86 V74 H1214" fill="none" stroke="${p.amber}" stroke-width="3"/><rect x="1212" y="64" width="16" height="14" rx="2" fill="${c.appl}" stroke="${c.line}"/><circle cx="1220" cy="71" r="3.5" fill="none" stroke="${p.amber}" stroke-width="1.5"/>`
+            ? `<path d="M1204 86 V74 H1214" fill="none" stroke="${p.amber}" stroke-width="3"/><rect x="1212" y="64" width="16" height="14" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><circle cx="1220" cy="71" r="3.5" fill="none" stroke="${p.amber}" stroke-width="1.5"/>`
             : "") +
           (has(st.water) ? `<path d="M1236 86 V64 H1246" fill="none" stroke="${p.cyan}" stroke-width="3"/><path d="M1246 70 q-4 6 0 8 q4 -2 0 -8z" fill="${p.cyan}"/>` : "")
         : pylon(c, 960) +
@@ -338,14 +378,14 @@
           housePlain(c, 1100, st.lights === undefined || truthy(st.lights)) +
           svgText(1018, 22, amount(st.electricity, st.units?.electricity ?? "kWh", hass), c.text) +
           (has(st.gas)
-            ? `<path d="M1216 86 V70 H1240" fill="none" stroke="${p.amber}" stroke-width="3"/><rect x="1238" y="60" width="18" height="16" rx="2" fill="${c.appl}" stroke="${c.line}"/><circle cx="1247" cy="68" r="4" fill="none" stroke="${p.amber}" stroke-width="1.6"/>` +
+            ? `<path d="M1216 86 V70 H1240" fill="none" stroke="${p.amber}" stroke-width="3"/><rect x="1238" y="60" width="18" height="16" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><circle cx="1247" cy="68" r="4" fill="none" stroke="${p.amber}" stroke-width="1.6"/>` +
               svgText(1247, 52, amount(st.gas, st.units?.gas ?? "m³", hass), c.text)
             : "") +
           (has(st.water)
             ? `<path d="M1280 86 V62 H1296 V66" fill="none" stroke="${p.cyan}" stroke-width="3"/><path d="M1296 70 q-4 6 0 8 q4 -2 0 -8z" fill="${p.cyan}"/>` +
               svgText(1300, 54, amount(st.water, st.units?.water ?? "L", hass), c.text)
             : "")) +
-      ground(c.grass),
+      lawn(),
     // Electricity: the grid to the house, the Linky on its wall in today's Tempo color, solar panels and battery.
     electricity: (c, st, p, mode, hass, narrow) => {
       const tempo = tempoColor(st.tempo, mode, c);
@@ -356,18 +396,16 @@
         sun(c, narrow, 900, 26, 13) +
         hills(c, "M0 74 Q250 60 500 70 T1000 66 T1400 70 V90 H0z") +
         (narrow
-          ? housePlain(c, 1094, st.lights === undefined || truthy(st.lights)) +
-            (solar ? solarPanels(1108, 46, 3, mode === "dark", true) : "") +
+          ? housePlain(c, 1094, st.lights === undefined || truthy(st.lights), solar) +
             `<rect x="1072" y="62" width="14" height="20" rx="2" fill="#7fbf6a"/><rect x="1074" y="65" width="10" height="5" fill="${tempo}"/>` +
             (battery !== null ? batteryBox(c, p, 1214, battery) : "")
           : pylon(c, 980) +
             `<path d="M980 30 C1030 40 1060 46 1100 60" fill="none" stroke="${c.line}" stroke-width="1"/>` +
-            housePlain(c, 1110, st.lights === undefined || truthy(st.lights)) +
-            (solar ? solarPanels(1124, 46, 3, mode === "dark", true) : "") +
+            housePlain(c, 1110, st.lights === undefined || truthy(st.lights), solar) +
             `<rect x="1088" y="62" width="14" height="20" rx="2" fill="#7fbf6a"/><rect x="1090" y="65" width="10" height="5" fill="${tempo}"/>` +
             svgText(1014, 20, label, has(st.tempo) ? tempo : c.text) +
             (battery !== null ? batteryBox(c, p, 1232, battery) + svgText(1241, 52, amount(battery, st.units?.battery ?? "%", hass), c.text, 10) : "")) +
-        ground(c.grass)
+        lawn()
       );
     },
     // Now: power running from the grid and the panels to the house (back to the grid when exporting), the total on the roof.
@@ -394,7 +432,7 @@
             svgText(1030, 22, amount(grid ?? st.grid, st.units?.grid ?? unit, hass), grid !== null && grid < 0 ? p.green : p.amber) +
             (showSolar ? svgText(1032, 64, amount(st.solar, st.units?.solar ?? unit, hass), p.green) : "") +
             (has(total) ? `<rect x="1168" y="24" width="68" height="20" rx="10" fill="${c.glass}"/>${svgText(1202, 38, amount(total, st.units?.total ?? unit, hass), c.text, 11)}` : "")) +
-        ground(c.grass)
+        lawn()
       );
     },
   };
@@ -415,7 +453,10 @@
     const n = numOf(v);
     return n === null ? truthy(v) : n >= 70;
   };
-  const floorStrip = (c, fill = c.floor) => `<rect x="0" y="72" width="1600" height="14" fill="${fill}"/>`;
+  const floorStrip = (c, fill = c.floor) =>
+    `<rect x="0" y="72" width="1600" height="14" fill="url(#dh-${fill === c.floor2 ? "floor2" : fill === c.wood ? "wood" : fill === c.asphalt ? "asphalt" : "floor"})"/>` +
+    '<path d="M0 72.5H1600" stroke="#fff" opacity=".35"/>' +
+    (fill === c.asphalt ? "" : `<path d="M0 80H1600 ${Array.from({ length: 24 }, (_, i) => `M${70 * i} 72v8m35 0v6`).join(" ")}" stroke="#3b241b" opacity=".14" stroke-width=".8"/>`);
   // A window on the wall: day or night outside (the theme), a roller shutter down to its closed share.
   const roomWindow = (c, mode, x, y, w, h, shut = 0) => {
     const night = mode === "dark";
@@ -424,46 +465,48 @@
     let slats = "";
     for (let yy = y + 2 + 4; yy < y + 2 + sh; yy += 4) slats += `<path d="M${x + 2} ${yy} H${x + w - 2}" stroke="${c.line}" stroke-width="0.6" opacity="0.6"/>`;
     return (
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c.appl}" stroke="${c.line}"/>` +
-      `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${out}"/>` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+      `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${out}"/><path d="M${x+4} ${y+12}l8 -8 M${x+5} ${y+16}l11 -11" stroke="#fff" opacity=".38"/>` +
       (night
         ? `<circle cx="${x + w * 0.3}" cy="${y + h * 0.3}" r="0.9" fill="#ffffff"/><circle cx="${x + w * 0.7}" cy="${y + h * 0.5}" r="0.8" fill="#ffffff"/><circle cx="${x + w * 0.72}" cy="${y + h * 0.26}" r="3.2" fill="#f3eed2"/>`
         : `<circle cx="${x + w * 0.72}" cy="${y + h * 0.3}" r="3.6" fill="#ffd65a"/>`) +
       `<path d="M${x + w / 2} ${y + 2} V${y + h - 2} M${x + 2} ${y + h / 2} H${x + w - 2}" stroke="${c.appl}" stroke-width="1.6"/>` +
-      (sh > 0 ? `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${sh}" fill="${c.floor2}"/>${slats}` : "") +
-      `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="3" rx="1" fill="${c.line}"/>`
+      (sh > 0 ? `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${sh}" fill="url(#dh-floor2)"/>${slats}` : "") +
+      `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="3" rx="1" fill="url(#dh-line)"/>`
     );
   };
   // A ceiling light hanging from the top edge: a cone of warm light when on.
   const ceilingLamp = (c, x, on, len = 14) =>
     `<path d="M${x} 0 V${len}" stroke="${c.line}" stroke-width="1.2"/>` +
     (on ? `<path d="M${x - 8} ${len + 6} L${x - 34} 72 H${x + 34} L${x + 8} ${len + 6}Z" fill="${c.lampOn}" opacity="0.14"/>` : "") +
-    `<path d="M${x - 9} ${len + 7} Q${x} ${len - 4} ${x + 9} ${len + 7}Z" fill="${on ? c.lampOn : c.lamp}"/>`;
+    `<path d="M${x - 9} ${len + 7} Q${x} ${len - 4} ${x + 9} ${len + 7}Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>`;
   // A bedside / desk lamp: a shade on a stand, a glow when on.
   const tableLamp = (c, x, y, on) =>
     (on ? `<circle cx="${x}" cy="${y - 4}" r="14" fill="${c.lampOn}" opacity="0.22"/>` : "") +
-    `<path d="M${x} ${y} V${y - 6}" stroke="${c.line}" stroke-width="1.6"/><rect x="${x - 5}" y="${y}" width="10" height="2" rx="1" fill="${c.line}"/>` +
-    `<path d="M${x - 6} ${y - 6} L${x - 4} ${y - 14} H${x + 4} L${x + 6} ${y - 6}Z" fill="${on ? c.lampOn : c.lamp}"/>`;
+    `<path d="M${x} ${y} V${y - 6}" stroke="${c.line}" stroke-width="1.6"/><rect x="${x - 5}" y="${y}" width="10" height="2" rx="1" fill="url(#dh-line)"/>` +
+    `<path d="M${x - 6} ${y - 6} L${x - 4} ${y - 14} H${x + 4} L${x + 6} ${y - 6}Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>`;
   // "z z Z" rising over a sleeper.
   const sleepZ = (x, y, color) =>
     `<g class="zzz" fill="${color}" font-family="inherit" font-weight="700"><text x="${x}" y="${y}" font-size="8">z</text>` +
     `<text x="${x + 7}" y="${y - 7}" font-size="10">z</text><text x="${x + 16}" y="${y - 16}" font-size="12">Z</text></g>`;
   // An extractor fan in its grille, spinning when on.
   const extractor = (c, x, y, on) =>
-    `<circle cx="${x}" cy="${y}" r="9" fill="${c.appl}" stroke="${c.line}"/>` +
-    `<g class="${on ? "spin" : ""}"><path d="M${x} ${y} L${x} ${y - 7} A7 7 0 0 1 ${x + 5} ${y - 5}Z M${x} ${y} L${x + 7} ${y} A7 7 0 0 1 ${x + 5} ${y + 5}Z M${x} ${y} L${x} ${y + 7} A7 7 0 0 1 ${x - 5} ${y + 5}Z M${x} ${y} L${x - 7} ${y} A7 7 0 0 1 ${x - 5} ${y - 5}Z" fill="${c.line}"/></g>`;
-  const plant = (c, x, y = 72) =>
-    `<rect x="${x - 6}" y="${y - 12}" width="12" height="12" rx="2" fill="${c.clay}"/>` +
-    `<g fill="${c.tree}"><ellipse cx="${x - 5}" cy="${y - 18}" rx="4" ry="7" transform="rotate(-20 ${x - 5} ${y - 18})"/><ellipse cx="${x + 5}" cy="${y - 18}" rx="4" ry="7" transform="rotate(20 ${x + 5} ${y - 18})"/><ellipse cx="${x}" cy="${y - 22}" rx="3.5" ry="8"/></g>`;
+    `<circle cx="${x}" cy="${y}" r="9" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+    `<g class="${on ? "spin" : ""}"><path d="M${x} ${y} L${x} ${y - 7} A7 7 0 0 1 ${x + 5} ${y - 5}Z M${x} ${y} L${x + 7} ${y} A7 7 0 0 1 ${x + 5} ${y + 5}Z M${x} ${y} L${x} ${y + 7} A7 7 0 0 1 ${x - 5} ${y + 5}Z M${x} ${y} L${x - 7} ${y} A7 7 0 0 1 ${x - 5} ${y - 5}Z" fill="url(#dh-line)"/></g>`;
+  const plant = (_c, x, y = 72) =>
+    `<rect x="${x - 6}" y="${y - 12}" width="12" height="12" rx="2" fill="url(#dh-clay)"/>` +
+    `<g fill="url(#dh-leaf)"><ellipse cx="${x - 5}" cy="${y - 18}" rx="4" ry="7" transform="rotate(-20 ${x - 5} ${y - 18})"/><ellipse cx="${x + 5}" cy="${y - 18}" rx="4" ry="7" transform="rotate(20 ${x + 5} ${y - 18})"/><ellipse cx="${x}" cy="${y - 22}" rx="3.5" ry="8"/></g>` +
+    `<path transform="translate(${x} ${y})" d="M-6 -10H6 M0 -13V-26 M-3 -13L-7 -22 M3 -13L7 -22" stroke="#fff" opacity=".45"/>`;
   // A bed seen from the side: headboard on the left, mattress, duvet of the given color, pillows.
   const bed = (c, x, w, duvet, { pillows = 1, foot = true } = {}) =>
-    `<rect x="${x}" y="40" width="8" height="36" rx="2" fill="${c.wood}"/>` +
-    (foot ? `<rect x="${x + w - 6}" y="56" width="6" height="20" rx="2" fill="${c.wood}"/>` : "") +
-    `<rect x="${x + 6}" y="60" width="${w - 10}" height="10" rx="2" fill="${c.paper}"/>` +
-    `<rect x="${x + 6}" y="70" width="${w - 10}" height="4" fill="${c.wood}"/>` +
+    `<rect x="${x}" y="40" width="8" height="36" rx="2" fill="url(#dh-wood)"/>` +
+    (foot ? `<rect x="${x + w - 6}" y="56" width="6" height="20" rx="2" fill="url(#dh-wood)"/>` : "") +
+    `<rect x="${x + 6}" y="60" width="${w - 10}" height="10" rx="2" fill="url(#dh-paper)"/>` +
+    `<rect x="${x + 6}" y="70" width="${w - 10}" height="4" fill="url(#dh-wood)"/>` +
     `<path d="M${x + 6 + w * 0.3} 60 Q${x + 6 + w * 0.3} 54 ${x + 14 + w * 0.3} 54 H${x + w - 8} Q${x + w - 4} 54 ${x + w - 4} 60 V68 H${x + 6 + w * 0.3}Z" fill="${duvet}"/>` +
-    Array.from({ length: pillows }, (_, i) => `<rect x="${x + 10 + i * 6}" y="${52 - i * 3}" width="22" height="9" rx="4.5" fill="${c.white}" stroke="${c.line}" stroke-width="0.6"/>`).join("") +
-    `<rect x="${x + 6}" y="74" width="3" height="4" fill="${c.wood}"/><rect x="${x + w - 7}" y="74" width="3" height="4" fill="${c.wood}"/>`;
+    `<path d="M${x + w * 0.3 + 12} 57H${x + w - 9} M${x + w * 0.3 + 10} 65H${x + w - 7}" stroke="#fff" stroke-dasharray="3 2" opacity=".55"/>` +
+    Array.from({ length: pillows }, (_, i) => `<rect x="${x + 10 + i * 6}" y="${52 - i * 3}" width="22" height="9" rx="4.5" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.6"/>`).join("") +
+    `<rect x="${x + 6}" y="74" width="3" height="4" fill="url(#dh-wood)"/><rect x="${x + w - 7}" y="74" width="3" height="4" fill="url(#dh-wood)"/>`;
   // A colored light (LED strip, neon sign): none when off, the fallback when simply on, else its color (a palette name
   // or a CSS color).
   // (an entity id left as it is, its entity missing, is no color either)
@@ -488,7 +531,7 @@
     if (n !== null) return Math.max(0, Math.min(max, Math.round(n)));
     return truthy(v) ? max : 0;
   };
-  const frame = (c, x, y, w, h, inner) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${c.wood}"/><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${inner}"/>`;
+  const frame = (_c, x, y, w, h, inner) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="url(#dh-wood)"/><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${inner}"/>`;
   // Soft per-mode colors of the room scenes (duvets, toys, towels).
   const ROOM = {
     light: { duvet: "#b9c4ec", baby: "#f5c9d3", babyWall: "#f6eef0", kid: "#f2c94c", kid2: "#e86f5c", kid3: "#5b9bd5", teen: "#6b5bd6", towel: "#5fb8c9", tile: "#d8e4ea", bath: "#ffffff",
@@ -548,9 +591,9 @@
         (i === 0
           ? `<path d="M1086 ${y + 8} V${y + 3.5} L1090 ${y} L1094 ${y + 3.5} V${y + 8}Z" fill="${p.blue}"/>`
           : `<rect x="1086" y="${y}" width="8" height="8" rx="2" fill="${icons[i]}"/>`) +
-        `<rect x="1098" y="${y + 1}" width="${44 - i * 8}" height="2.6" rx="1.3" fill="${c.line}" opacity="0.7"/>` +
+        `<rect x="1098" y="${y + 1}" width="${44 - i * 8}" height="2.6" rx="1.3" fill="url(#dh-line)" opacity="0.7"/>` +
         (installing && i === 0
-          ? `<rect x="1098" y="${y + 5.4}" width="56" height="2" rx="1" fill="${c.line}" opacity="0.3"/><rect class="progress" x="1098" y="${y + 5.4}" width="56" height="2" rx="1" fill="${p.blue}"/>`
+          ? `<rect x="1098" y="${y + 5.4}" width="56" height="2" rx="1" fill="url(#dh-line)" opacity="0.3"/><rect class="progress" x="1098" y="${y + 5.4}" width="56" height="2" rx="1" fill="${p.blue}"/>`
           : "") +
         `<rect x="1160" y="${y}" width="22" height="8" rx="4" fill="${installing && i === 0 ? p.blue : p.amber}"/>` +
         `<path d="M1171 ${y + 6} V${y + 2.4} M1169 ${y + 4} L1171 ${y + 2} L1173 ${y + 4}" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -561,13 +604,13 @@
       floorStrip(c) +
       `<g transform="translate(${narrow ? -40 : 0} 0)">` +
       plant(c, 1010, 78) +
-      `<rect x="1074" y="12" width="120" height="58" rx="4" fill="${c.rack}"/><rect x="1078" y="16" width="112" height="48" rx="2" fill="${mode === "dark" ? "#1a2030" : "#f4f7fb"}"/>` +
+      `<rect x="1074" y="12" width="120" height="58" rx="4" fill="url(#dh-rack)"/><rect x="1078" y="16" width="112" height="48" rx="2" fill="${mode === "dark" ? "#1a2030" : "#f4f7fb"}"/>` +
       (n > 0
         ? Array.from({ length: Math.min(n, 3) }, (_, i) => row(i)).join("")
         : `<path d="M1123 40 l7 7 l15.4 -16.8" fill="none" stroke="${p.green}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`) +
-      `<path d="M1126 70 L1122 78 H1146 L1142 70" fill="${c.line}"/>` +
+      `<path d="M1126 70 L1122 78 H1146 L1142 70" fill="url(#dh-line)"/>` +
       (n > 0 ? countBadge(1192, 14, n, state) : "") +
-      `<rect x="1050" y="78" width="200" height="4" rx="1" fill="${c.wood}"/>` +
+      `<rect x="1050" y="78" width="200" height="4" rx="1" fill="url(#dh-wood)"/>` +
       `<rect x="1206" y="70" width="18" height="8" rx="2" fill="${ROOM[mode].kid3}"/><path d="M1224 72 q4 0 4 2.5 t-4 2.5" fill="none" stroke="${ROOM[mode].kid3}" stroke-width="1.4"/>` +
       `<g class="${installing ? "spin" : ""}"><path d="M1262 44 a12 12 0 1 1 -3.5 -8.5" fill="none" stroke="${state}" stroke-width="3" stroke-linecap="round"/>` +
       `<path d="M1260 30 L1259 36 L1253 35" fill="none" stroke="${state}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>` +
@@ -620,7 +663,7 @@
       if (list.length > shown.length) items.push((xx) => more(xx, y, list.length - shown.length));
       return items.map((draw, k) => draw(cx + (k - (items.length - 1) / 2) * 24)).join("");
     };
-    const pin = (x, color) => `<path d="M${x} 76 c-7 -9 -10 -13 -10 -18 a10 10 0 0 1 20 0 c0 5 -3 9 -10 18z" fill="${color}"/><circle cx="${x}" cy="58" r="3.6" fill="${c.appl}"/>`;
+    const pin = (x, color) => `<path d="M${x} 76 c-7 -9 -10 -13 -10 -18 a10 10 0 0 1 20 0 c0 5 -3 9 -10 18z" fill="${color}"/><circle cx="${x}" cy="58" r="3.6" fill="url(#dh-appl)"/>`;
     const label = (x, names) => {
       const text = shorten(names[0], 12) + (names.length > 1 ? ` +${names.length - 1}` : "");
       const w = Math.round(Array.from(text).length * 5.2 + 12);
@@ -635,14 +678,59 @@
       hills(c, "M0 76 Q250 66 500 72 T1000 70 T1400 72 V90 H0z") +
       `<g transform="translate(${narrow ? -50 : 0} 0)">` +
       `<path d="M900 76 C960 66 1000 82 1060 74 S1140 64 1190 74" fill="none" stroke="${c.line}" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>` +
-      `<g fill="${c.cloud}" opacity="0.9"><ellipse cx="918" cy="60" rx="22" ry="7"/><ellipse cx="934" cy="55" rx="12" ry="6"/></g>` +
+      cloudBank(922, 60, .75) +
       row(away, 920, 32, 3, true) +
       zonePins.join("") +
       `<g transform="translate(1190 0) scale(0.8) translate(-1190 22)">${housePlain(c, 1190, home.length > 0)}</g>` +
       row(home, 1232, 22, 3, false) +
       (home.length ? `<rect x="1268" y="58" width="22" height="14" rx="7" fill="${p.green}"/>${svgText(1279, 68, String(home.length), "#ffffff", 9)}` : "") +
       `</g>` +
-      ground(c.grass)
+      lawn()
+    );
+  };
+
+  // The combined room keeps the lounge controls and adds a small dining area by the window.
+  const diningCorner = (c, on) => {
+    const chair = (x, direction) =>
+      `<g transform="translate(${x} 0) scale(${direction} 1)"><path d="M0 78V46M15 64V78" stroke="${c.wood}" stroke-width="3"/><rect x="-3" y="43" width="7" height="19" rx="3" fill="url(#dh-teal)"/><rect x="-2" y="61" width="20" height="5" rx="2" fill="url(#dh-teal)"/></g>`;
+    return (
+      ceilingLamp(c, 986, on, 16) +
+      chair(944, 1) + chair(1028, -1) +
+      '<rect x="950" y="55" width="72" height="5" rx="2" fill="url(#dh-wood)"/>' +
+      `<path d="M966 60l-3 18m43 -18 3 18" stroke="${c.wood}" stroke-width="3"/>` +
+      '<path d="M958 54h14m28 0h14" stroke="#fff" stroke-width="2.5"/>' +
+      '<path d="M986 49v-9m0 7 -5 -5m5 5 5 -6" stroke="#688941" fill="none"/><circle cx="986" cy="39" r="3" fill="url(#dh-kid2)"/><circle cx="991" cy="41" r="2" fill="url(#dh-kid)"/><path d="M982 46h8q4 9 -4 9t-4 -9" fill="url(#dh-clay)"/>'
+    );
+  };
+  const lounge = (c, st, p, mode, dining, narrow = false) => {
+    const on = truthy(st.lights);
+    const tv = truthy(st.tv);
+    return (
+      floorStrip(c) +
+      (narrow ? '<g transform="translate(1060 48) scale(.44) translate(-890 0)">' : "") +
+      `<rect x="1060" y="76" width="130" height="4" rx="2" fill="${p.red}" opacity="0.35"/>` +
+      roomWindow(c, mode, dining ? 890 : 960, 18, 40, 42, closedShare(st.shutter)) +
+      (dining ? diningCorner(c, on) :
+      (on ? `<circle cx="1026" cy="26" r="18" fill="${c.lampOn}" opacity="0.22"/>` : "") +
+      `<path d="M1026 30 V76 M1018 78 H1034" stroke="${c.line}" stroke-width="2"/><path d="M1016 30 L1020 18 H1032 L1036 30Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><path d="M1024 19l-2 10 M1028 19l2 10" stroke="${c.wall}" opacity=".65"/>`) +
+      frame(c, 1074, 14, 50, 26, mode === "dark" ? "#33405c" : "#cfe0d0") +
+      `<path d="M1078 36 L1090 26 L1098 32 L1108 22 L1120 36Z" fill="url(#dh-leaf)"/>` +
+      `<path d="M1048 48 Q1048 42 1054 42 H1144 Q1150 42 1150 48 V60 H1048Z" fill="url(#dh-sofa)"/>` +
+      `<rect x="1042" y="54" width="12" height="20" rx="4" fill="url(#dh-sofa)"/><rect x="1144" y="54" width="12" height="20" rx="4" fill="url(#dh-sofa)"/>` +
+      `<rect x="1052" y="58" width="94" height="12" rx="3" fill="url(#dh-sofa)"/><path d="M1099 58 V70" stroke="${c.wall}" stroke-width="1" opacity="0.6"/>` +
+      `<rect x="1060" y="48" width="14" height="10" rx="3" fill="url(#dh-kid)"/><rect x="1124" y="48" width="14" height="10" rx="3" fill="url(#dh-kid3)"/>` +
+      `<path d="M1099 43V58 M1054 59H1144 M1054 66H1144 M1054 55V69 M1144 55V69" stroke="${c.wall}" opacity=".48"/><path d="M1063 51l8 4m-8 0 8-4 M1127 51l8 4m-8 0 8-4" stroke="${c.wall}" opacity=".65"/><circle cx="1086" cy="22" r="3" fill="${p.amber}"/>` +
+      `<g fill="none" stroke="${c.white}" opacity=".65"><path d="M1051 52V48Q1051 45 1055 45H1143Q1147 45 1147 48V52 M1045 68V57H1051V68 M1147 68V57H1153V68 M1057 61H1096 M1102 61H1141" stroke-dasharray="2 2"/><path d="M1062 53l5 -4 5 4 -5 4Z M1126 53l5 -4 5 4 -5 4Z"/></g><path d="M1082 50h3m-1.5 -1.5v3 M1113 50h3m-1.5 -1.5v3 M1091 54h3m-1.5 -1.5v3 M1104 54h3m-1.5 -1.5v3" stroke="${c.wall}" opacity=".7"/>` +
+      `<path d="M1048 70 v6 M1150 70 v6" stroke="${c.wood}" stroke-width="2.4"/>` +
+      `<rect x="1164" y="64" width="34" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1168 68 V76 M1194 68 V76" stroke="${c.wood}" stroke-width="2"/><rect x="1176" y="60" width="8" height="4" rx="1" fill="url(#dh-clay)"/>` +
+      (tv ? `<ellipse cx="1246" cy="38" rx="38" ry="16" fill="${p.blue}" opacity="0.14"/>` : "") +
+      `<rect x="1214" y="22" width="64" height="36" rx="2" fill="url(#dh-rack)"/><rect x="1217" y="25" width="58" height="30" fill="${tv ? (mode === "dark" ? "#1d3550" : "#d6e6fb") : c.unit}"/>` +
+      (tv ? `<g class="pulse"><path d="M1217 46 Q1236 34 1252 42 T1275 38 V55 H1217Z" fill="${p.green}" opacity="0.5"/><circle cx="1262" cy="33" r="3.2" fill="${p.amber}"/></g>` : "") +
+      `<rect x="1210" y="62" width="72" height="14" rx="2" fill="url(#dh-wood)"/><path d="M1246 62 V76" stroke="${c.wall}" stroke-width="1"/><circle cx="1238" cy="69" r="1" fill="url(#dh-line)"/><circle cx="1254" cy="69" r="1" fill="url(#dh-line)"/>` +
+      plant(c, 1298, 78) +
+      `<path d="M1215 65h21m-16 8h19m16 -8h21m-20 8h16 M1166 65h9m8 1h12 M1294 73l2 -2 2 2 2 -2 2 2 M1221 37l9 -9m-6 13 13 -13" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/><circle cx="1272" cy="56.5" r=".8" fill="${tv ? p.green : p.red}"/>` +
+      (narrow ? "</g>" : "") +
+      ground(c.wood)
     );
   };
 
@@ -655,12 +743,13 @@
       draw: (c, st, _p, _mode, _hass, _val, narrow) =>
         stars(c, [[620, 18, 1.2], [760, 36, 1], [900, 14, 1.4], [1310, 22, 1.2]]) +
         sun(c, narrow, 860, 30, 13) +
-        `<g fill="${c.cloud}"><ellipse cx="660" cy="30" rx="34" ry="9"/><ellipse cx="682" cy="24" rx="20" ry="9"/><ellipse cx="1290" cy="40" rx="28" ry="7"/></g>` +
+        cloudBank(662, 31, 1.1) + cloudBank(1290, 40, .78) +
         hills(c, "M0 72 Q175 54 350 68 T700 64 T1050 70 T1400 62 V90 H0z") +
-        tree(c, 1040, 64, 11) +
-        tree(c, 1236, 60, 13) +
-        house(c, { lit: truthy(st.lights), lit2: truthy(st.lights) }) +
-        ground(c.grass),
+        tree(c, 1040, 54, 17) +
+        tree(c, 1236, 51, 19) +
+        house(c, { lit: truthy(st.lights) }) +
+        bush(1081, .56) + bush(1187, .6) + grass(987) + grass(1057) + grass(1262) +
+        lawn(),
     },
     equipements: {
       icon: "mdi:devices",
@@ -672,17 +761,22 @@
         const running = truthy(st.appliance);
         const printerAlert = truthy(st.printer);
         return (
-          `<rect x="0" y="72" width="1600" height="14" fill="${c.floor}"/>` +
-          `<rect x="1000" y="50" width="70" height="24" rx="5" fill="${c.appl}" stroke="${c.line}"/>` +
-          `<rect x="1012" y="40" width="46" height="12" fill="${c.paper}" stroke="${c.line}"/>` +
-          `<rect x="1012" y="64" width="46" height="4" fill="${c.line}"/>` +
+          floorStrip(c) +
+          '<path d="M1002 75h66m40 8h44m10 -5h31m37 6h54" stroke="#151b30" stroke-width="3" stroke-linecap="round" opacity=".21"/>' +
+          `<rect x="1000" y="50" width="70" height="24" rx="5" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          `<rect x="1012" y="40" width="46" height="12" fill="url(#dh-paper)" stroke="${c.line}"/>` +
+          `<path d="M1001 60h68M1015 53h40" stroke="${c.line}" opacity=".68"/><path d="M1017 44h22m-22 4h35" stroke="#82a3c6" stroke-width="1.5"/><rect x="1006" y="54" width="11" height="4" rx="1" fill="#204162"/><path d="M1008 56h6" stroke="#81e8ec"/><path d="M1021 56h7" stroke="${c.line}" stroke-width="2" stroke-dasharray="2 2"/>` +
+          `<rect x="1012" y="64" width="46" height="4" fill="url(#dh-line)"/>` +
+          `<path d="M1015 66h40l4 10h-48Z" fill="url(#dh-paper)" stroke="${c.line}" stroke-width=".6"/><path d="M1019 69h28m-29 3h16" stroke="#89a1bc"/><path d="M1041 73h10" stroke="${p.cyan}" stroke-width="2"/>` +
           `<circle class="${printerAlert ? "blink" : ""}" cx="1062" cy="57" r="2.2" fill="${printerAlert ? p.red : p.green}"/>` +
-          `<g class="${away ? "robot-away" : ""}"><ellipse cx="1130" cy="77" rx="24" ry="7" fill="${c.line}"/>` +
-          `<ellipse cx="1130" cy="73" rx="24" ry="7" fill="${c.appl}" stroke="${c.line}"/><circle cx="1130" cy="71" r="4" fill="${c.line}"/></g>` +
-          `<rect x="1162" y="44" width="30" height="34" rx="6" fill="${c.appl}" stroke="${c.line}"/>` +
+          `<g class="${away ? "robot-away" : ""}"><ellipse cx="1130" cy="77" rx="24" ry="7" fill="url(#dh-line)"/>` +
+          `<ellipse cx="1130" cy="73" rx="24" ry="7" fill="url(#dh-appl)" stroke="${c.line}"/><circle cx="1130" cy="71" r="4" fill="url(#dh-rack)"/><ellipse cx="1130" cy="69" rx="4" ry="2.4" fill="url(#dh-line)"/><path d="M1107 75Q1129 84 1153 75" stroke="#192841" stroke-width="2" fill="none"/><path d="M1126 80h8" stroke="${p.cyan}" stroke-width="1.7"/><path d="M1113 72q3 -3 9 -3" fill="none" stroke="#fff" opacity=".8"/></g>` +
+          `<rect x="1162" y="44" width="30" height="34" rx="6" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          `<path d="M1163 58h28m-24 4h20" stroke="${c.line}"/><rect x="1167" y="68" width="20" height="10" rx="2" fill="url(#dh-rack)"/><path d="M1171 72v4m12 -4v4" stroke="#efbc66" stroke-width="2"/><path d="M1172 48h10" stroke="${c.line}" stroke-linecap="round"/>` +
           `<circle cx="1177" cy="52" r="2.5" fill="${away ? p.amber : p.green}"/>` +
-          `<rect x="1230" y="28" width="54" height="56" rx="4" fill="${c.appl}" stroke="${c.line}"/>` +
-          `<rect x="1236" y="34" width="42" height="6" rx="2" fill="${c.line}"/>` +
+          `<rect x="1230" y="28" width="54" height="56" rx="4" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          `<rect x="1236" y="34" width="42" height="6" rx="2" fill="url(#dh-line)"/>` +
+          `<path d="M1231 49h52M1234 80h46" stroke="${c.line}" opacity=".6"/><rect x="1238" y="35" width="12" height="4" rx="1" fill="#263951"/><path d="M1240 37h8" stroke="${running ? "#78e9fc" : c.line}" stroke-dasharray="2 1"/><circle cx="1272" cy="37" r="4.3" fill="url(#dh-paper)" stroke="${c.line}"/><path d="M1272 37l2 -2" stroke="#345473"/><circle cx="1257" cy="64" r="13" fill="url(#dh-rack)"/><circle cx="1257" cy="64" r="9" fill="url(#dh-unit)"/>${running ? '<path d="M1248 64q4 -3 9 0t9 0a9 9 0 0 1 -18 0" fill="url(#dh-water)"/><g fill="#e1fbff"><circle cx="1254" cy="66" r="1.5"/><circle cx="1259" cy="62" r="1.1"/></g>' : ""}<path d="M1250 63q1 -5 7 -6" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/>` +
           (running ? `<rect class="progress" x="1236" y="44" width="28" height="3" rx="1.5" fill="${p.amber}"/>` : "") +
           `<circle cx="1257" cy="64" r="12" fill="none" stroke="${c.line}" stroke-width="2"/>` +
           ground(c.wood)
@@ -718,14 +812,14 @@
                 .join("") +
               `<circle cx="1248" cy="12" r="5.5" fill="#f3eed2"/><circle cx="1250.5" cy="10" r="4.5" fill="#0c1b37"/>`
             : `<circle cx="1248" cy="12" r="9" fill="#ffd65a" opacity="0.28"/><circle cx="1248" cy="12" r="6" fill="#ffd65a"/>`) +
-          `<path class="drift" transform="translate(1126 14)" d="${VC_CLOUD}" fill="#ffffff" opacity="${v.cloud}"/>` +
-          `<path class="drift slow" transform="translate(1174 24) scale(.75)" d="${VC_CLOUD}" fill="#ffffff" opacity="${v.cloud}"/>` +
+          `<path class="drift" transform="translate(1126 14) scale(.52)" d="${cloudShape}" fill="url(#dh-mist)" opacity="${night ? 0.65 : v.cloud}"/>` +
+          `<path class="drift slow" transform="translate(1174 24) scale(.38)" d="${cloudShape}" fill="url(#dh-mist)" opacity="${night ? 0.65 : v.cloud}"/>` +
           `<path d="M880,80 C960,70 1020,64 1100,66 C1180,68 1260,60 1340,62 C1420,64 1500,60 1600,62 L1600,80Z" fill="${v.far}"/>` +
           `<path d="M840,80 C960,74 1100,75 1600,72 L1600,80Z" fill="${v.hill}"/>`;
         const road =
           `<rect x="0" y="80" width="1600" height="10" fill="${v.road}"/><rect x="0" y="80" width="1600" height="1" fill="${v.roadLine}"/>` +
           `<path d="M0 85 H1600" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="9 9" opacity="${v.dash}"/>`;
-        const bush = (x) => `<g fill="${v.bush}"><circle cx="${x}" cy="72" r="6"/><circle cx="${x - 7}" cy="75" r="5"/></g>`;
+        const roadsideBush = (x) => `<g fill="url(#dh-hedge)"><circle cx="${x}" cy="72" r="6"/><circle cx="${x - 7}" cy="75" r="5"/></g>`;
         const slots = PARKING[cars.length];
 
         if (layout === "driveway") {
@@ -733,15 +827,15 @@
           const spot = (x) => `<rect x="${x + 14}" y="66" width="96" height="13" rx="4" fill="none" stroke="${v.pole}" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.7"/>`;
           return (
             sky +
-            `<rect x="890" y="36" width="112" height="44" fill="${c.house}"/>` +
-            `<polygon points="880,38 946,10 1012,38" fill="${c.roof}"/>` +
+            `<rect x="890" y="36" width="112" height="44" fill="url(#dh-facade)"/>` +
+            `<polygon points="880,38 946,10 1012,38" fill="url(#dh-tiles)"/>` +
             `<rect x="902" y="46" width="18" height="14" rx="2" fill="${night ? c.winOn : c.winOff}"/>` +
-            `<rect x="930" y="52" width="60" height="28" rx="2" fill="${c.door}"/>` +
+            `<rect x="930" y="52" width="60" height="28" rx="2" fill="url(#dh-teal)"/>` +
             `<path d="M930 59 H990 M930 66 H990 M930 73 H990" stroke="${c.house}" stroke-width="1" opacity="0.5"/>` +
             (night ? `<circle cx="996" cy="47" r="9" fill="#ffd27a" opacity="0.3"/>` : "") +
             `<circle cx="996" cy="47" r="2.2" fill="${night ? "#ffd27a" : v.bulb}"/>` +
             `<path d="M990 80 L1010 70 H1380 L1400 80 Z" fill="${v.drive}"/>` +
-            bush(1408) +
+            roadsideBush(1408) +
             road +
             slots.map((x, k) => (cars[k].away ? spot(x) : car(k, x, 16))).join("")
           );
@@ -782,7 +876,7 @@
           );
         }
 
-        return sky + streetLamp(v, 1010, night) + bush(1352) + road + slots.map((x, k) => car(k, x)).join("");
+        return sky + streetLamp(v, 1010, night) + roadsideBush(1352) + road + slots.map((x, k) => car(k, x)).join("");
       },
     },
     energie: {
@@ -812,13 +906,13 @@
         };
         const units = [18, 34, 50, 66];
         return (
-          `<rect x="0" y="76" width="1600" height="10" fill="${c.floor2}"/>` +
-          `<rect x="1020" y="44" width="50" height="40" rx="4" fill="${c.rack}"/>` +
-          [0, 1, 2, 3].map((i) => `<rect x="${1026 + i * 11}" y="50" width="8" height="28" rx="1" fill="${c.unit}"/>${led(1030 + i * 11, 54, i)}`).join("") +
-          `<rect x="1100" y="12" width="70" height="72" rx="4" fill="${c.rack}"/>` +
-          units.map((y, i) => `<rect x="1106" y="${y}" width="58" height="11" rx="2" fill="${c.unit}"/>${led(1113, y + 5.5, 0)}${led(1120, y + 5.5, i)}`).join("") +
+          `<rect x="0" y="76" width="1600" height="10" fill="url(#dh-floor2)"/>` +
+          `<rect x="1020" y="44" width="50" height="40" rx="4" fill="url(#dh-rack)"/>` +
+          [0, 1, 2, 3].map((i) => `<rect x="${1026 + i * 11}" y="50" width="8" height="28" rx="1" fill="url(#dh-unit)"/>${led(1030 + i * 11, 54, i)}`).join("") +
+          `<rect x="1100" y="12" width="70" height="72" rx="4" fill="url(#dh-rack)"/>` +
+          units.map((y, i) => `<rect x="1106" y="${y}" width="58" height="11" rx="2" fill="url(#dh-unit)"/>${led(1113, y + 5.5, 0)}${led(1120, y + 5.5, i)}<path d="M1130 ${y + 5.5}h28" stroke="#121a2d" opacity=".62" stroke-width="4" stroke-dasharray="1.5 2"/>`).join("") +
           `<path d="M1170 72 C1190 72 1195 74 1210 74" fill="none" stroke="${c.line}" stroke-width="2"/>` +
-          `<rect x="1210" y="66" width="60" height="14" rx="4" fill="${c.appl}" stroke="${c.line}"/>` +
+          `<rect x="1210" y="66" width="60" height="14" rx="4" fill="url(#dh-appl)" stroke="${c.line}"/>` +
           `<path d="M1220 66 V54 M1260 66 V54" stroke="${c.line}" stroke-width="2"/>` +
           `<path d="M1222 50 a18 18 0 0 1 36 0 M1230 52 a10 10 0 0 1 20 0" fill="none" stroke="${p.blue}" stroke-width="2" stroke-linecap="round"/>` +
           ground(c.floorBar)
@@ -834,16 +928,24 @@
         const alarm = String(st.alarm ?? "").toLowerCase();
         const alarmColor = /triggered/.test(alarm) ? p.red : /pending|arming/.test(alarm) ? p.amber : alarm.startsWith("armed") ? p.green : p.gray;
         const lock = String(st.lock ?? "locked").toLowerCase();
+        const privacy = truthy(st.camera_privacy);
         const lockColor = lock === "locked" ? p.green : /jammed|open$/.test(lock) ? p.red : p.amber;
         return (
           stars(c, [[660, 18, 1.2], [820, 30, 1]]) +
           hills(c, "M0 74 Q200 62 400 72 T800 68 T1400 70 V90 H0z") +
-          `<path d="M960 86 V66 M980 86 V66 M1000 86 V66 M1020 86 V66 M1040 86 V66 M954 72 H1046" stroke="${c.roof}" stroke-width="3"/>` +
+          cloudBank(990, 23, .85) + tree(c, 1060, 51, 15) +
+          '<path d="M952 69h90M952 79h90" stroke="#745038" stroke-width="3"/>' +
+          Array.from({ length: 10 }, (_, i) => `<path transform="translate(${953 + 9 * i} 0)" d="M0 86V62l3 -4 3 4v24Z" fill="url(#dh-wood)" stroke="#684631" stroke-width=".55"/>`).join("") +
+          bush(1010, .66) +
           house(c, { led: { color: lockColor, blink: lockColor === p.red } }) +
-          `<rect x="1196" y="54" width="16" height="9" rx="2" fill="${c.rack}"/><circle cx="1199" cy="58.5" r="2" fill="${truthy(st.camera_privacy) ? p.violet : p.green}"/>` +
+          '<path d="M1194 59h11l6 -10" fill="none" stroke="#637587" stroke-width="4"/>' +
+          `<g transform="translate(1211 46) rotate(16)"><rect x="-11" y="-6" width="23" height="13" rx="4" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M-12 -4v-3h27l-3 3Z" fill="url(#dh-line)"/><ellipse cx="11" cy="1" rx="4" ry="6" fill="#14253a"/><ellipse cx="11" cy="1" rx="2" ry="3" fill="#5a8ebe"/><circle cx="-5" cy="1" r="2" fill="${privacy ? p.violet : p.green}"/>${privacy ? `<path d="M6 -5l10 12" stroke="${p.violet}" stroke-width="2.5"/>` : ""}</g>` +
+          bush(1186, .69) + tree(c, 1314, 55, 14) +
+          '<path d="M1260 25l18 7v13q0 15 -18 22 -18 -7 -18 -22V32Z" fill="url(#dh-appl)" stroke="#7690a8"/>' +
           `<path class="${/triggered/.test(alarm) ? "blink" : ""}" d="M1260 30 l14 5v10c0 9-6 14-14 16-8-2-14-7-14-16V35z" fill="${alarmColor}" opacity="0.9"/>` +
-          `<path d="M1254 46 l4 4 8-8" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
-          ground(c.grass)
+          '<path d="M1260 31l-13 5v9q0 9 13 15Z" fill="#fff" opacity=".14"/>' +
+          `<path d="${/triggered/.test(alarm) ? "M1260 38v9m0 5v.1" : "M1254 46l4 4 8 -8"}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+          lawn()
         );
       },
     },
@@ -857,16 +959,19 @@
         const bin = binColor(st.bin);
         return (
           sun(c, narrow, 920, 28, 12) +
-          `<g fill="${c.cloud}"><ellipse cx="1000" cy="26" rx="26" ry="8"/><ellipse cx="1350" cy="36" rx="30" ry="8"/></g>` +
+          cloudBank(1000, 26, .8) + cloudBank(1350, 36, .9) +
           hills(c, "M0 74 Q250 60 500 70 T1000 66 T1400 70 V90 H0z") +
-          `<path d="M1150 34 V8" stroke="${c.line}" stroke-width="2"/>` +
+          `<path d="M1150 35V9" stroke="#54647a" stroke-width="2"/><circle cx="1150" cy="7" r="2" fill="#f3b94a"/>` +
+          tree(c, 1047, 51, 16) + tree(c, 1310, 54, 15) +
           `<rect x="1151" y="${school ? 8 : 20}" width="20" height="12" fill="${school ? p.red : c.line}"/>` +
-          `<rect x="1072" y="34" width="156" height="8" fill="${c.roof}"/>` +
-          `<rect x="1080" y="42" width="140" height="44" fill="${c.house}"/>` +
-          [1090, 1114, 1170, 1194].map((x) => `<rect x="${x}" y="50" width="16" height="12" rx="1" fill="${c.winOff}"/>`).join("") +
-          `<rect x="1138" y="58" width="24" height="28" rx="2" fill="${c.door}"/>` +
-          (bin ? `<rect x="1258" y="60" width="22" height="26" rx="3" fill="${esc(bin)}"/><rect x="1255" y="56" width="28" height="5" rx="2" fill="${esc(bin)}"/>` : "") +
-          ground(c.grass)
+          `<rect x="1072" y="34" width="156" height="8" fill="url(#dh-tiles)"/>` +
+          `<rect x="1080" y="42" width="140" height="44" fill="url(#dh-facade)"/>` +
+          `<path d="M1080 44h140m-140 34h140" stroke="#152945" stroke-width="3" opacity=".46"/><path d="M1075 36h150" stroke="#ffa35c" stroke-dasharray="5 2"/><rect x="1133" y="40" width="34" height="44" fill="url(#dh-wood)"/><circle cx="1150" cy="43" r="10" fill="#fff6dc" stroke="#16324b" stroke-width="2"/><path d="M1150 36v7l5 2" fill="none" stroke="#283b53" stroke-width="1.6" stroke-linecap="round"/><circle cx="1150" cy="43" r="1.5" fill="#d95235"/>` +
+          [1090, 1114, 1170, 1194].map((x) => `<rect x="${x}" y="50" width="16" height="12" rx="1" fill="url(#dh-winOff)"/><path d="M${x + 8} 50v12M${x} 56h16" stroke="#456784"/>`).join("") +
+          `<rect x="1138" y="58" width="24" height="28" rx="2" fill="url(#dh-teal)"/><path d="M1150 58V86M1136 57H1164" stroke="#184656" stroke-width="1.5"/><path d="M1144 71h3m6 0h3" stroke="#ffe99c" stroke-width="2"/>` +
+          `<path d="M1088 63h20m4 0h20m36 0h20m4 0h20" stroke="#e8d2b1" stroke-width="2"/><path d="M1133 82h34m-39 3h44" stroke="#b1b8c5" stroke-width="3"/><path d="M1141 62h6v6h-6zM1153 62h6v6h-6z" fill="url(#dh-winOff)"/>${bush(1070, .85)}${bush(1191, .95)}` +
+          (bin ? `<rect x="1258" y="60" width="22" height="26" rx="3" fill="${esc(bin)}"/><rect x="1255" y="56" width="28" height="5" rx="2" fill="${esc(bin)}"/><path d="M1259 62h20m-16 4v12m12 -12v12" stroke="#18283e" opacity=".32" stroke-width="2"/><path d="M1262 55v-2h14v2" stroke="${c.line}" fill="none" stroke-width="2"/><circle cx="1262" cy="84" r="2.4" fill="url(#dh-tyre)"/><circle cx="1276" cy="84" r="2.4" fill="url(#dh-tyre)"/>` : "") +
+          lawn()
         );
       },
     },
@@ -880,19 +985,19 @@
         const lamp = truthy(st.lamp);
         return (
           stars(c, [[740, 18, 1.2], [1200, 22, 1]]) +
-          `<g fill="${c.cloud}"><ellipse cx="900" cy="28" rx="38" ry="10"/><ellipse cx="926" cy="21" rx="22" ry="10"/></g>` +
+          cloudBank(903, 28, 1.15) +
           (rain
             ? `<g class="rain" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round"><path d="M888 42 l-3 7"/><path d="M904 44 l-3 7"/><path d="M920 42 l-3 7"/><path d="M936 45 l-3 7"/></g>`
             : "") +
           (lamp ? `<circle cx="1020" cy="28" r="16" fill="${c.lampOn}" opacity="0.25"/>` : "") +
           `<path d="M1020 76 V32" stroke="${c.line}" stroke-width="3"/>` +
           `<circle cx="1020" cy="28" r="6" fill="${lamp ? c.lampOn : c.lamp}"/>` +
-          `<path d="M1100 42 Q1140 18 1180 42 Z" fill="${p.cyan}"/>` +
+          `<path d="M1100 42 Q1140 18 1180 42 Z" fill="${p.cyan}"/><path d="M1118 42Q1140 18 1162 42Z" fill="#fff" opacity=".42"/><path d="M1100 42h80" stroke="#154961" opacity=".5"/>` +
           `<path d="M1140 42 V76" stroke="${c.line}" stroke-width="2"/>` +
-          `<rect x="1116" y="62" width="48" height="4" rx="2" fill="${c.wood}"/>` +
-          `<rect x="1240" y="64" width="20" height="12" rx="2" fill="${c.clay}"/>` +
-          `<circle cx="1244" cy="58" r="7" fill="${c.tree}"/><circle cx="1256" cy="56" r="8" fill="${c.tree}"/>` +
-          `<rect x="0" y="76" width="1600" height="10" fill="${c.deck}"/>` +
+          `<rect x="1116" y="62" width="48" height="4" rx="2" fill="url(#dh-wood)"/>` +
+          `<rect x="1240" y="64" width="20" height="12" rx="2" fill="url(#dh-clay)"/>` +
+          `<circle cx="1244" cy="58" r="7" fill="url(#dh-leaf)"/><circle cx="1256" cy="56" r="8" fill="url(#dh-leaf)"/>` +
+          `<rect x="0" y="76" width="1600" height="10" fill="url(#dh-deck)"/>` +
           `<path d="M0 81 H1600" stroke="${c.wood}" stroke-width="1" opacity="0.6"/>` +
           ground(c.wood)
         );
@@ -904,12 +1009,11 @@
       bg: "wall2",
       keys: ["light", "humidity", "fan"],
       // A bathtub (steam rising when the air is humid), the sink under its mirror, a towel, the extractor fan.
-      draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
+      draw: (c, st, p) => {
         let tiles = "";
         for (let x = 0; x <= 1600; x += 14) tiles += `<path d="M${x} 40 V72" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
         return (
-          `<rect x="0" y="40" width="1600" height="32" fill="${r.tile}"/>${tiles}<path d="M0 54 H1600" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
+          `<rect x="0" y="40" width="1600" height="32" fill="url(#dh-tile)"/>${tiles}<path d="M0 54 H1600" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
           floorStrip(c, c.floor2) +
           ceilingLamp(c, 1140, truthy(st.light), 6) +
           extractor(c, 980, 22, truthy(st.fan)) +
@@ -917,13 +1021,13 @@
             ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1030 50 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1050 48 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1070 50 q-5 -6 0 -12 q5 -6 0 -12"/></g>`
             : "") +
           `<path d="M1006 52 V44 Q1006 40 1012 40 H1018" fill="none" stroke="${c.line}" stroke-width="2"/>` +
-          `<path d="M1000 54 H1100 V66 Q1100 76 1088 76 H1012 Q1000 76 1000 66Z" fill="${r.bath}" stroke="${c.line}"/>` +
+          `<path d="M1000 54 H1100 V66 Q1100 76 1088 76 H1012 Q1000 76 1000 66Z" fill="url(#dh-bath)" stroke="${c.line}"/>` +
           `<path d="M1012 76 l-3 6 M1088 76 l3 6" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>` +
-          `<ellipse cx="1180" cy="34" rx="16" ry="20" fill="${c.glassWin}" stroke="${c.line}" stroke-width="1.5"/>` +
+          `<ellipse cx="1180" cy="34" rx="16" ry="20" fill="url(#dh-glassWin)" stroke="${c.line}" stroke-width="1.5"/>` +
           `<path d="M1172 26 l8 -6 M1172 34 l12 -10" stroke="#ffffff" stroke-width="1.4" opacity="0.6"/>` +
-          `<rect x="1156" y="58" width="48" height="5" rx="2" fill="${r.bath}" stroke="${c.line}"/><path d="M1180 58 V53 H1186" fill="none" stroke="${c.line}" stroke-width="2"/>` +
-          `<rect x="1160" y="63" width="40" height="15" rx="2" fill="${c.wood}"/><path d="M1180 63 V78" stroke="${c.wall2}" stroke-width="1"/>` +
-          `<path d="M1226 40 H1256" stroke="${c.line}" stroke-width="2"/><rect x="1230" y="40" width="22" height="26" rx="2" fill="${r.towel}"/><path d="M1230 60 H1252" stroke="#ffffff" stroke-width="1.5" opacity="0.6"/>` +
+          `<rect x="1156" y="58" width="48" height="5" rx="2" fill="url(#dh-bath)" stroke="${c.line}"/><path d="M1180 58 V53 H1186" fill="none" stroke="${c.line}" stroke-width="2"/>` +
+          `<rect x="1160" y="63" width="40" height="15" rx="2" fill="url(#dh-wood)"/><path d="M1180 63 V78" stroke="${c.wall2}" stroke-width="1"/>` +
+          `<path d="M1226 40 H1256" stroke="${c.line}" stroke-width="2"/><rect x="1230" y="40" width="22" height="26" rx="2" fill="url(#dh-towel)"/><path d="M1230 60 H1252" stroke="#ffffff" stroke-width="1.5" opacity="0.6"/>` +
           plant(c, 1278) +
           ground(c.floorBar)
         );
@@ -936,21 +1040,20 @@
       keys: ["light", "occupied", "fan"],
       // The toilet and its paper roll under a high window, the door with its free / occupied sign.
       draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
         const busy = truthy(st.occupied);
         return (
-          `<rect x="0" y="48" width="1600" height="24" fill="${r.tile}"/>` +
+          `<rect x="0" y="48" width="1600" height="24" fill="url(#dh-tile)"/>` +
           floorStrip(c, c.floor2) +
           ceilingLamp(c, 1110, truthy(st.light), 6) +
           roomWindow(c, mode, 1020, 18, 26, 22) +
           extractor(c, 1210, 18, truthy(st.fan)) +
-          `<rect x="1092" y="38" width="26" height="22" rx="3" fill="${r.bath}" stroke="${c.line}"/><rect x="1100" y="34" width="10" height="4" rx="1.5" fill="${c.line}"/>` +
-          `<path d="M1086 60 H1140 Q1140 70 1126 72 L1124 80 H1104 L1102 72 Q1086 70 1086 60Z" fill="${r.bath}" stroke="${c.line}"/>` +
-          `<rect x="1084" y="58" width="58" height="3" rx="1.5" fill="${c.line}"/>` +
-          `<path d="M1160 54 H1172" stroke="${c.line}" stroke-width="2"/><circle cx="1166" cy="58" r="6" fill="${c.white}" stroke="${c.line}" stroke-width="0.8"/><path d="M1166 64 V70" stroke="${c.white}" stroke-width="5"/>` +
+          `<rect x="1092" y="38" width="26" height="22" rx="3" fill="url(#dh-bath)" stroke="${c.line}"/><rect x="1100" y="34" width="10" height="4" rx="1.5" fill="url(#dh-line)"/>` +
+          `<path d="M1086 60 H1140 Q1140 70 1126 72 L1124 80 H1104 L1102 72 Q1086 70 1086 60Z" fill="url(#dh-bath)" stroke="${c.line}"/>` +
+          `<rect x="1084" y="58" width="58" height="3" rx="1.5" fill="url(#dh-line)"/>` +
+          `<path d="M1160 54 H1172" stroke="${c.line}" stroke-width="2"/><circle cx="1166" cy="58" r="6" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.8"/><path d="M1166 64 V70" stroke="${c.white}" stroke-width="5"/>` +
           plant(c, 1194) +
-          `<rect x="1226" y="20" width="44" height="58" rx="2" fill="${c.door}"/><circle cx="1262" cy="52" r="2" fill="${c.line}"/>` +
-          `<rect x="1236" y="28" width="24" height="10" rx="5" fill="${c.rack}"/><circle class="${busy ? "pulse" : ""}" cx="1248" cy="33" r="3" fill="${busy ? p.red : p.green}"/>` +
+          `<rect x="1226" y="20" width="44" height="58" rx="2" fill="url(#dh-teal)"/><circle cx="1262" cy="52" r="2" fill="url(#dh-line)"/>` +
+          `<rect x="1236" y="28" width="24" height="10" rx="5" fill="url(#dh-rack)"/><circle class="${busy ? "pulse" : ""}" cx="1248" cy="33" r="3" fill="${busy ? p.red : p.green}"/>` +
           ground(c.floorBar)
         );
       },
@@ -966,12 +1069,12 @@
         return (
           floorStrip(c) +
           roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter)) +
-          `<rect x="1022" y="58" width="26" height="18" rx="2" fill="${c.wood}"/><path d="M1022 66 H1048" stroke="${c.wall}" stroke-width="1"/>` +
+          `<rect x="1022" y="58" width="26" height="18" rx="2" fill="url(#dh-wood)"/><path d="M1022 66 H1048" stroke="${c.wall}" stroke-width="1"/>` +
           tableLamp(c, 1035, 56, on) +
           frame(c, 1112, 18, 46, 26, mode === "dark" ? "#33405c" : "#cfe0d0") +
-          `<path d="M1116 40 L1128 30 L1136 36 L1146 26 L1154 40Z" fill="${c.tree}"/>` +
+          `<path d="M1116 40 L1128 30 L1136 36 L1146 26 L1154 40Z" fill="url(#dh-leaf)"/>` +
           bed(c, 1058, 176, ROOM[mode].duvet, { pillows: 2 }) +
-          `<rect x="1244" y="58" width="26" height="18" rx="2" fill="${c.wood}"/><path d="M1244 66 H1270" stroke="${c.wall}" stroke-width="1"/>` +
+          `<rect x="1244" y="58" width="26" height="18" rx="2" fill="url(#dh-wood)"/><path d="M1244 66 H1270" stroke="${c.wall}" stroke-width="1"/>` +
           tableLamp(c, 1257, 56, on) +
           (truthy(st.sleep) ? sleepZ(1092, 44, p.violet) : "") +
           ground(c.wood)
@@ -984,26 +1087,25 @@
       band: (mode) => ROOM[mode].babyWall,
       keys: ["night_light", "sleep", "music"],
       // A crib with its mobile (turning while the music plays), a night light on the dresser, a teddy bear.
-      draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
+      draw: (c, st, p) => {
         const glow = truthy(st.night_light);
         let bars = "";
         for (let x = 1076; x <= 1176; x += 8) bars += `<path d="M${x} 52 V74" stroke="${c.white}" stroke-width="2.4"/>`;
         return (
           floorStrip(c) +
-          `<g fill="${r.baby}" opacity="0.9"><path d="M990 26 l2 5 5 0.5 -4 3 1.5 5 -4.5 -3 -4.5 3 1.5 -5 -4 -3 5 -0.5z"/><path d="M1020 44 l1.5 3.5 3.5 0.4 -2.8 2 1 3.5 -3.2 -2 -3.2 2 1 -3.5 -2.8 -2 3.5 -0.4z"/><circle cx="1240" cy="20" r="3"/></g>` +
+          `<g fill="url(#dh-baby)" opacity="0.9"><path d="M990 26 l2 5 5 0.5 -4 3 1.5 5 -4.5 -3 -4.5 3 1.5 -5 -4 -3 5 -0.5z"/><path d="M1020 44 l1.5 3.5 3.5 0.4 -2.8 2 1 3.5 -3.2 -2 -3.2 2 1 -3.5 -2.8 -2 3.5 -0.4z"/><circle cx="1240" cy="20" r="3"/></g>` +
           `<path d="M1126 0 V10" stroke="${c.line}" stroke-width="1"/>` +
           `<g class="${truthy(st.music) ? "sway" : ""}"><path d="M1106 12 H1146 M1106 12 V24 M1126 12 V28 M1146 12 V22" stroke="${c.line}" stroke-width="1" fill="none"/>` +
-          `<circle cx="1106" cy="27" r="3.5" fill="${p.amber}"/><path d="M1126 28 l3 5 h-6z" fill="${p.cyan}"/><path d="M1146 22 q4 2 0 7 q-4 -3 0 -7z" fill="${r.baby}"/></g>` +
-          `<rect x="1068" y="44" width="5" height="34" rx="2" fill="${c.white}"/><rect x="1180" y="44" width="5" height="34" rx="2" fill="${c.white}"/>` +
-          `<rect x="1072" y="62" width="108" height="8" rx="2" fill="${r.baby}"/><path d="M1072 50 H1180" stroke="${c.white}" stroke-width="3"/>` +
+          `<circle cx="1106" cy="27" r="3.5" fill="${p.amber}"/><path d="M1126 28 l3 5 h-6z" fill="${p.cyan}"/><path d="M1146 22 q4 2 0 7 q-4 -3 0 -7z" fill="url(#dh-baby)"/></g>` +
+          `<rect x="1068" y="44" width="5" height="34" rx="2" fill="url(#dh-white)"/><rect x="1180" y="44" width="5" height="34" rx="2" fill="url(#dh-white)"/>` +
+          `<rect x="1072" y="62" width="108" height="8" rx="2" fill="url(#dh-baby)"/><path d="M1072 50 H1180" stroke="${c.white}" stroke-width="3"/>` +
           `<path d="M1072 74 H1180" stroke="${c.white}" stroke-width="3"/>${bars}` +
-          `<ellipse cx="1150" cy="61" rx="18" ry="5" fill="${c.white}" opacity="0.85"/><circle cx="1096" cy="58" r="5" fill="${c.white}"/>` +
-          `<rect x="1208" y="54" width="44" height="22" rx="2" fill="${c.white}" stroke="${c.line}" stroke-width="0.8"/><path d="M1208 65 H1252" stroke="${c.line}" stroke-width="0.6"/>` +
+          `<ellipse cx="1150" cy="61" rx="18" ry="5" fill="url(#dh-white)" opacity="0.85"/><circle cx="1096" cy="58" r="5" fill="url(#dh-white)"/>` +
+          `<rect x="1208" y="54" width="44" height="22" rx="2" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.8"/><path d="M1208 65 H1252" stroke="${c.line}" stroke-width="0.6"/>` +
           (glow ? `<circle cx="1230" cy="46" r="16" fill="${p.amber}" opacity="0.22"/>` : "") +
           `<path d="M1222 54 Q1222 38 1230 38 Q1238 38 1238 54Z" fill="${glow ? c.lampOn : c.lamp}"/>` +
-          `<g fill="${c.wood}"><circle cx="1278" cy="70" r="7"/><circle cx="1278" cy="58" r="5.5"/><circle cx="1273.5" cy="53.5" r="2.2"/><circle cx="1282.5" cy="53.5" r="2.2"/></g>` +
-          `<circle cx="1278" cy="70" r="3.5" fill="${r.baby}"/>` +
+          `<g fill="url(#dh-wood)"><circle cx="1278" cy="70" r="7"/><circle cx="1278" cy="58" r="5.5"/><circle cx="1273.5" cy="53.5" r="2.2"/><circle cx="1282.5" cy="53.5" r="2.2"/></g>` +
+          `<circle cx="1278" cy="70" r="3.5" fill="url(#dh-baby)"/>` +
           (truthy(st.sleep) ? sleepZ(1150, 46, p.violet) : "") +
           ground(c.wood)
         );
@@ -1022,14 +1124,14 @@
           floorStrip(c) +
           roomWindow(c, mode, 960, 22, 34, 34, closedShare(st.shutter)) +
           frame(c, 1022, 16, 30, 38, mode === "dark" ? "#16223a" : "#dfeefc") +
-          `<path d="M1037 22 Q1043 30 1043 40 H1031 Q1031 30 1037 22Z" fill="${r.kid2}"/><circle cx="1037" cy="32" r="2.2" fill="${c.glassWin}"/>` +
-          `<path d="M1031 40 l-3 6 h4 Z M1043 40 l3 6 h-4 Z" fill="${r.kid3}"/><path d="M1035 42 l2 6 l2 -6z" fill="${p.amber}"/>` +
-          `<rect x="1068" y="68" width="10" height="10" fill="${r.kid2}"/><rect x="1080" y="68" width="10" height="10" fill="${r.kid3}"/><rect x="1074" y="58" width="10" height="10" fill="${r.kid}"/>` +
-          `<rect x="1100" y="58" width="34" height="20" rx="3" fill="${r.kid3}"/><rect x="1098" y="55" width="38" height="5" rx="2" fill="${r.kid}"/>` +
+          `<path d="M1037 22 Q1043 30 1043 40 H1031 Q1031 30 1037 22Z" fill="url(#dh-kid2)"/><circle cx="1037" cy="32" r="2.2" fill="url(#dh-glassWin)"/>` +
+          `<path d="M1031 40 l-3 6 h4 Z M1043 40 l3 6 h-4 Z" fill="url(#dh-kid3)"/><path d="M1035 42 l2 6 l2 -6z" fill="${p.amber}"/>` +
+          `<rect x="1068" y="68" width="10" height="10" fill="url(#dh-kid2)"/><rect x="1080" y="68" width="10" height="10" fill="url(#dh-kid3)"/><rect x="1074" y="58" width="10" height="10" fill="url(#dh-kid)"/>` +
+          `<rect x="1100" y="58" width="34" height="20" rx="3" fill="url(#dh-kid3)"/><rect x="1098" y="55" width="38" height="5" rx="2" fill="url(#dh-kid)"/>` +
           ceilingLamp(c, 1190, on, 10) +
           bed(c, 1150, 116, r.kid, { pillows: 1 }) +
           (on ? `<circle cx="1284" cy="44" r="12" fill="${c.lampOn}" opacity="0.25"/>` : "") +
-          `<path d="M1284 36 l2.4 5 5.4 0.6 -4 3.6 1.2 5.3 -5 -2.8 -5 2.8 1.2 -5.3 -4 -3.6 5.4 -0.6z" fill="${on ? c.lampOn : c.lamp}"/>` +
+          `<path d="M1284 36 l2.4 5 5.4 0.6 -4 3.6 1.2 5.3 -5 -2.8 -5 2.8 1.2 -5.3 -4 -3.6 5.4 -0.6z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>` +
           (truthy(st.sleep) ? sleepZ(1180, 46, p.amber) : "") +
           ground(c.wood)
         );
@@ -1047,20 +1149,20 @@
         const ledColor = lightColor(st.led, mode, p.violet);
         return (
           floorStrip(c, c.floor2) +
-          (ledColor ? `<rect x="0" y="0" width="1600" height="22" fill="${esc(ledColor)}" opacity="0.12"/><rect x="0" y="2" width="1600" height="3" fill="${esc(ledColor)}"/>` : `<rect x="0" y="2" width="1600" height="3" fill="${c.line}" opacity="0.5"/>`) +
+          (ledColor ? `<rect x="0" y="0" width="1600" height="22" fill="${esc(ledColor)}" opacity="0.12"/><rect x="0" y="2" width="1600" height="3" fill="${esc(ledColor)}"/>` : `<rect x="0" y="2" width="1600" height="3" fill="url(#dh-line)" opacity="0.5"/>`) +
           ceilingLamp(c, 1220, truthy(st.lights), 8) +
           frame(c, 982, 18, 28, 38, mode === "dark" ? "#2e2347" : "#efe7fb") +
           `<path d="M988 50 L996 24 L1004 50 M990 44 H1002" fill="none" stroke="${r.teen}" stroke-width="2"/>` +
           (pc ? `<ellipse cx="1074" cy="40" rx="40" ry="18" fill="${p.cyan}" opacity="0.14"/>` : "") +
-          `<rect x="1046" y="26" width="56" height="32" rx="2" fill="${c.rack}"/><rect x="1049" y="29" width="50" height="24" fill="${pc ? (mode === "dark" ? "#18344a" : "#cfe9f5") : c.unit}"/>` +
+          `<rect x="1046" y="26" width="56" height="32" rx="2" fill="url(#dh-rack)"/><rect x="1049" y="29" width="50" height="24" fill="${pc ? (mode === "dark" ? "#18344a" : "#cfe9f5") : c.unit}"/>` +
           (pc ? `<path d="M1054 46 l8 -8 6 5 10 -10 8 6 8 -6" fill="none" stroke="${p.cyan}" stroke-width="1.6"/><circle cx="1090" cy="35" r="2" fill="${p.violet}"/>` : "") +
           `<path d="M1074 58 V62 M1066 62 H1082" stroke="${c.rack}" stroke-width="2.4"/>` +
-          `<rect x="1110" y="38" width="16" height="24" rx="2" fill="${c.rack}"/><circle cx="1118" cy="44" r="1.6" fill="${pc ? p.violet : c.line}"/><path d="M1113 52 H1123" stroke="${pc ? r.teen : c.unit}" stroke-width="2"/>` +
-          `<rect x="1036" y="62" width="94" height="4" rx="1" fill="${c.wood}"/><path d="M1040 66 V78 M1126 66 V78" stroke="${c.wood}" stroke-width="3"/>` +
-          `<rect x="1054" y="60" width="30" height="3" rx="1.5" fill="${c.line}"/>` +
-          `<path d="M1150 40 Q1150 34 1158 34 H1164 Q1170 34 1170 40 V62 H1150Z" fill="${r.teen}"/><rect x="1146" y="62" width="28" height="5" rx="2" fill="${r.teen}"/><path d="M1160 67 V76 M1150 78 H1170" stroke="${c.line}" stroke-width="2.4"/>` +
+          `<rect x="1110" y="38" width="16" height="24" rx="2" fill="url(#dh-rack)"/><circle cx="1118" cy="44" r="1.6" fill="${pc ? p.violet : c.line}"/><path d="M1113 52 H1123" stroke="${pc ? r.teen : c.unit}" stroke-width="2"/>` +
+          `<rect x="1036" y="62" width="94" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1040 66 V78 M1126 66 V78" stroke="${c.wood}" stroke-width="3"/>` +
+          `<rect x="1054" y="60" width="30" height="3" rx="1.5" fill="url(#dh-line)"/>` +
+          `<path d="M1150 40 Q1150 34 1158 34 H1164 Q1170 34 1170 40 V62 H1150Z" fill="url(#dh-teen)"/><rect x="1146" y="62" width="28" height="5" rx="2" fill="url(#dh-teen)"/><path d="M1160 67 V76 M1150 78 H1170" stroke="${c.line}" stroke-width="2.4"/>` +
           bed(c, 1196, 92, r.teen, { pillows: 1, foot: false }) +
-          `<path d="M1260 52 a6 6 0 0 1 12 0" fill="none" stroke="${c.rack}" stroke-width="2"/><rect x="1258" y="51" width="4" height="6" rx="1.5" fill="${c.rack}"/><rect x="1270" y="51" width="4" height="6" rx="1.5" fill="${c.rack}"/>` +
+          `<path d="M1260 52 a6 6 0 0 1 12 0" fill="none" stroke="${c.rack}" stroke-width="2"/><rect x="1258" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/><rect x="1270" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/>` +
           ground(c.floorBar)
         );
       },
@@ -1081,19 +1183,19 @@
         return (
           floorStrip(c, c.asphalt) +
           ceilingLamp(c, 1110, truthy(st.light), 4) +
-          `<rect x="972" y="20" width="76" height="30" rx="2" fill="${c.wood}" opacity="0.5"/>` +
-          `<path d="M984 26 V42 M980 26 H988" stroke="${c.line}" stroke-width="2"/><path d="M1000 24 V44" stroke="${c.line}" stroke-width="2.6"/><path d="M996 24 H1004 V30 H996Z" fill="${c.line}"/>` +
+          `<rect x="972" y="20" width="76" height="30" rx="2" fill="url(#dh-wood)" opacity="0.5"/>` +
+          `<path d="M984 26 V42 M980 26 H988" stroke="${c.line}" stroke-width="2"/><path d="M1000 24 V44" stroke="${c.line}" stroke-width="2.6"/><path d="M996 24 H1004 V30 H996Z" fill="url(#dh-line)"/>` +
           `<path d="M1016 26 L1022 44 M1028 26 L1022 44" stroke="${c.line}" stroke-width="2"/><circle cx="1038" cy="32" r="5" fill="none" stroke="${c.line}" stroke-width="2"/>` +
-          `<rect x="968" y="56" width="84" height="5" rx="1" fill="${c.wood}"/><path d="M972 61 V78 M1048 61 V78" stroke="${c.wood}" stroke-width="3"/>` +
-          `<rect x="978" y="64" width="20" height="12" rx="1.5" fill="${p.red}" opacity="0.85"/><rect x="1020" y="48" width="14" height="8" rx="1.5" fill="${c.line}"/>` +
+          `<rect x="968" y="56" width="84" height="5" rx="1" fill="url(#dh-wood)"/><path d="M972 61 V78 M1048 61 V78" stroke="${c.wood}" stroke-width="3"/>` +
+          `<rect x="978" y="64" width="20" height="12" rx="1.5" fill="${p.red}" opacity="0.85"/><rect x="1020" y="48" width="14" height="8" rx="1.5" fill="url(#dh-line)"/>` +
           (car
             ? plainCar({ glass: c.glassWin, tyre: c.tyre }, mode === "dark" ? "#5e6b80" : "#9aa7ba", 1080, 79)
             : `<rect x="1084" y="74" width="84" height="5" rx="2" fill="none" stroke="${c.line}" stroke-width="1.2" stroke-dasharray="5 4"/>`) +
-          `<rect x="1206" y="14" width="96" height="66" fill="${c.rack}"/>` +
+          `<rect x="1206" y="14" width="96" height="66" fill="url(#dh-rack)"/>` +
           `<rect x="1212" y="18" width="84" height="62" fill="${mode === "dark" ? "#16223a" : "#bcdcf5"}"/>` +
           `<rect x="1212" y="66" width="84" height="14" fill="${c.grass}"/>` +
-          (doorH > 0 ? `<rect class="${moving ? "pulse" : ""}" x="1212" y="${80 - doorH}" width="84" height="${doorH}" fill="${c.appl}"/>${panels}` : "") +
-          `<rect x="1204" y="12" width="100" height="4" fill="${c.line}"/>` +
+          (doorH > 0 ? `<rect class="${moving ? "pulse" : ""}" x="1212" y="${80 - doorH}" width="84" height="${doorH}" fill="url(#dh-appl)"/>${panels}` : "") +
+          `<rect x="1204" y="12" width="100" height="4" fill="url(#dh-line)"/>` +
           `<circle class="${moving ? "blink" : ""}" cx="1310" cy="22" r="2.4" fill="${moving ? p.amber : shut >= 1 ? p.green : p.blue}"/>` +
           ground(c.road)
         );
@@ -1117,16 +1219,16 @@
           ceilingLamp(c, 1150, on, 4) +
           frame(c, 990, 28, 26, 20, mode === "dark" ? "#2b3a4f" : "#d7e6f4") +
           frame(c, 1024, 22, 20, 26, mode === "dark" ? "#3a2f2a" : "#f1e1cf") +
-          `<rect x="1064" y="54" width="60" height="4" rx="1" fill="${c.wood}"/><path d="M1068 58 V76 M1120 58 V76" stroke="${c.wood}" stroke-width="2.6"/>` +
+          `<rect x="1064" y="54" width="60" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1068 58 V76 M1120 58 V76" stroke="${c.wood}" stroke-width="2.6"/>` +
           tableLamp(c, 1078, 54, on) +
-          `<path d="M1096 54 Q1104 48 1112 54Z" fill="${c.clay}"/><circle cx="1102" cy="51" r="1.6" fill="${p.amber}"/>` +
+          `<path d="M1096 54 Q1104 48 1112 54Z" fill="url(#dh-clay)"/><circle cx="1102" cy="51" r="1.6" fill="${p.amber}"/>` +
           `<path d="M1180 22 V76 M1172 78 H1188 M1170 26 H1190" stroke="${c.wood}" stroke-width="2.6"/>` +
           `<path d="M1170 26 Q1164 40 1166 58 H1176 Q1176 40 1172 26Z" fill="${p.blue}" opacity="0.75"/><path d="M1190 26 Q1196 38 1194 52 H1186 Q1186 38 1188 26Z" fill="${p.amber}" opacity="0.75"/>` +
-          `<rect x="1218" y="16" width="56" height="62" rx="2" fill="${c.wood}"/>` +
+          `<rect x="1218" y="16" width="56" height="62" rx="2" fill="url(#dh-wood)"/>` +
           (open
-            ? `<rect x="1222" y="20" width="48" height="58" fill="${on ? c.winOn : mode === "dark" ? "#2a2f3a" : "#5d5446"}" opacity="${on ? 0.55 : 1}"/><polygon points="1222,20 1236,24 1236,74 1222,78" fill="${c.door}"/>`
-            : `<rect x="1222" y="20" width="48" height="58" fill="${c.door}"/><rect x="1228" y="26" width="36" height="20" rx="1" fill="none" stroke="${c.line}" stroke-width="0.8" opacity="0.6"/><rect x="1228" y="52" width="36" height="20" rx="1" fill="none" stroke="${c.line}" stroke-width="0.8" opacity="0.6"/><circle cx="1262" cy="50" r="2" fill="${c.lampOn}"/>`) +
-          `<rect x="1292" y="6" width="10" height="8" rx="2" fill="${c.appl}" stroke="${c.line}"/><circle class="${motion ? "blink" : ""}" cx="1297" cy="10" r="2" fill="${motion ? p.red : c.line}"/>` +
+            ? `<rect x="1222" y="20" width="48" height="58" fill="${on ? c.winOn : mode === "dark" ? "#2a2f3a" : "#5d5446"}" opacity="${on ? 0.55 : 1}"/><polygon points="1222,20 1236,24 1236,74 1222,78" fill="url(#dh-teal)"/>`
+            : `<rect x="1222" y="20" width="48" height="58" fill="url(#dh-teal)"/><rect x="1228" y="26" width="36" height="20" rx="1" fill="none" stroke="${c.line}" stroke-width="0.8" opacity="0.6"/><rect x="1228" y="52" width="36" height="20" rx="1" fill="none" stroke="${c.line}" stroke-width="0.8" opacity="0.6"/><circle cx="1262" cy="50" r="2" fill="${c.lampOn}"/>`) +
+          `<rect x="1292" y="6" width="10" height="8" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><circle class="${motion ? "blink" : ""}" cx="1297" cy="10" r="2" fill="${motion ? p.red : c.line}"/>` +
           (motion ? `<path d="M1288 18 a10 10 0 0 1 18 0 M1284 24 a16 16 0 0 1 26 0" fill="none" stroke="${p.red}" stroke-width="1.2" opacity="0.6"/>` : "") +
           ground(c.wood)
         );
@@ -1149,22 +1251,22 @@
           for (let i = 0; i < 5; i++) shelf += `<rect x="${978 + i * 8 + (row % 2) * 2}" y="${y - (i % 2 ? 12 : 14)}" width="6" height="${i % 2 ? 12 : 14}" fill="${books[(i + row * 2) % books.length]}" opacity="0.8"/>`;
         return (
           floorStrip(c) +
-          `<rect x="972" y="8" width="52" height="70" rx="2" fill="${c.wood}"/>` +
+          `<rect x="972" y="8" width="52" height="70" rx="2" fill="url(#dh-wood)"/>` +
           [24, 44, 64].map((y) => `<rect x="974" y="${y}" width="48" height="2" fill="${c.wall}"/>`).join("") +
           shelf +
-          `<rect x="1104" y="8" width="40" height="13" rx="3" fill="${c.rack}"/>` +
+          `<rect x="1104" y="8" width="40" height="13" rx="3" fill="url(#dh-rack)"/>` +
           `<text class="${busy ? "pulse" : ""}" x="1124" y="17.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="${busy ? p.red : c.line}" font-family="inherit">ON AIR</text>` +
           (pc ? `<ellipse cx="1124" cy="44" rx="56" ry="16" fill="${p.blue}" opacity="0.12"/>` : "") +
-          `<rect x="1072" y="30" width="48" height="28" rx="2" fill="${c.rack}"/><rect x="1075" y="33" width="42" height="21" fill="${screen}"/>` +
-          `<rect x="1126" y="30" width="48" height="28" rx="2" fill="${c.rack}"/><rect x="1129" y="33" width="42" height="21" fill="${screen}"/>` +
+          `<rect x="1072" y="30" width="48" height="28" rx="2" fill="url(#dh-rack)"/><rect x="1075" y="33" width="42" height="21" fill="${screen}"/>` +
+          `<rect x="1126" y="30" width="48" height="28" rx="2" fill="url(#dh-rack)"/><rect x="1129" y="33" width="42" height="21" fill="${screen}"/>` +
           (pc
             ? `<path d="M1079 38 H1105 M1079 43 H1111 M1079 48 H1099" stroke="${p.blue}" stroke-width="1.6"/><rect x="1134" y="38" width="12" height="12" fill="${p.green}" opacity="0.7"/><rect x="1150" y="42" width="8" height="8" fill="${p.amber}" opacity="0.7"/><rect x="1162" y="36" width="5" height="14" fill="${p.blue}" opacity="0.7"/>`
             : "") +
           `<path d="M1096 58 V62 M1150 58 V62" stroke="${c.rack}" stroke-width="2.4"/>` +
-          `<rect x="1060" y="62" width="150" height="4" rx="1" fill="${c.wood}"/><path d="M1064 66 V78 M1206 66 V78" stroke="${c.wood}" stroke-width="3"/>` +
+          `<rect x="1060" y="62" width="150" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1064 66 V78 M1206 66 V78" stroke="${c.wood}" stroke-width="3"/>` +
           tableLamp(c, 1194, 62, truthy(st.lamp)) +
-          `<rect x="1108" y="59" width="32" height="3" rx="1.5" fill="${c.line}"/>` +
-          `<path d="M1218 42 Q1218 36 1226 36 H1232 Q1238 36 1238 42 V62 H1218Z" fill="${c.rack}"/><rect x="1214" y="62" width="28" height="5" rx="2" fill="${c.rack}"/><path d="M1228 67 V76 M1218 78 H1238" stroke="${c.line}" stroke-width="2.4"/>` +
+          `<rect x="1108" y="59" width="32" height="3" rx="1.5" fill="url(#dh-line)"/>` +
+          `<path d="M1218 42 Q1218 36 1226 36 H1232 Q1238 36 1238 42 V62 H1218Z" fill="url(#dh-rack)"/><rect x="1214" y="62" width="28" height="5" rx="2" fill="url(#dh-rack)"/><path d="M1228 67 V76 M1218 78 H1238" stroke="${c.line}" stroke-width="2.4"/>` +
           plant(c, 1270, 78) +
           ground(c.wood)
         );
@@ -1177,22 +1279,21 @@
       keys: ["washer", "dryer"],
       // A shelf of detergent, the washing machine and the dryer (their drums turning while they run), a laundry basket
       // and a drying rack.
-      draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
+      draw: (c, st, p) => {
         const machine = (x, run, color) =>
-          `<rect x="${x}" y="30" width="54" height="48" rx="4" fill="${c.appl}" stroke="${c.line}"/>` +
-          `<rect x="${x + 4}" y="34" width="26" height="6" rx="2" fill="${c.line}" opacity="0.6"/><circle cx="${x + 44}" cy="37" r="2.4" fill="${run ? color : c.line}"/>` +
-          `<circle cx="${x + 27}" cy="59" r="14" fill="${c.glassWin}" stroke="${c.line}" stroke-width="2"/>` +
+          `<rect x="${x}" y="30" width="54" height="48" rx="4" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          `<rect x="${x + 4}" y="34" width="26" height="6" rx="2" fill="url(#dh-line)" opacity="0.6"/><circle cx="${x + 44}" cy="37" r="2.4" fill="${run ? color : c.line}"/>` +
+          `<circle cx="${x + 27}" cy="59" r="14" fill="url(#dh-glassWin)" stroke="${c.line}" stroke-width="2"/>` +
           `<g class="${run ? "spin" : ""}"><circle cx="${x + 27}" cy="59" r="12" fill="none"/><path d="M${x + 19} ${62} q8 -10 16 -2 q-6 8 -16 2z" fill="${color}" opacity="${run ? 0.85 : 0.35}"/><circle cx="${x + 30}" cy="53" r="3" fill="${color}" opacity="${run ? 0.7 : 0.3}"/></g>` +
           (run ? `<rect class="progress" x="${x + 4}" y="43" width="22" height="2.4" rx="1.2" fill="${color}"/>` : "");
         return (
           floorStrip(c, c.floor2) +
-          `<rect x="1016" y="16" width="130" height="3" rx="1" fill="${c.wood}"/>` +
-          `<rect x="1026" y="2" width="12" height="14" rx="2" fill="${p.blue}" opacity="0.8"/><rect x="1044" y="5" width="10" height="11" rx="2" fill="${p.green}" opacity="0.8"/><rect x="1060" y="4" width="14" height="12" rx="2" fill="${r.towel}"/>` +
+          `<rect x="1016" y="16" width="130" height="3" rx="1" fill="url(#dh-wood)"/>` +
+          `<rect x="1026" y="2" width="12" height="14" rx="2" fill="${p.blue}" opacity="0.8"/><rect x="1044" y="5" width="10" height="11" rx="2" fill="${p.green}" opacity="0.8"/><rect x="1060" y="4" width="14" height="12" rx="2" fill="url(#dh-towel)"/>` +
           machine(1020, truthy(st.washer), p.cyan) +
           machine(1084, truthy(st.dryer), p.amber) +
-          `<path d="M1162 56 H1206 L1200 78 H1168Z" fill="${c.wood}" opacity="0.8"/><path d="M1166 60 H1202 M1168 66 H1200 M1170 72 H1198" stroke="${c.wall2}" stroke-width="1"/>` +
-          `<path d="M1168 56 q6 -8 14 -2 q6 -6 16 0" fill="${r.towel}"/>` +
+          `<path d="M1162 56 H1206 L1200 78 H1168Z" fill="url(#dh-wood)" opacity="0.8"/><path d="M1166 60 H1202 M1168 66 H1200 M1170 72 H1198" stroke="${c.wall2}" stroke-width="1"/>` +
+          `<path d="M1168 56 q6 -8 14 -2 q6 -6 16 0" fill="url(#dh-towel)"/>` +
           `<path d="M1222 78 L1244 34 L1266 78 M1210 78 L1244 34 L1278 78 M1226 44 H1262" stroke="${c.line}" stroke-width="1.8" fill="none"/>` +
           `<rect x="1230" y="44" width="10" height="16" rx="1" fill="${p.violet}" opacity="0.6"/><rect x="1244" y="44" width="14" height="12" rx="1" fill="${p.amber}" opacity="0.6"/>` +
           ground(c.floorBar)
@@ -1216,26 +1317,27 @@
           sun(c, narrow, 880, 26, 12) +
           hills(c, "M0 74 Q250 62 500 70 T1000 66 T1400 70 V90 H0z") +
           tree(c, 1010, 60, 13) +
-          `<rect x="1080" y="36" width="190" height="50" fill="${c.house}"/><polygon points="1066,38 1175,6 1284,38" fill="${c.roof}"/>` +
-          `<rect x="1232" y="18" width="10" height="14" fill="${c.roof}"/>` +
+          `<rect x="1080" y="36" width="190" height="50" fill="url(#dh-facade)"/><polygon points="1066,38 1175,6 1284,38" fill="url(#dh-tiles)"/>` +
+          `<rect x="1232" y="18" width="10" height="14" fill="url(#dh-tiles)"/>` +
           `<rect x="1094" y="46" width="24" height="18" rx="2" fill="${lit ? c.winOn : c.winOff}"/><rect x="1232" y="46" width="24" height="18" rx="2" fill="${lit ? c.winOn : c.winOff}"/>` +
-          `<polygon points="1140,48 1175,40 1210,48" fill="${c.roof}"/>` +
-          `<rect x="1152" y="48" width="46" height="32" fill="${c.wood}"/>` +
+          '<path d="M1106 46v18M1094 55h24 M1244 46v18M1232 55h24" stroke="#243449" stroke-width="1.5"/>' +
+          `<polygon points="1140,48 1175,40 1210,48" fill="url(#dh-tiles)"/>` +
+          `<rect x="1152" y="48" width="46" height="32" fill="url(#dh-wood)"/>` +
           (open
-            ? `<rect x="1156" y="52" width="38" height="28" fill="${mode === "dark" ? "#2a2f3a" : "#5d5446"}"/><polygon points="1156,52 1166,55 1166,78 1156,80" fill="${c.door}"/>`
-            : `<rect x="1156" y="52" width="38" height="28" fill="${c.door}"/><rect x="1167" y="56" width="16" height="8" rx="2" fill="${c.glassWin}"/><circle cx="1188" cy="68" r="1.8" fill="${c.lampOn}"/>`) +
+            ? `<rect x="1156" y="52" width="38" height="28" fill="${mode === "dark" ? "#2a2f3a" : "#5d5446"}"/><polygon points="1156,52 1166,55 1166,78 1156,80" fill="url(#dh-teal)"/>`
+            : `<rect x="1156" y="52" width="38" height="28" fill="url(#dh-teal)"/><rect x="1167" y="56" width="16" height="8" rx="2" fill="url(#dh-glassWin)"/><circle cx="1188" cy="68" r="1.8" fill="${c.lampOn}"/>`) +
           (lit ? `<circle cx="1142" cy="56" r="14" fill="${c.lampOn}" opacity="0.3"/>` : "") +
           `<rect x="1138" y="52" width="7" height="9" rx="2" fill="${lit ? c.lampOn : c.lamp}" stroke="${c.line}" stroke-width="0.8"/>` +
-          `<rect x="1203" y="60" width="6" height="9" rx="1.5" fill="${c.appl}" stroke="${c.line}" stroke-width="0.8"/><circle class="${ring ? "blink" : ""}" cx="1206" cy="64.5" r="1.8" fill="${ring ? p.amber : c.line}"/>` +
+          `<rect x="1203" y="60" width="6" height="9" rx="1.5" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="0.8"/><circle class="${ring ? "blink" : ""}" cx="1206" cy="64.5" r="1.8" fill="${ring ? p.amber : c.line}"/>` +
           (ring ? `<g class="pulse" fill="none" stroke="${p.amber}" stroke-width="1.4" stroke-linecap="round"><path d="M1213 59 a7 7 0 0 1 0 11"/><path d="M1217 56 a12 12 0 0 1 0 17"/></g>` : "") +
-          `<rect x="1144" y="80" width="62" height="3" fill="${c.line}"/><rect x="1138" y="83" width="74" height="3" fill="${c.line}" opacity="0.8"/>` +
-          (truthy(st.parcel) ? `<rect x="1194" y="70" width="14" height="10" rx="1" fill="${c.clay}"/><path d="M1194 74 H1208 M1201 70 V80" stroke="${c.wood}" stroke-width="1"/>` : "") +
+          `<rect x="1144" y="80" width="62" height="3" fill="url(#dh-line)"/><rect x="1138" y="83" width="74" height="3" fill="url(#dh-line)" opacity="0.8"/>` +
+          (truthy(st.parcel) ? `<rect x="1194" y="70" width="14" height="10" rx="1" fill="url(#dh-clay)"/><path d="M1194 74 H1208 M1201 70 V80" stroke="${c.wood}" stroke-width="1"/>` : "") +
           `<path d="M1288 86 V60" stroke="${c.line}" stroke-width="2.4"/>` +
-          `<path d="M1278 48 H1294 Q1300 48 1300 54 V62 H1278Z" fill="${p.blue}" opacity="0.85"/><rect x="1280" y="54" width="10" height="2" fill="${c.appl}"/>` +
+          `<path d="M1278 48 H1294 Q1300 48 1300 54 V62 H1278Z" fill="${p.blue}" opacity="0.85"/><rect x="1280" y="54" width="10" height="2" fill="url(#dh-appl)"/>` +
           `<path d="M1300 56 V${mail ? 42 : 56}" stroke="${mail ? p.red : c.line}" stroke-width="1.6"/>` +
-          (mail ? `<rect x="1300" y="42" width="8" height="5" fill="${p.red}"/>` : `<rect x="1300" y="54" width="8" height="3" fill="${c.line}"/>`) +
-          `<g fill="${c.tree}"><circle cx="1072" cy="78" r="7"/><circle cx="1063" cy="81" r="5"/><circle cx="1228" cy="78" r="6"/></g>` +
-          ground(c.grass)
+          (mail ? `<rect x="1300" y="42" width="8" height="5" fill="${p.red}"/>` : `<rect x="1300" y="54" width="8" height="3" fill="url(#dh-line)"/>`) +
+          `<g fill="url(#dh-leaf)"><circle cx="1072" cy="78" r="7"/><circle cx="1063" cy="81" r="5"/><circle cx="1228" cy="78" r="6"/></g>` +
+          lawn()
         );
       },
     },
@@ -1252,23 +1354,26 @@
         const lamp = truthy(st.lights);
         const r = ROOM[mode];
         const flowers = (x) =>
-          [0, 9, 18, 27].map((d, i) => `<path d="M${x + d} 80 V72" stroke="${c.tree}" stroke-width="1.4"/><circle cx="${x + d}" cy="71" r="3" fill="${[r.kid2, r.kid, r.baby, p.violet][i]}"/>`).join("");
+          [0, 10, 20, 30].map((d, i) =>
+            `<g transform="translate(${x + d} ${[65, 58, 64, 60][i]})"><path d="M0 0V22" stroke="#407336" stroke-width="1.5"/><path d="M0 12q-6 0 -6 -6 6 1 6 6M0 16q6 0 6 -7 -6 1 -6 7" fill="url(#dh-leaf)"/><path d="M-2 -2a2 2 0 0 1 4 0 2 2 0 0 1 0 4 2 2 0 0 1 -4 0 2 2 0 0 1 0 -4Z" fill="${[r.kid2, r.kid, r.baby, p.violet][i]}"/><circle r="1.9" fill="#fff1a1"/></g>`
+          ).join("") +
+          `<rect x="${x - 6}" y="77" width="42" height="8" rx="2" fill="url(#dh-wood)"/><path d="M${x - 6} 79h42" stroke="#f4d0a6"/>`;
         const gardenLamp = (x) =>
-          (lamp ? `<circle cx="${x}" cy="66" r="10" fill="${c.lampOn}" opacity="0.28"/>` : "") +
-          `<path d="M${x} 86 V68" stroke="${c.line}" stroke-width="1.6"/><rect x="${x - 3}" y="62" width="6" height="7" rx="1.5" fill="${lamp ? c.lampOn : c.lamp}"/>`;
+          `<g transform="translate(${x} 66)">${lamp ? '<circle r="16" fill="url(#dh-halo)"/>' : ""}<path d="M0 20V4m-4 15h8" stroke="#394a54" stroke-width="2.5"/><rect x="-4" y="-5" width="8" height="10" rx="1" fill="${lamp ? "url(#dh-lit)" : c.lamp}" stroke="#394a54"/><path d="M-6 -5L0 -10 6 -5Z" fill="url(#dh-rack)"/></g>`;
         return (
           stars(c, [[700, 18, 1.2], [860, 30, 1], [1300, 14, 1.2]]) +
           sun(c, narrow, 900, 24, 12) +
-          `<g fill="${c.cloud}"><ellipse cx="1180" cy="20" rx="26" ry="7"/><ellipse cx="1198" cy="15" rx="15" ry="7"/></g>` +
+          cloudBank(1180, 20, .87) +
           hills(c, "M0 72 Q200 58 420 68 T860 64 T1400 66 V90 H0z") +
           `<rect x="0" y="76" width="1600" height="10" fill="${c.grass}" opacity="0.6"/>` +
           tree(c, 990, 52, 16) +
           tree(c, 1024, 62, 10) +
-          `<rect x="1046" y="50" width="44" height="30" fill="${c.wood}"/><polygon points="1040,52 1068,36 1096,52" fill="${c.roof}"/><rect x="1062" y="60" width="12" height="20" fill="${c.door}"/>` +
-          `<rect x="1046" y="80" width="18" height="5" rx="2" fill="${c.line}"/>` +
-          `<g class="${mowing ? "robot-away" : ""}"><path d="M1102 82 Q1104 74 1114 74 H1124 Q1132 74 1134 82Z" fill="${p.green}"/><circle cx="1108" cy="83" r="2.6" fill="${c.tyre}"/><circle cx="1128" cy="83" r="2.6" fill="${c.tyre}"/></g>` +
+          `<rect x="1046" y="50" width="44" height="30" fill="url(#dh-wood)"/><polygon points="1040,52 1068,36 1096,52" fill="url(#dh-tiles)"/><rect x="1062" y="60" width="12" height="20" fill="url(#dh-teal)"/>` +
+          `<path d="M1047 55h42m-42 5h14m14 0h14m-42 6h14m14 0h14m-42 6h14m14 0h14" stroke="#754820" opacity=".55"/><path d="M1040 52l28 -16 28 16" stroke="#ff9a49" fill="none" stroke-width="1.5"/><circle cx="1068" cy="47" r="3" fill="#44352c"/><rect x="1049" y="58" width="10" height="10" fill="url(#dh-winOff)" stroke="#74462b"/><path d="M1054 58v10m-5 -5h10M1064 63l8 14m-8 0 8 -14" stroke="#fff" opacity=".7"/><circle cx="1072" cy="70" r="1.1" fill="#ffdb71"/>${bush(1081, .52)}` +
+          `<rect x="1046" y="80" width="18" height="5" rx="2" fill="url(#dh-line)"/>` +
+          `<g class="${mowing ? "robot-away" : ""}"><path d="M1102 82 Q1104 74 1114 74 H1124 Q1132 74 1134 82Z" fill="${p.green}"/><circle cx="1108" cy="83" r="2.6" fill="url(#dh-tyre)"/><circle cx="1128" cy="83" r="2.6" fill="url(#dh-tyre)"/><path d="M1112 77h10" stroke="#174939" stroke-width="2"/><rect x="1117" y="72" width="7" height="3" rx="1" fill="#e76039"/><path d="M1107 83h2m18 0h2" stroke="#b5cada"/></g>` +
           flowers(1150) +
-          `<path d="M1222 86 V78" stroke="${c.line}" stroke-width="2.4"/><circle cx="1222" cy="77" r="2.6" fill="${c.line}"/>` +
+          `<path d="M1222 86 V78" stroke="${c.line}" stroke-width="2.4"/><circle cx="1222" cy="77" r="2.6" fill="url(#dh-line)"/>` +
           (water
             ? `<g class="spray" fill="${p.cyan}"><circle cx="1206" cy="66" r="1.6"/><circle cx="1196" cy="70" r="1.4"/><circle cx="1214" cy="60" r="1.6"/><circle cx="1230" cy="60" r="1.6"/><circle cx="1240" cy="66" r="1.6"/><circle cx="1248" cy="72" r="1.4"/></g>` +
               `<path d="M1198 76 Q1222 44 1246 76" fill="none" stroke="${p.cyan}" stroke-width="1.2" stroke-dasharray="2 4" opacity="0.7"/>`
@@ -1276,7 +1381,7 @@
           flowers(1252) +
           gardenLamp(1140) +
           gardenLamp(1294) +
-          ground(c.grass)
+          lawn()
         );
       },
     },
@@ -1298,25 +1403,25 @@
           floorStrip(c) +
           ceilingLamp(c, 1060, on, 4) +
           `<path d="M968 30 H1032" stroke="${c.wood}" stroke-width="3"/>` +
-          [976, 994, 1012, 1028].map((x) => `<circle cx="${x}" cy="33" r="1.8" fill="${c.line}"/>`).join("") +
+          [976, 994, 1012, 1028].map((x) => `<circle cx="${x}" cy="33" r="1.8" fill="url(#dh-line)"/>`).join("") +
           `<path d="M974 34 Q968 46 970 62 H980 Q980 46 976 34Z" fill="${p.red}" opacity="0.7"/><path d="M992 34 Q988 44 990 56 H998 Q998 44 994 34Z" fill="${p.blue}" opacity="0.75"/>` +
           `<path d="M1010 34 Q1004 40 1006 50 H1018 Q1020 40 1012 34Z" fill="${p.amber}" opacity="0.7"/>` +
-          `<rect x="966" y="64" width="70" height="5" rx="1" fill="${c.wood}"/><rect x="970" y="69" width="62" height="7" fill="${c.wood}" opacity="0.5"/>` +
-          `<path d="M974 76 h10 v-3 q-6 0 -8 -3 h-2z M990 76 h10 v-3 q-6 0 -8 -3 h-2z" fill="${c.rack}"/><path d="M1012 76 h12 v-4 q-7 0 -9 -2 h-3z" fill="${p.blue}" opacity="0.8"/>` +
-          `<ellipse cx="1080" cy="38" rx="13" ry="18" fill="${c.glassWin}" stroke="${c.wood}" stroke-width="2.5"/><path d="M1074 30 l8 -6 M1074 38 l12 -10" stroke="#ffffff" stroke-width="1.2" opacity="0.6"/>` +
-          `<rect x="1110" y="34" width="22" height="12" rx="2" fill="${c.wood}"/><path d="M1115 46 v5 M1121 46 v6 M1127 46 v4" stroke="${p.amber}" stroke-width="1.6"/>` +
-          `<rect x="1158" y="18" width="62" height="62" rx="2" fill="${c.wood}"/>` +
+          `<rect x="966" y="64" width="70" height="5" rx="1" fill="url(#dh-wood)"/><rect x="970" y="69" width="62" height="7" fill="url(#dh-wood)" opacity="0.5"/>` +
+          `<path d="M974 76 h10 v-3 q-6 0 -8 -3 h-2z M990 76 h10 v-3 q-6 0 -8 -3 h-2z" fill="url(#dh-rack)"/><path d="M1012 76 h12 v-4 q-7 0 -9 -2 h-3z" fill="${p.blue}" opacity="0.8"/>` +
+          `<ellipse cx="1080" cy="38" rx="13" ry="18" fill="url(#dh-glassWin)" stroke="${c.wood}" stroke-width="2.5"/><path d="M1074 30 l8 -6 M1074 38 l12 -10" stroke="#ffffff" stroke-width="1.2" opacity="0.6"/>` +
+          `<rect x="1110" y="34" width="22" height="12" rx="2" fill="url(#dh-wood)"/><path d="M1115 46 v5 M1121 46 v6 M1127 46 v4" stroke="${p.amber}" stroke-width="1.6"/>` +
+          `<rect x="1158" y="18" width="62" height="62" rx="2" fill="url(#dh-wood)"/>` +
           (open
             ? `<rect x="1162" y="22" width="54" height="58" fill="${mode === "dark" ? "#16223a" : "#bcdcf5"}"/><rect x="1162" y="66" width="54" height="14" fill="${c.grass}"/>` +
-              `<polygon points="1216,22 1236,16 1236,84 1216,80" fill="${c.door}"/>`
-            : `<rect x="1162" y="22" width="54" height="58" fill="${c.door}"/><rect x="1170" y="28" width="38" height="20" rx="2" fill="${mode === "dark" ? "#16223a" : "#bcdcf5"}"/>` +
-              `<path d="M1189 28 V48" stroke="${c.door}" stroke-width="2"/><rect x="1206" y="54" width="6" height="12" rx="2" fill="${c.line}"/>` +
+              `<polygon points="1216,22 1236,16 1236,84 1216,80" fill="url(#dh-teal)"/>`
+            : `<rect x="1162" y="22" width="54" height="58" fill="url(#dh-teal)"/><rect x="1170" y="28" width="38" height="20" rx="2" fill="${mode === "dark" ? "#16223a" : "#bcdcf5"}"/>` +
+              `<path d="M1189 28 V48" stroke="${c.door}" stroke-width="2"/><rect x="1206" y="54" width="6" height="12" rx="2" fill="url(#dh-line)"/>` +
               `<circle class="${lockColor === p.red ? "blink" : ""}" cx="1209" cy="58" r="1.8" fill="${lockColor}"/>`) +
-          `<rect x="1164" y="80" width="50" height="4" rx="1.5" fill="${c.clay}"/>` +
-          `<rect x="1242" y="40" width="20" height="26" rx="3" fill="${c.appl}" stroke="${c.line}"/><rect x="1245" y="43" width="14" height="6" rx="1" fill="${c.rack}"/>` +
+          `<rect x="1164" y="80" width="50" height="4" rx="1.5" fill="url(#dh-clay)"/>` +
+          `<rect x="1242" y="40" width="20" height="26" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="1245" y="43" width="14" height="6" rx="1" fill="url(#dh-rack)"/>` +
           `<circle class="${/triggered|pending|arming/.test(alarm) ? "blink" : ""}" cx="1252" cy="46" r="1.8" fill="${alarmColor}"/>` +
-          [0, 1, 2].map((row) => [0, 1, 2].map((col) => `<rect x="${1246 + col * 4.5}" y="${52 + row * 4}" width="3" height="2.5" rx="0.6" fill="${c.line}"/>`).join("")).join("") +
-          `<rect x="1270" y="60" width="14" height="18" rx="2" fill="${c.rack}"/><path d="M1274 60 V40 Q1274 36 1278 38 M1280 60 V44" stroke="${p.violet}" stroke-width="2" fill="none"/>` +
+          [0, 1, 2].map((row) => [0, 1, 2].map((col) => `<rect x="${1246 + col * 4.5}" y="${52 + row * 4}" width="3" height="2.5" rx="0.6" fill="url(#dh-line)"/>`).join("")).join("") +
+          `<rect x="1270" y="60" width="14" height="18" rx="2" fill="url(#dh-rack)"/><path d="M1274 60 V40 Q1274 36 1278 38 M1280 60 V44" stroke="${p.violet}" stroke-width="2" fill="none"/>` +
           ground(c.wood)
         );
       },
@@ -1343,22 +1448,22 @@
         return (
           stars(c, [[700, 16, 1.2], [860, 30, 1], [1230, 14, 1.2]]) +
           sun(c, narrow, 900, 24, 12) +
-          `<g fill="${c.cloud}"><ellipse cx="1160" cy="22" rx="26" ry="7"/><ellipse cx="1178" cy="17" rx="15" ry="7"/></g>` +
+          cloudBank(1160, 22, .87) +
           hills(c, "M0 72 Q220 58 440 68 T880 64 T1400 66 V90 H0z") +
           tree(c, 968, 52, 14) +
-          `<rect x="0" y="76" width="1600" height="10" fill="${c.deck}"/>` +
+          `<rect x="0" y="76" width="1600" height="10" fill="url(#dh-deck)"/>` +
           `<path d="M1010 76 V30" stroke="${c.line}" stroke-width="2"/>` +
-          `<path d="M982 36 Q1010 14 1038 36Z" fill="${r.kid2}"/><path d="M1001 34 Q1010 18 1019 34Z" fill="${c.white}" opacity="0.8"/>` +
+          `<path d="M982 36 Q1010 14 1038 36Z" fill="url(#dh-kid2)"/><path d="M1001 34 Q1010 18 1019 34Z" fill="url(#dh-white)" opacity="0.8"/>` +
           `<path d="M1000 68 H1040 L1056 56" fill="none" stroke="${c.wood}" stroke-width="3" stroke-linecap="round"/><path d="M1004 68 V76 M1036 68 V76 M1052 60 V76" stroke="${c.wood}" stroke-width="2"/>` +
-          `<rect x="1080" y="68" width="198" height="3" rx="1.5" fill="${c.white}"/>` +
-          `<rect x="1084" y="71" width="190" height="15" fill="${r.water}"/>` +
+          `<rect x="1080" y="68" width="198" height="3" rx="1.5" fill="url(#dh-white)"/>` +
+          `<rect x="1084" y="71" width="190" height="15" fill="url(#dh-water)"/>` +
           (lit ? `<ellipse cx="1180" cy="80" rx="58" ry="7" fill="${r.glow}" opacity="0.55"/><circle cx="1180" cy="82" r="2.4" fill="${c.lampOn}"/>` : "") +
           `<g class="${pump ? "ripple" : ""}">${waves}</g>` +
           `<g class="${clean ? "robot-away" : ""}"><rect x="1240" y="80" width="16" height="6" rx="2" fill="${p.violet}"/><path d="M1248 80 V74" stroke="${c.line}" stroke-width="1" opacity="0.7"/></g>` +
-          (coverW > 0 ? `<rect x="1084" y="70" width="${coverW}" height="16" fill="${r.cover}"/>${slats}` : "") +
-          `<rect x="1072" y="64" width="10" height="22" rx="2" fill="${c.line}"/>` +
+          (coverW > 0 ? `<rect x="1084" y="70" width="${coverW}" height="16" fill="url(#dh-cover)"/>${slats}` : "") +
+          `<rect x="1072" y="64" width="10" height="22" rx="2" fill="url(#dh-line)"/>` +
           `<path d="M1258 86 V62 Q1258 56 1264 56 M1268 86 V62 Q1268 56 1274 56 M1258 74 H1268 M1258 80 H1268" fill="none" stroke="${c.line}" stroke-width="1.8"/>` +
-          `<rect x="1292" y="52" width="38" height="28" rx="3" fill="${c.appl}" stroke="${c.line}"/>` +
+          `<rect x="1292" y="52" width="38" height="28" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/>` +
           extractor(c, 1306, 66, heat) +
           `<circle cx="1323" cy="58" r="2" fill="${heat ? p.amber : c.line}"/><path d="M1296 80 v4 M1326 80 v4" stroke="${c.line}" stroke-width="2"/>` +
           ground(c.wood)
@@ -1373,7 +1478,6 @@
       // A neon sign in its color, an arcade cabinet (its screen lit), a pool table under its long lamp, a TV and its
       // console between two bean bags.
       draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
         const on = truthy(st.lights);
         const tv = truthy(st.tv);
         const arcade = truthy(st.arcade);
@@ -1384,24 +1488,24 @@
           (neon ? `<rect x="972" y="10" width="72" height="22" rx="6" fill="${esc(neon)}" opacity="0.14"/>` : "") +
           `<text class="${neon ? "pulse" : ""}" x="1008" y="26" font-size="13" font-weight="700" text-anchor="middle" fill="none" stroke="${neon ? esc(neon) : c.line}" stroke-width="1.4" font-family="inherit">PLAY</text>` +
           (arcade ? `<ellipse cx="1000" cy="48" rx="26" ry="16" fill="${p.cyan}" opacity="0.14"/>` : "") +
-          `<path d="M984 78 V40 L990 34 V28 H1012 V34 L1018 40 V78Z" fill="${c.rack}"/>` +
+          `<path d="M984 78 V40 L990 34 V28 H1012 V34 L1018 40 V78Z" fill="url(#dh-rack)"/>` +
           `<rect x="990" y="36" width="22" height="16" fill="${arcade ? screenOn : c.unit}"/>` +
           (arcade
             ? `<g class="blink" fill="${p.green}"><rect x="994" y="40" width="3" height="3"/><rect x="1000" y="40" width="3" height="3"/><rect x="1006" y="40" width="3" height="3"/></g><rect x="999" y="47" width="5" height="2.4" fill="${p.amber}"/>`
             : "") +
-          `<rect x="986" y="56" width="30" height="4" fill="${c.unit}"/><circle cx="994" cy="56" r="2" fill="${p.red}"/><circle cx="1006" cy="57" r="1.6" fill="${p.blue}"/><circle cx="1011" cy="57" r="1.6" fill="${p.amber}"/>` +
+          `<rect x="986" y="56" width="30" height="4" fill="url(#dh-unit)"/><circle cx="994" cy="56" r="2" fill="${p.red}"/><circle cx="1006" cy="57" r="1.6" fill="${p.blue}"/><circle cx="1011" cy="57" r="1.6" fill="${p.amber}"/>` +
           `<path d="M1110 0 V14 M1160 0 V14" stroke="${c.line}" stroke-width="1"/>` +
           (on ? `<path d="M1104 20 L1078 56 H1192 L1166 20Z" fill="${c.lampOn}" opacity="0.14"/>` : "") +
-          `<path d="M1100 20 Q1102 14 1110 14 H1160 Q1168 14 1170 20Z" fill="${on ? c.lampOn : c.lamp}"/><rect x="1100" y="19" width="70" height="2" fill="${c.line}"/>` +
-          `<rect x="1070" y="54" width="130" height="6" rx="2" fill="${c.wood}"/><rect x="1074" y="54" width="122" height="3" fill="${r.felt}"/>` +
-          `<path d="M1078 60 L1080 78 M1192 60 L1190 78" stroke="${c.wood}" stroke-width="5"/><rect x="1086" y="60" width="98" height="6" fill="${c.wood}" opacity="0.7"/>` +
-          `<circle cx="1110" cy="51.5" r="2.6" fill="${c.white}"/><circle cx="1146" cy="51.5" r="2.6" fill="${p.red}"/><circle cx="1152" cy="51.5" r="2.6" fill="${p.amber}"/><circle cx="1158" cy="51.5" r="2.6" fill="${c.rack}"/>` +
+          `<path d="M1100 20 Q1102 14 1110 14 H1160 Q1168 14 1170 20Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><rect x="1100" y="19" width="70" height="2" fill="url(#dh-line)"/>` +
+          `<rect x="1070" y="54" width="130" height="6" rx="2" fill="url(#dh-wood)"/><rect x="1074" y="54" width="122" height="3" fill="url(#dh-felt)"/>` +
+          `<path d="M1078 60 L1080 78 M1192 60 L1190 78" stroke="${c.wood}" stroke-width="5"/><rect x="1086" y="60" width="98" height="6" fill="url(#dh-wood)" opacity="0.7"/>` +
+          `<circle cx="1110" cy="51.5" r="2.6" fill="url(#dh-white)"/><circle cx="1146" cy="51.5" r="2.6" fill="${p.red}"/><circle cx="1152" cy="51.5" r="2.6" fill="${p.amber}"/><circle cx="1158" cy="51.5" r="2.6" fill="url(#dh-rack)"/>` +
           `<path d="M1066 30 L1088 52" stroke="${c.wood}" stroke-width="1.8" stroke-linecap="round"/>` +
           (tv ? `<ellipse cx="1254" cy="40" rx="40" ry="18" fill="${p.blue}" opacity="0.14"/>` : "") +
-          `<rect x="1222" y="24" width="64" height="36" rx="2" fill="${c.rack}"/><rect x="1225" y="27" width="58" height="30" fill="${tv ? screenOn : c.unit}"/>` +
+          `<rect x="1222" y="24" width="64" height="36" rx="2" fill="url(#dh-rack)"/><rect x="1225" y="27" width="58" height="30" fill="${tv ? screenOn : c.unit}"/>` +
           (tv ? `<g class="pulse"><path d="M1232 50 l10 -10 8 6 12 -12 10 8" fill="none" stroke="${p.violet}" stroke-width="1.8"/><circle cx="1272" cy="34" r="3" fill="${p.amber}"/></g>` : "") +
-          `<rect x="1230" y="66" width="48" height="8" rx="2" fill="${c.wood}"/><rect x="1244" y="62" width="20" height="4" rx="1.5" fill="${c.white}"/><circle cx="1260" cy="64" r="1" fill="${tv ? p.blue : c.line}"/>` +
-          `<path d="M1206 78 Q1204 62 1216 62 Q1226 62 1226 78Z" fill="${r.kid3}"/><path d="M1290 78 Q1288 62 1300 62 Q1310 62 1310 78Z" fill="${r.kid2}"/>` +
+          `<rect x="1230" y="66" width="48" height="8" rx="2" fill="url(#dh-wood)"/><rect x="1244" y="62" width="20" height="4" rx="1.5" fill="url(#dh-white)"/><circle cx="1260" cy="64" r="1" fill="${tv ? p.blue : c.line}"/>` +
+          `<path d="M1206 78 Q1204 62 1216 62 Q1226 62 1226 78Z" fill="url(#dh-kid3)"/><path d="M1290 78 Q1288 62 1300 62 Q1310 62 1310 78Z" fill="url(#dh-kid2)"/>` +
           ground(c.floorBar)
         );
       },
@@ -1411,34 +1515,14 @@
       accent: "amber",
       bg: "wall",
       keys: ["lights", "tv", "shutter"],
-      // The window and its roller shutter, a floor lamp, the sofa under a picture, a coffee table on a rug, the TV on
-      // its stand (lit when on), a plant.
-      draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
-        const on = truthy(st.lights);
-        const tv = truthy(st.tv);
-        return (
-          floorStrip(c) +
-          `<rect x="1060" y="76" width="130" height="4" rx="2" fill="${p.red}" opacity="0.35"/>` +
-          roomWindow(c, mode, 960, 18, 40, 42, closedShare(st.shutter)) +
-          (on ? `<circle cx="1026" cy="26" r="18" fill="${c.lampOn}" opacity="0.22"/>` : "") +
-          `<path d="M1026 30 V76 M1018 78 H1034" stroke="${c.line}" stroke-width="2"/><path d="M1016 30 L1020 18 H1032 L1036 30Z" fill="${on ? c.lampOn : c.lamp}"/>` +
-          frame(c, 1074, 14, 50, 26, mode === "dark" ? "#33405c" : "#cfe0d0") +
-          `<path d="M1078 36 L1090 26 L1098 32 L1108 22 L1120 36Z" fill="${c.tree}"/>` +
-          `<path d="M1048 48 Q1048 42 1054 42 H1144 Q1150 42 1150 48 V60 H1048Z" fill="${r.sofa}"/>` +
-          `<rect x="1042" y="54" width="12" height="20" rx="4" fill="${r.sofa}"/><rect x="1144" y="54" width="12" height="20" rx="4" fill="${r.sofa}"/>` +
-          `<rect x="1052" y="58" width="94" height="12" rx="3" fill="${r.sofa}"/><path d="M1099 58 V70" stroke="${c.wall}" stroke-width="1" opacity="0.6"/>` +
-          `<rect x="1060" y="48" width="14" height="10" rx="3" fill="${r.kid}"/><rect x="1124" y="48" width="14" height="10" rx="3" fill="${r.kid3}"/>` +
-          `<path d="M1048 70 v6 M1150 70 v6" stroke="${c.wood}" stroke-width="2.4"/>` +
-          `<rect x="1164" y="64" width="34" height="4" rx="1" fill="${c.wood}"/><path d="M1168 68 V76 M1194 68 V76" stroke="${c.wood}" stroke-width="2"/><rect x="1176" y="60" width="8" height="4" rx="1" fill="${c.clay}"/>` +
-          (tv ? `<ellipse cx="1246" cy="38" rx="38" ry="16" fill="${p.blue}" opacity="0.14"/>` : "") +
-          `<rect x="1214" y="22" width="64" height="36" rx="2" fill="${c.rack}"/><rect x="1217" y="25" width="58" height="30" fill="${tv ? (mode === "dark" ? "#1d3550" : "#d6e6fb") : c.unit}"/>` +
-          (tv ? `<g class="pulse"><path d="M1217 46 Q1236 34 1252 42 T1275 38 V55 H1217Z" fill="${p.green}" opacity="0.5"/><circle cx="1262" cy="33" r="3.2" fill="${p.amber}"/></g>` : "") +
-          `<rect x="1210" y="62" width="72" height="14" rx="2" fill="${c.wood}"/><path d="M1246 62 V76" stroke="${c.wall}" stroke-width="1"/><circle cx="1238" cy="69" r="1" fill="${c.line}"/><circle cx="1254" cy="69" r="1" fill="${c.line}"/>` +
-          plant(c, 1298, 78) +
-          ground(c.wood)
-        );
-      },
+      draw: (c, st, p, mode) => lounge(c, st, p, mode, false),
+    },
+    living_dining_room: {
+      icon: "mdi:sofa",
+      accent: "amber",
+      bg: "wall",
+      keys: ["lights", "tv", "shutter"],
+      draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, true, narrow),
     },
     kitchen: {
       icon: "mdi:stove",
@@ -1447,8 +1531,7 @@
       keys: ["lights", "cooking", "oven", "hood", "dishwasher"],
       // Wall cabinets with lights under them, the hob (steam over the pan while cooking) under its hood (fan turning),
       // the oven (lit inside when on), the dishwasher (a programme bar while it runs), the sink and the fridge.
-      draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
+      draw: (c, st, p) => {
         const on = truthy(st.lights);
         const cook = truthy(st.cooking);
         const oven = truthy(st.oven);
@@ -1458,32 +1541,32 @@
         for (let x = 964; x <= 1246; x += 12) tiles += `<path d="M${x} 32 V56" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
         return (
           floorStrip(c, c.floor2) +
-          `<rect x="960" y="32" width="290" height="24" fill="${r.tile}"/>${tiles}<path d="M960 44 H1250" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
-          `<rect x="960" y="6" width="90" height="26" rx="2" fill="${c.appl}" stroke="${c.line}"/><path d="M1005 6 V32" stroke="${c.line}"/><path d="M999 24 V28 M1011 24 V28" stroke="${c.line}" stroke-width="1.6"/>` +
-          `<rect x="1150" y="6" width="100" height="26" rx="2" fill="${c.appl}" stroke="${c.line}"/><path d="M1200 6 V32" stroke="${c.line}"/><path d="M1194 24 V28 M1206 24 V28" stroke="${c.line}" stroke-width="1.6"/>` +
+          `<rect x="960" y="32" width="290" height="24" fill="url(#dh-tile)"/>${tiles}<path d="M960 44 H1250" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
+          `<rect x="960" y="6" width="90" height="26" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1005 6 V32" stroke="${c.line}"/><path d="M999 24 V28 M1011 24 V28" stroke="${c.line}" stroke-width="1.6"/>` +
+          `<rect x="1150" y="6" width="100" height="26" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1200 6 V32" stroke="${c.line}"/><path d="M1194 24 V28 M1206 24 V28" stroke="${c.line}" stroke-width="1.6"/>` +
           (on ? `<path d="M962 33 L952 56 H1058 L1048 33Z M1152 33 L1142 56 H1258 L1248 33Z" fill="${c.lampOn}" opacity="0.1"/>` : "") +
           `<rect x="964" y="32" width="82" height="2" fill="${on ? c.lampOn : c.line}"/><rect x="1154" y="32" width="92" height="2" fill="${on ? c.lampOn : c.line}"/>` +
-          `<path d="M1086 0 V12 H1114 V0Z M1074 26 L1086 12 H1114 L1126 26Z" fill="${c.line}"/><rect x="1072" y="26" width="56" height="3" rx="1" fill="${c.line}"/>` +
+          `<path d="M1086 0 V12 H1114 V0Z M1074 26 L1086 12 H1114 L1126 26Z" fill="url(#dh-line)"/><rect x="1072" y="26" width="56" height="3" rx="1" fill="url(#dh-line)"/>` +
           `<g class="${hood ? "spin" : ""}"><path d="M1100 19 l-5 -3 M1100 19 l5 -3 M1100 19 v5" stroke="${c.appl}" stroke-width="1.4"/></g>` +
           (cook
             ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1092 50 q-4 -5 0 -10 q4 -5 0 -10"/><path d="M1100 48 q-4 -5 0 -10 q4 -5 0 -10"/><path d="M1108 50 q-4 -5 0 -10 q4 -5 0 -10"/></g>`
             : "") +
-          `<path d="M1084 52 H1116 V56 Q1116 58 1114 58 H1086 Q1084 58 1084 56Z" fill="${c.rack}"/><path d="M1116 53 H1128" stroke="${c.rack}" stroke-width="2.4"/>` +
-          `<rect x="960" y="58" width="290" height="4" rx="1" fill="${c.wood}"/>` +
+          `<path d="M1084 52 H1116 V56 Q1116 58 1114 58 H1086 Q1084 58 1084 56Z" fill="url(#dh-rack)"/><path d="M1116 53 H1128" stroke="${c.rack}" stroke-width="2.4"/>` +
+          `<rect x="960" y="58" width="290" height="4" rx="1" fill="url(#dh-wood)"/>` +
           `<rect x="1076" y="57" width="48" height="2" fill="${cook ? p.red : c.rack}"/>` +
-          `<rect x="962" y="62" width="40" height="16" fill="${c.appl}" stroke="${c.line}"/><path d="M982 62 V78" stroke="${c.line}"/>` +
-          `<rect x="1004" y="62" width="40" height="16" fill="${c.appl}" stroke="${c.line}"/><rect x="1008" y="64" width="20" height="2" rx="1" fill="${c.line}"/>` +
+          `<rect x="962" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M982 62 V78" stroke="${c.line}"/>` +
+          `<rect x="1004" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="1008" y="64" width="20" height="2" rx="1" fill="url(#dh-line)"/>` +
           `<circle cx="1038" cy="65" r="1.6" fill="${dish ? p.cyan : c.line}"/>` +
           (dish ? `<rect class="progress" x="1008" y="69" width="28" height="2.4" rx="1.2" fill="${p.cyan}"/>` : "") +
-          `<rect x="1046" y="62" width="26" height="16" fill="${c.appl}" stroke="${c.line}"/>` +
-          `<rect x="1076" y="62" width="48" height="16" fill="${c.rack}"/>` +
+          `<rect x="1046" y="62" width="26" height="16" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          `<rect x="1076" y="62" width="48" height="16" fill="url(#dh-rack)"/>` +
           `<rect x="1080" y="66" width="40" height="10" rx="1" fill="${oven ? c.lampOn : c.unit}" opacity="${oven ? 0.8 : 1}"/><path d="M1082 64.5 H1118" stroke="${c.line}" stroke-width="1.2"/>` +
           (oven ? `<rect class="pulse" x="1080" y="66" width="40" height="10" rx="1" fill="${p.red}" opacity="0.25"/>` : "") +
-          `<rect x="1126" y="62" width="40" height="16" fill="${c.appl}" stroke="${c.line}"/><path d="M1146 62 V78" stroke="${c.line}"/>` +
-          `<path d="M1170 56 V48 Q1170 44 1176 44 H1180" fill="none" stroke="${c.line}" stroke-width="2"/><rect x="1166" y="56" width="26" height="3" rx="1" fill="${c.line}"/>` +
-          `<rect x="1168" y="62" width="40" height="16" fill="${c.appl}" stroke="${c.line}"/><path d="M1188 62 V78" stroke="${c.line}"/>` +
-          `<rect x="1210" y="62" width="40" height="16" fill="${c.appl}" stroke="${c.line}"/>` +
-          `<rect x="1262" y="8" width="42" height="70" rx="3" fill="${c.appl}" stroke="${c.line}"/><path d="M1262 32 H1304" stroke="${c.line}"/><path d="M1268 16 V26 M1268 38 V52" stroke="${c.line}" stroke-width="2"/>` +
+          `<rect x="1126" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1146 62 V78" stroke="${c.line}"/>` +
+          `<path d="M1170 56 V48 Q1170 44 1176 44 H1180" fill="none" stroke="${c.line}" stroke-width="2"/><rect x="1166" y="56" width="26" height="3" rx="1" fill="url(#dh-line)"/>` +
+          `<rect x="1168" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1188 62 V78" stroke="${c.line}"/>` +
+          `<rect x="1210" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          `<rect x="1262" y="8" width="42" height="70" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1262 32 H1304" stroke="${c.line}"/><path d="M1268 16 V26 M1268 38 V52" stroke="${c.line}" stroke-width="2"/>` +
           `<path d="M1268 78 v4 M1298 78 v4" stroke="${c.line}" stroke-width="2"/>` +
           ground(c.floorBar)
         );
@@ -1503,14 +1586,14 @@
         return (
           floorStrip(c) +
           roomWindow(c, mode, 960, 18, 40, 42, closedShare(st.shutter)) +
-          `<rect x="1016" y="52" width="56" height="26" rx="2" fill="${c.wood}"/><path d="M1016 64 H1072 M1044 52 V78" stroke="${c.wall}" stroke-width="1"/>` +
+          `<rect x="1016" y="52" width="56" height="26" rx="2" fill="url(#dh-wood)"/><path d="M1016 64 H1072 M1044 52 V78" stroke="${c.wall}" stroke-width="1"/>` +
           `<path d="M1030 52 Q1024 42 1030 36 H1036 Q1042 42 1036 52Z" fill="${p.blue}" opacity="0.7"/><path d="M1033 36 V28" stroke="${c.tree}" stroke-width="1.4"/><circle cx="1033" cy="27" r="3" fill="${p.red}" opacity="0.8"/>` +
-          `<ellipse cx="1060" cy="34" rx="10" ry="14" fill="${c.glassWin}" stroke="${c.wood}" stroke-width="2.5"/>` +
+          `<ellipse cx="1060" cy="34" rx="10" ry="14" fill="url(#dh-glassWin)" stroke="${c.wood}" stroke-width="2.5"/>` +
           ceilingLamp(c, 1170, on, 16) +
           chair(1106, false) +
           chair(1234, true) +
-          `<rect x="1112" y="56" width="116" height="4" rx="1" fill="${c.wood}"/><path d="M1120 60 V78 M1220 60 V78" stroke="${c.wood}" stroke-width="3.2"/>` +
-          `<rect x="1150" y="52" width="10" height="4" rx="1" fill="${c.white}"/><rect x="1180" y="52" width="10" height="4" rx="1" fill="${c.white}"/>` +
+          `<rect x="1112" y="56" width="116" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1120 60 V78 M1220 60 V78" stroke="${c.wood}" stroke-width="3.2"/>` +
+          `<rect x="1150" y="52" width="10" height="4" rx="1" fill="url(#dh-white)"/><rect x="1180" y="52" width="10" height="4" rx="1" fill="url(#dh-white)"/>` +
           `<path d="M1168 56 V46" stroke="${c.white}" stroke-width="2.4"/>` +
           (on ? `<circle cx="1168" cy="44" r="4" fill="${c.lampOn}" opacity="0.5"/>` : "") +
           `<path d="M1166.5 46 Q1168 42 1169.5 46Z" fill="${on ? p.amber : c.line}"/>` +
@@ -1533,7 +1616,7 @@
         const leak = truthy(st.leak);
         let stones = "";
         for (let row = 0; row < 4; row++)
-          for (let x = 960 + (row % 2) * 14; x < 1600; x += 28) stones += `<rect x="${x}" y="${14 + row * 14}" width="26" height="12" rx="3" fill="${r.stone}" opacity="0.55"/>`;
+          for (let x = 960 + (row % 2) * 14; x < 1600; x += 28) stones += `<rect x="${x}" y="${14 + row * 14}" width="26" height="12" rx="3" fill="url(#dh-stone)" opacity="0.55"/>`;
         let rack = "";
         for (let row = 0; row < 4; row++)
           for (let col = 0; col < 6; col++) rack += `<circle cx="${1036 + col * 10}" cy="${36 + row * 10}" r="3.6" fill="${(row + col) % 3 ? r.wine : c.rack}" stroke="${c.wood}" stroke-width="0.8"/>`;
@@ -1543,17 +1626,17 @@
           `<path d="M960 10 Q1280 -26 1600 10" fill="none" stroke="${c.line}" stroke-width="2" opacity="0.6"/>` +
           `<path d="M1100 0 V18" stroke="${c.line}" stroke-width="1"/>` +
           (on ? `<circle cx="1100" cy="24" r="22" fill="${c.lampOn}" opacity="0.22"/>` : "") +
-          `<circle cx="1100" cy="23" r="5" fill="${on ? c.lampOn : c.lamp}"/>` +
-          `<rect x="1028" y="28" width="64" height="44" rx="2" fill="${c.wood}"/>${rack}` +
-          `<rect x="1028" y="72" width="64" height="6" fill="${c.wood}"/>` +
+          `<circle cx="1100" cy="23" r="5" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>` +
+          `<rect x="1028" y="28" width="64" height="44" rx="2" fill="url(#dh-wood)"/>${rack}` +
+          `<rect x="1028" y="72" width="64" height="6" fill="url(#dh-wood)"/>` +
           (humid(st.humidity) ? `<g class="pulse" fill="${p.cyan}" opacity="0.8"><path d="M990 30 q-3 5 0 7 q3 -2 0 -7z"/><path d="M1006 46 q-3 5 0 7 q3 -2 0 -7z"/><path d="M1126 34 q-3 5 0 7 q3 -2 0 -7z"/></g>` : "") +
           (heat ? `<g class="steam" fill="none" stroke="${p.amber}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1196 16 q-4 -5 0 -10"/><path d="M1206 14 q-4 -5 0 -10"/><path d="M1216 16 q-4 -5 0 -10"/></g>` : "") +
-          `<rect x="1186" y="20" width="40" height="56" rx="18" fill="${c.appl}" stroke="${c.line}"/><rect x="1198" y="40" width="16" height="8" rx="2" fill="${c.rack}"/>` +
+          `<rect x="1186" y="20" width="40" height="56" rx="18" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="1198" y="40" width="16" height="8" rx="2" fill="url(#dh-rack)"/>` +
           `<circle cx="1206" cy="44" r="2" fill="${heat ? p.amber : c.line}"/><path d="M1196 76 V82 M1216 76 V82" stroke="${c.line}" stroke-width="2.4"/>` +
           `<path d="M1206 20 V8 H1240" fill="none" stroke="${c.line}" stroke-width="2"/>` +
           (leak ? `<ellipse cx="1260" cy="80" rx="26" ry="3" fill="${p.blue}" opacity="0.55"/>` : "") +
-          `<rect x="1252" y="74" width="12" height="6" rx="2" fill="${c.appl}" stroke="${c.line}" stroke-width="0.8"/><circle class="${leak ? "blink" : ""}" cx="1258" cy="77" r="1.6" fill="${leak ? p.red : p.green}"/>` +
-          `<rect x="1280" y="58" width="22" height="20" rx="1" fill="${c.wood}" opacity="0.8"/><path d="M1280 66 H1302" stroke="${c.wall2}" stroke-width="1"/>` +
+          `<rect x="1252" y="74" width="12" height="6" rx="2" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="0.8"/><circle class="${leak ? "blink" : ""}" cx="1258" cy="77" r="1.6" fill="${leak ? p.red : p.green}"/>` +
+          `<rect x="1280" y="58" width="22" height="20" rx="1" fill="url(#dh-wood)" opacity="0.8"/><path d="M1280 66 H1302" stroke="${c.wall2}" stroke-width="1"/>` +
           ground(c.floorBar)
         );
       },
@@ -1575,17 +1658,17 @@
           `<polygon points="0,0 1110,0 960,72 0,72" fill="${c.roof}" opacity="0.55"/><polygon points="1170,0 1600,0 1600,72 1320,72" fill="${c.roof}" opacity="0.55"/>` +
           `<path d="M1110 0 L960 72 M1170 0 L1320 72" stroke="${c.wood}" stroke-width="4"/>` +
           `<path d="M1060 24 L1010 48 M1220 24 L1270 48" stroke="${c.wood}" stroke-width="2.4" opacity="0.8"/>` +
-          `<polygon points="1236,22 1262,34 1262,62 1236,50" fill="${c.wood}"/>` +
+          `<polygon points="1236,22 1262,34 1262,62 1236,50" fill="url(#dh-wood)"/>` +
           `<polygon points="1239,26 1259,36 1259,58 1239,48" fill="${night ? "#16223a" : "#bcdcf5"}"/>` +
           (night ? `<circle cx="1250" cy="38" r="2.4" fill="#f3eed2"/>` : `<circle cx="1250" cy="38" r="3" fill="#ffd65a"/>`) +
-          (sh > 0 ? `<polygon points="1239,26 1259,36 1259,${36 + sh} 1239,${26 + sh}" fill="${c.floor2}"/>` : "") +
+          (sh > 0 ? `<polygon points="1239,26 1259,36 1259,${36 + sh} 1239,${26 + sh}" fill="url(#dh-floor2)"/>` : "") +
           `<path d="M1140 0 V20" stroke="${c.line}" stroke-width="1"/>` +
           (on ? `<path d="M1132 26 L1100 76 H1180 L1148 26Z" fill="${c.lampOn}" opacity="0.16"/>` : "") +
-          `<circle cx="1140" cy="25" r="5" fill="${on ? c.lampOn : c.lamp}"/>` +
-          `<rect x="1000" y="56" width="30" height="22" fill="${c.clay}" opacity="0.8"/><rect x="1012" y="40" width="24" height="16" fill="${c.clay}"/><path d="M1000 62 H1030 M1012 46 H1036" stroke="${c.wood}" stroke-width="1.2"/>` +
-          `<rect x="1060" y="58" width="46" height="20" rx="3" fill="${c.wood}"/><path d="M1060 54 Q1083 46 1106 54 V60 H1060Z" fill="${c.wood}"/><path d="M1060 64 H1106" stroke="${p.amber}" stroke-width="1.4"/><rect x="1080" y="60" width="6" height="7" rx="1" fill="${p.amber}"/>` +
+          `<circle cx="1140" cy="25" r="5" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>` +
+          `<rect x="1000" y="56" width="30" height="22" fill="url(#dh-clay)" opacity="0.8"/><rect x="1012" y="40" width="24" height="16" fill="url(#dh-clay)"/><path d="M1000 62 H1030 M1012 46 H1036" stroke="${c.wood}" stroke-width="1.2"/>` +
+          `<rect x="1060" y="58" width="46" height="20" rx="3" fill="url(#dh-wood)"/><path d="M1060 54 Q1083 46 1106 54 V60 H1060Z" fill="url(#dh-wood)"/><path d="M1060 64 H1106" stroke="${p.amber}" stroke-width="1.4"/><rect x="1080" y="60" width="6" height="7" rx="1" fill="${p.amber}"/>` +
           `<path d="M1176 80 Q1200 72 1224 80" fill="none" stroke="${c.wood}" stroke-width="3"/><path d="M1186 76 L1190 62 M1214 76 L1210 62" stroke="${c.wood}" stroke-width="2.4"/>` +
-          `<path d="M1186 62 H1214 Q1220 62 1222 54 L1226 46 Q1220 44 1216 50 L1212 56 H1190Z" fill="${p.red}" opacity="0.75"/><circle cx="1222" cy="48" r="1.2" fill="${c.rack}"/>` +
+          `<path d="M1186 62 H1214 Q1220 62 1222 54 L1226 46 Q1220 44 1216 50 L1212 56 H1190Z" fill="${p.red}" opacity="0.75"/><circle cx="1222" cy="48" r="1.2" fill="url(#dh-rack)"/>` +
           ground(c.wood)
         );
       },
@@ -1603,15 +1686,15 @@
         return (
           floorStrip(c) +
           roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter)) +
-          `<rect x="1018" y="12" width="44" height="66" rx="2" fill="${c.wood}"/><path d="M1040 12 V78" stroke="${c.wall}" stroke-width="1"/><path d="M1036 42 V50 M1044 42 V50" stroke="${c.line}" stroke-width="1.6"/>` +
-          `<rect x="1080" y="58" width="24" height="18" rx="2" fill="${c.wood}"/>` +
+          `<rect x="1018" y="12" width="44" height="66" rx="2" fill="url(#dh-wood)"/><path d="M1040 12 V78" stroke="${c.wall}" stroke-width="1"/><path d="M1036 42 V50 M1044 42 V50" stroke="${c.line}" stroke-width="1.6"/>` +
+          `<rect x="1080" y="58" width="24" height="18" rx="2" fill="url(#dh-wood)"/>` +
           tableLamp(c, 1092, 56, truthy(st.lights)) +
           frame(c, 1150, 20, 40, 24, mode === "dark" ? "#2b3a4f" : "#d7e6f4") +
           `<path d="M1154 40 Q1170 26 1186 40Z" fill="${p.blue}" opacity="0.5"/>` +
           bed(c, 1110, 140, r.guest, { pillows: 2 }) +
-          `<rect x="1200" y="50" width="22" height="5" rx="2" fill="${r.towel}"/>` +
+          `<rect x="1200" y="50" width="22" height="5" rx="2" fill="url(#dh-towel)"/>` +
           (guest
-            ? `<rect x="1262" y="48" width="30" height="28" rx="4" fill="${p.red}" opacity="0.85"/><path d="M1270 48 V42 H1284 V48" fill="none" stroke="${c.line}" stroke-width="2"/><path d="M1262 58 H1292" stroke="${c.white}" stroke-width="1.2" opacity="0.6"/><circle cx="1268" cy="78" r="1.8" fill="${c.line}"/><circle cx="1286" cy="78" r="1.8" fill="${c.line}"/>`
+            ? `<rect x="1262" y="48" width="30" height="28" rx="4" fill="${p.red}" opacity="0.85"/><path d="M1270 48 V42 H1284 V48" fill="none" stroke="${c.line}" stroke-width="2"/><path d="M1262 58 H1292" stroke="${c.white}" stroke-width="1.2" opacity="0.6"/><circle cx="1268" cy="78" r="1.8" fill="url(#dh-line)"/><circle cx="1286" cy="78" r="1.8" fill="url(#dh-line)"/>`
             : plant(c, 1278, 78)) +
           (truthy(st.sleep) ? sleepZ(1150, 46, p.blue) : "") +
           ground(c.wood)
@@ -1626,25 +1709,24 @@
       // Curtains around the screen (a film on it and the projector's beam when on), wall sconces, speakers sending out
       // sound waves, a row of seats.
       draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
         const proj = truthy(st.projector);
         const on = truthy(st.lights);
         const sound = truthy(st.sound);
-        const sconce = (x) => `${on ? `<circle cx="${x}" cy="30" r="12" fill="${c.lampOn}" opacity="0.25"/>` : ""}<path d="M${x - 5} 34 L${x - 3} 26 H${x + 3} L${x + 5} 34Z" fill="${on ? c.lampOn : c.lamp}"/>`;
+        const sconce = (x) => `${on ? `<circle cx="${x}" cy="30" r="12" fill="${c.lampOn}" opacity="0.25"/>` : ""}<path d="M${x - 5} 34 L${x - 3} 26 H${x + 3} L${x + 5} 34Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>`;
         const seat = (x) =>
-          `<path d="M${x} 56 Q${x} 50 ${x + 6} 50 H${x + 20} Q${x + 26} 50 ${x + 26} 56 V70 H${x}Z" fill="${r.seat}"/><rect x="${x - 3}" y="64" width="32" height="10" rx="3" fill="${r.seat}"/><rect x="${x + 2}" y="74" width="4" height="4" fill="${c.rack}"/><rect x="${x + 20}" y="74" width="4" height="4" fill="${c.rack}"/>`;
+          `<path d="M${x} 56 Q${x} 50 ${x + 6} 50 H${x + 20} Q${x + 26} 50 ${x + 26} 56 V70 H${x}Z" fill="url(#dh-seat)"/><rect x="${x - 3}" y="64" width="32" height="10" rx="3" fill="url(#dh-seat)"/><rect x="${x + 2}" y="74" width="4" height="4" fill="url(#dh-rack)"/><rect x="${x + 20}" y="74" width="4" height="4" fill="url(#dh-rack)"/>`;
         return (
           floorStrip(c, c.floor2) +
           `<path d="M1040 4 H1250" stroke="${c.line}" stroke-width="2"/>` +
-          `<path d="M1040 4 Q1052 40 1044 72 H1066 V4Z" fill="${r.curtain}"/><path d="M1250 4 Q1238 40 1246 72 H1224 V4Z" fill="${r.curtain}"/>` +
+          `<path d="M1040 4 Q1052 40 1044 72 H1066 V4Z" fill="url(#dh-curtain)"/><path d="M1250 4 Q1238 40 1246 72 H1224 V4Z" fill="url(#dh-curtain)"/>` +
           `<rect x="1068" y="10" width="154" height="44" fill="${proj ? (mode === "dark" ? "#1d3550" : "#e9f2fb") : c.unit}"/>` +
           (proj ? `<g class="pulse"><path d="M1068 54 L1110 30 L1140 42 L1180 22 L1222 40 V54Z" fill="${p.blue}" opacity="0.35"/><circle cx="1196" cy="22" r="5" fill="${p.amber}" opacity="0.8"/></g>` : "") +
-          `<rect x="1066" y="8" width="158" height="3" fill="${c.rack}"/>` +
+          `<rect x="1066" y="8" width="158" height="3" fill="url(#dh-rack)"/>` +
           (proj ? `<path d="M1145 54 L1300 6 V14Z" fill="${c.lampOn}" opacity="0.14"/>` : "") +
-          `<rect x="1296" y="4" width="18" height="10" rx="2" fill="${c.rack}"/><circle cx="1298" cy="9" r="2.4" fill="${proj ? c.lampOn : c.line}"/>` +
+          `<rect x="1296" y="4" width="18" height="10" rx="2" fill="url(#dh-rack)"/><circle cx="1298" cy="9" r="2.4" fill="${proj ? c.lampOn : c.line}"/>` +
           sconce(990) +
           sconce(1290) +
-          `<rect x="1010" y="40" width="16" height="32" rx="2" fill="${c.rack}"/><circle cx="1018" cy="50" r="4" fill="${c.unit}"/><circle cx="1018" cy="63" r="5" fill="${c.unit}"/>` +
+          `<rect x="1010" y="40" width="16" height="32" rx="2" fill="url(#dh-rack)"/><circle cx="1018" cy="50" r="4" fill="url(#dh-unit)"/><circle cx="1018" cy="63" r="5" fill="url(#dh-unit)"/>` +
           (sound ? `<g class="pulse" fill="none" stroke="${p.violet}" stroke-width="1.4" stroke-linecap="round"><path d="M1030 56 a8 8 0 0 1 0 12"/><path d="M1034 52 a14 14 0 0 1 0 20"/></g>` : "") +
           seat(1096) +
           seat(1134) +
@@ -1662,27 +1744,27 @@
       draw: (c, st, p, mode) => {
         const run = truthy(st.treadmill);
         const fan = truthy(st.fan);
-        const dumbbell = (x, y, w, color) => `<rect x="${x}" y="${y - 1}" width="${w}" height="2" fill="${c.line}"/><rect x="${x - 3}" y="${y - 4}" width="5" height="8" rx="1.5" fill="${color}"/><rect x="${x + w - 2}" y="${y - 4}" width="5" height="8" rx="1.5" fill="${color}"/>`;
+        const dumbbell = (x, y, w, color) => `<rect x="${x}" y="${y - 1}" width="${w}" height="2" fill="url(#dh-line)"/><rect x="${x - 3}" y="${y - 4}" width="5" height="8" rx="1.5" fill="${color}"/><rect x="${x + w - 2}" y="${y - 4}" width="5" height="8" rx="1.5" fill="${color}"/>`;
         return (
           floorStrip(c, c.floor2) +
           `<rect x="0" y="72" width="1600" height="14" fill="${mode === "dark" ? "#22272e" : "#b8bfc8"}" opacity="0.5"/>` +
           ceilingLamp(c, 1060, truthy(st.lights), 4) +
           ceilingLamp(c, 1200, truthy(st.lights), 4) +
-          `<rect x="966" y="14" width="56" height="44" rx="2" fill="${c.glassWin}" stroke="${c.line}"/><path d="M976 24 l12 -8 M976 36 l22 -18" stroke="#ffffff" stroke-width="1.4" opacity="0.6"/>` +
+          `<rect x="966" y="14" width="56" height="44" rx="2" fill="url(#dh-glassWin)" stroke="${c.line}"/><path d="M976 24 l12 -8 M976 36 l22 -18" stroke="#ffffff" stroke-width="1.4" opacity="0.6"/>` +
           `<path d="M970 62 H1018 M970 72 H1018 M974 62 V78 M1014 62 V78" stroke="${c.rack}" stroke-width="2.4"/>` +
           dumbbell(976, 59, 12, p.red) +
           dumbbell(998, 59, 12, p.blue) +
           dumbbell(976, 69, 12, p.amber) +
           dumbbell(998, 69, 12, p.green) +
-          `<rect x="1040" y="60" width="60" height="6" rx="3" fill="${c.rack}"/><path d="M1050 66 V78 M1090 66 V78" stroke="${c.line}" stroke-width="3"/>` +
-          `<path d="M1094 60 V36 M1080 36 H1108" stroke="${c.line}" stroke-width="2.4"/><rect x="1074" y="32" width="6" height="10" rx="1.5" fill="${c.rack}"/><rect x="1108" y="32" width="6" height="10" rx="1.5" fill="${c.rack}"/>` +
-          `<path d="M1140 74 L1240 70 Q1246 70 1246 76 Q1246 80 1240 80 H1140Z" fill="${c.rack}"/>` +
+          `<rect x="1040" y="60" width="60" height="6" rx="3" fill="url(#dh-rack)"/><path d="M1050 66 V78 M1090 66 V78" stroke="${c.line}" stroke-width="3"/>` +
+          `<path d="M1094 60 V36 M1080 36 H1108" stroke="${c.line}" stroke-width="2.4"/><rect x="1074" y="32" width="6" height="10" rx="1.5" fill="url(#dh-rack)"/><rect x="1108" y="32" width="6" height="10" rx="1.5" fill="url(#dh-rack)"/>` +
+          `<path d="M1140 74 L1240 70 Q1246 70 1246 76 Q1246 80 1240 80 H1140Z" fill="url(#dh-rack)"/>` +
           `<path class="${run ? "flow" : ""}" d="M1144 73 L1238 69.5" fill="none" stroke="${run ? p.green : c.unit}" stroke-width="2"/>` +
-          `<path d="M1236 70 L1226 30" stroke="${c.line}" stroke-width="3"/><rect x="1214" y="24" width="24" height="10" rx="2" fill="${c.rack}"/>` +
+          `<path d="M1236 70 L1226 30" stroke="${c.line}" stroke-width="3"/><rect x="1214" y="24" width="24" height="10" rx="2" fill="url(#dh-rack)"/>` +
           `<rect x="1218" y="26" width="16" height="6" rx="1" fill="${run ? (mode === "dark" ? "#18344a" : "#cfe9f5") : c.unit}"/>` +
           (run ? `<path class="blink" d="M1220 29 H1232" stroke="${p.green}" stroke-width="1.4"/>` : "") +
           `<path d="M1286 48 V78 M1276 78 H1296" stroke="${c.line}" stroke-width="2.4"/>` +
-          `<circle cx="1286" cy="38" r="12" fill="${c.appl}" stroke="${c.line}" stroke-width="1.4"/>` +
+          `<circle cx="1286" cy="38" r="12" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="1.4"/>` +
           `<g class="${fan ? "spin" : ""}"><path d="M1286 38 L1286 28 A10 10 0 0 1 1294 33Z M1286 38 L1296 40 A10 10 0 0 1 1290 47Z M1286 38 L1280 46 A10 10 0 0 1 1276 37Z" fill="${p.cyan}" opacity="0.8"/></g>` +
           ground(c.floorBar)
         );
@@ -1699,24 +1781,24 @@
         const printing = truthy(st.printer);
         const saw = truthy(st.saw);
         let holes = "";
-        for (let x = 974; x < 1074; x += 8) for (let y = 16; y < 52; y += 8) holes += `<circle cx="${x}" cy="${y}" r="0.8" fill="${c.line}" opacity="0.6"/>`;
+        for (let x = 974; x < 1074; x += 8) for (let y = 16; y < 52; y += 8) holes += `<circle cx="${x}" cy="${y}" r="0.8" fill="url(#dh-line)" opacity="0.6"/>`;
         return (
           floorStrip(c, c.asphalt) +
           ceilingLamp(c, 1130, truthy(st.lights), 4) +
-          `<rect x="968" y="10" width="110" height="46" rx="2" fill="${c.wood}" opacity="0.55"/>${holes}` +
-          `<path d="M984 18 V40 M980 18 H988" stroke="${c.line}" stroke-width="2.4"/><path d="M1000 16 V42" stroke="${c.line}" stroke-width="2.6"/><path d="M996 16 H1004 V22 H996Z" fill="${c.line}"/>` +
+          `<rect x="968" y="10" width="110" height="46" rx="2" fill="url(#dh-wood)" opacity="0.55"/>${holes}` +
+          `<path d="M984 18 V40 M980 18 H988" stroke="${c.line}" stroke-width="2.4"/><path d="M1000 16 V42" stroke="${c.line}" stroke-width="2.6"/><path d="M996 16 H1004 V22 H996Z" fill="url(#dh-line)"/>` +
           `<path d="M1018 18 L1024 42 M1030 18 L1024 42" stroke="${c.line}" stroke-width="2"/><circle cx="1044" cy="26" r="6" fill="none" stroke="${c.line}" stroke-width="2"/><path d="M1060 18 V40" stroke="${p.red}" stroke-width="4"/><path d="M1060 40 V46" stroke="${c.line}" stroke-width="1.4"/>` +
-          `<rect x="964" y="58" width="120" height="5" rx="1" fill="${c.wood}"/><path d="M968 63 V78 M1080 63 V78" stroke="${c.wood}" stroke-width="3"/><rect x="972" y="70" width="104" height="3" fill="${c.wood}" opacity="0.6"/>` +
+          `<rect x="964" y="58" width="120" height="5" rx="1" fill="url(#dh-wood)"/><path d="M968 63 V78 M1080 63 V78" stroke="${c.wood}" stroke-width="3"/><rect x="972" y="70" width="104" height="3" fill="url(#dh-wood)" opacity="0.6"/>` +
           `<rect x="1060" y="50" width="16" height="8" rx="1" fill="${p.blue}" opacity="0.8"/><path d="M1068 58 V62" stroke="${c.line}" stroke-width="2"/>` +
-          `<rect x="1000" y="52" width="26" height="6" rx="1" fill="${c.clay}"/>` +
-          `<rect x="1150" y="24" width="50" height="40" rx="2" fill="none" stroke="${c.rack}" stroke-width="3"/><rect x="1148" y="62" width="54" height="16" rx="2" fill="${c.rack}"/>` +
+          `<rect x="1000" y="52" width="26" height="6" rx="1" fill="url(#dh-clay)"/>` +
+          `<rect x="1150" y="24" width="50" height="40" rx="2" fill="none" stroke="${c.rack}" stroke-width="3"/><rect x="1148" y="62" width="54" height="16" rx="2" fill="url(#dh-rack)"/>` +
           `<rect x="1156" y="66" width="14" height="6" rx="1" fill="${printing ? (mode === "dark" ? "#18344a" : "#cfe9f5") : c.unit}"/>` +
           `<rect x="1162" y="${printing ? 52 : 58}" width="20" height="${printing ? 8 : 2}" rx="1" fill="${p.amber}" opacity="0.85"/>` +
           `<path d="M1152 46 H1198" stroke="${c.line}" stroke-width="1.6"/>` +
-          `<g class="${printing ? "sweep" : ""}"><rect x="1160" y="42" width="10" height="8" rx="1" fill="${c.appl}" stroke="${c.line}" stroke-width="0.8"/><path d="M1165 50 V52" stroke="${p.amber}" stroke-width="1.4"/></g>` +
-          `<rect x="1226" y="58" width="80" height="6" rx="1" fill="${c.appl}" stroke="${c.line}"/><path d="M1232 64 L1236 78 M1300 64 L1296 78" stroke="${c.line}" stroke-width="2.6"/>` +
-          `<g class="${saw ? "spin" : ""}"><circle cx="1266" cy="58" r="8" fill="${c.white}" stroke="${c.line}" stroke-width="0.8"/><path d="M1266 50 l2 3 M1274 58 l-3 2 M1266 66 l-2 -3 M1258 58 l3 -2" stroke="${c.line}" stroke-width="1.6"/></g>` +
-          `<rect x="1226" y="58" width="80" height="2" fill="${c.line}"/><rect x="1284" y="66" width="8" height="6" rx="1" fill="${saw ? p.red : c.line}"/>` +
+          `<g class="${printing ? "sweep" : ""}"><rect x="1160" y="42" width="10" height="8" rx="1" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="0.8"/><path d="M1165 50 V52" stroke="${p.amber}" stroke-width="1.4"/></g>` +
+          `<rect x="1226" y="58" width="80" height="6" rx="1" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1232 64 L1236 78 M1300 64 L1296 78" stroke="${c.line}" stroke-width="2.6"/>` +
+          `<g class="${saw ? "spin" : ""}"><circle cx="1266" cy="58" r="8" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.8"/><path d="M1266 50 l2 3 M1274 58 l-3 2 M1266 66 l-2 -3 M1258 58 l3 -2" stroke="${c.line}" stroke-width="1.6"/></g>` +
+          `<rect x="1226" y="58" width="80" height="2" fill="url(#dh-line)"/><rect x="1284" y="66" width="8" height="6" rx="1" fill="${saw ? p.red : c.line}"/>` +
           ground(c.road)
         );
       },
@@ -1739,20 +1821,20 @@
           stars(c, [[680, 16, 1.2], [820, 30, 1], [940, 12, 1.3]]) +
           sun(c, narrow, 880, 24, 12) +
           hills(c, "M0 74 Q250 62 500 70 T1000 66 T1400 70 V90 H0z") +
-          `<rect x="1290" y="10" width="40" height="76" fill="${c.house}"/><rect x="1300" y="40" width="20" height="46" fill="${c.door}"/>` +
+          `<rect x="1290" y="10" width="40" height="76" fill="url(#dh-facade)"/><rect x="1300" y="40" width="20" height="46" fill="url(#dh-teal)"/>` +
           `<polygon points="1060,30 1290,14 1290,86 1060,86" fill="${mode === "dark" ? "#24324a" : "#e7f1fa"}" opacity="0.65"/>` +
-          (blindW > 0 ? `<polygon points="${1290 - blindW},${roofY(1290 - blindW)} 1290,14 1290,21 ${1290 - blindW},${roofY(1290 - blindW) + 7}" fill="${c.wood}" opacity="0.85"/>` : "") +
+          (blindW > 0 ? `<polygon points="${1290 - blindW},${roofY(1290 - blindW)} 1290,14 1290,21 ${1290 - blindW},${roofY(1290 - blindW) + 7}" fill="url(#dh-wood)" opacity="0.85"/>` : "") +
           `<path d="M1060 30 L1290 14 M1060 30 V86 M1117 26 V86 M1175 22 V86 M1232 18 V86 M1060 56 H1290" fill="none" stroke="${c.appl}" stroke-width="3"/>` +
           `<path d="M1060 30 L1290 14" stroke="${c.line}" stroke-width="1"/>` +
           (on ? `<circle cx="1146" cy="40" r="12" fill="${c.lampOn}" opacity="0.3"/><circle cx="1204" cy="36" r="12" fill="${c.lampOn}" opacity="0.3"/>` : "") +
-          `<path d="M1146 24 V36 M1204 20 V32" stroke="${c.line}" stroke-width="1"/><circle cx="1146" cy="39" r="3.6" fill="${on ? c.lampOn : c.lamp}"/><circle cx="1204" cy="35" r="3.6" fill="${on ? c.lampOn : c.lamp}"/>` +
-          `<path d="M1260 16 V28" stroke="${c.line}" stroke-width="1.4"/><g class="${fan ? "spin" : ""}"><path d="M1246 28 H1274" stroke="${c.wood}" stroke-width="3" stroke-linecap="round"/></g><circle cx="1260" cy="28" r="2.4" fill="${c.line}"/>` +
+          `<path d="M1146 24 V36 M1204 20 V32" stroke="${c.line}" stroke-width="1"/><circle cx="1146" cy="39" r="3.6" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><circle cx="1204" cy="35" r="3.6" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>` +
+          `<path d="M1260 16 V28" stroke="${c.line}" stroke-width="1.4"/><g class="${fan ? "spin" : ""}"><path d="M1246 28 H1274" stroke="${c.wood}" stroke-width="3" stroke-linecap="round"/></g><circle cx="1260" cy="28" r="2.4" fill="url(#dh-line)"/>` +
           `<path d="M1150 60 Q1150 54 1156 54 H1176 Q1182 54 1182 60 V68 H1150Z" fill="${ROOM[mode].kid3}"/><rect x="1144" y="66" width="44" height="8" rx="3" fill="${ROOM[mode].kid3}"/><path d="M1148 74 V82 M1184 74 V82" stroke="${c.wood}" stroke-width="2.4"/>` +
-          `<rect x="1196" y="70" width="20" height="3" rx="1" fill="${c.wood}"/><path d="M1206 73 V82" stroke="${c.wood}" stroke-width="2"/>` +
+          `<rect x="1196" y="70" width="20" height="3" rx="1" fill="url(#dh-wood)"/><path d="M1206 73 V82" stroke="${c.wood}" stroke-width="2"/>` +
           plant(c, 1090, 82) +
           plant(c, 1240, 82) +
           tree(c, 1010, 60, 12) +
-          ground(c.grass)
+          lawn()
         );
       },
     },
@@ -1764,7 +1846,6 @@
       // A radiator under the window (heat rising while it heats), the wall thermostat showing the temperature, its
       // ring in the heating mode's color, an armchair with a throw, the wall-hung boiler (its flame lit when on).
       draw: (c, st, p, mode) => {
-        const r = ROOM[mode];
         const hs = known(st.heating) ? String(st.heating).toLowerCase() : "";
         const heat = Boolean(hs) && (truthy(st.heating) || /heating|chauff|comfort|confort|boost/.test(hs));
         // (an unknown, unavailable or missing mode leaves the ring neutral, or red while it heats)
@@ -1788,19 +1869,19 @@
           (heat
             ? `<g class="steam" fill="none" stroke="${p.red}" stroke-width="2" stroke-linecap="round" opacity="0.6"><path d="M1030 46 q-4 -5 0 -10"/><path d="M1048 46 q-4 -5 0 -10"/><path d="M1066 46 q-4 -5 0 -10"/><path d="M1084 46 q-4 -5 0 -10"/></g>`
             : "") +
-          `<rect x="1004" y="50" width="96" height="26" rx="3" fill="${c.white}" stroke="${c.line}"/>${fins}` +
+          `<rect x="1004" y="50" width="96" height="26" rx="3" fill="url(#dh-white)" stroke="${c.line}"/>${fins}` +
           `<path d="M1100 70 H1108 V80" fill="none" stroke="${c.line}" stroke-width="2"/><rect x="1102" y="58" width="8" height="10" rx="2" fill="${heat ? p.red : c.appl}" stroke="${c.line}" stroke-width="0.8"/>` +
           `<path d="M1010 76 v4 M1094 76 v4" stroke="${c.line}" stroke-width="2"/>` +
           plant(c, 980, 78) +
-          `<circle cx="1140" cy="34" r="14" fill="${c.appl}" stroke="${c.line}"/><circle class="${heat ? "pulse" : ""}" cx="1140" cy="34" r="11" fill="none" stroke="${ring}" stroke-width="2.4"/>` +
-          (t !== null ? svgText(1140, 37, `${Math.round(t * 10) / 10}°`, c.text, 7.5) : `<circle cx="1140" cy="34" r="2" fill="${c.line}"/>`) +
-          `<path d="M1166 52 Q1166 44 1174 44 H1202 Q1210 44 1210 52 V64 H1166Z" fill="${r.seat}"/><rect x="1160" y="60" width="56" height="10" rx="4" fill="${r.seat}"/>` +
-          `<path d="M1180 44 H1196 V60 L1190 66 L1184 60 L1180 66Z" fill="${r.duvet}"/><path d="M1166 70 V78 M1210 70 V78" stroke="${c.wood}" stroke-width="2.4"/>` +
-          `<rect x="1246" y="14" width="34" height="44" rx="4" fill="${c.appl}" stroke="${c.line}"/><rect x="1254" y="22" width="18" height="12" rx="2" fill="${c.rack}"/>` +
+          `<circle cx="1140" cy="34" r="14" fill="url(#dh-appl)" stroke="${c.line}"/><circle class="${heat ? "pulse" : ""}" cx="1140" cy="34" r="11" fill="none" stroke="${ring}" stroke-width="2.4"/>` +
+          (t !== null ? svgText(1140, 37, `${Math.round(t * 10) / 10}°`, c.text, 7.5) : `<circle cx="1140" cy="34" r="2" fill="url(#dh-line)"/>`) +
+          `<path d="M1166 52 Q1166 44 1174 44 H1202 Q1210 44 1210 52 V64 H1166Z" fill="url(#dh-seat)"/><rect x="1160" y="60" width="56" height="10" rx="4" fill="url(#dh-seat)"/>` +
+          `<path d="M1180 44 H1196 V60 L1190 66 L1184 60 L1180 66Z" fill="url(#dh-duvet)"/><path d="M1166 70 V78 M1210 70 V78" stroke="${c.wood}" stroke-width="2.4"/>` +
+          `<rect x="1246" y="14" width="34" height="44" rx="4" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="1254" y="22" width="18" height="12" rx="2" fill="url(#dh-rack)"/>` +
           (boiler
             ? `<path class="pulse" d="M1263 32 q-5 -3 -2 -8 q1 3 3 3 q-1 -3 2 -5 q1 4 2 5 q2 3 -1 5z" fill="${p.amber}"/>`
-            : `<circle cx="1263" cy="28" r="1.6" fill="${c.line}"/>`) +
-          `<circle cx="1256" cy="46" r="2" fill="${c.line}"/><circle cx="1270" cy="46" r="2" fill="${boiler ? p.green : c.line}"/>` +
+            : `<circle cx="1263" cy="28" r="1.6" fill="url(#dh-line)"/>`) +
+          `<circle cx="1256" cy="46" r="2" fill="url(#dh-line)"/><circle cx="1270" cy="46" r="2" fill="${boiler ? p.green : c.line}"/>` +
           `<path d="M1252 58 V80 M1260 58 V80 M1268 58 V80 M1276 58 V80" stroke="${c.line}" stroke-width="2"/>` +
           ground(c.wood)
         );
@@ -1818,10 +1899,10 @@
         const plugs = countOn(st.plugs, 3);
         const led = lightColor(st.led, mode, p.amber);
         const socket = (x, on) =>
-          `<rect x="${x - 8}" y="54" width="16" height="16" rx="3" fill="${c.appl}" stroke="${c.line}"/><circle cx="${x}" cy="62" r="5" fill="${c.wall}" stroke="${c.line}" stroke-width="0.6"/>` +
-          `<circle cx="${x - 2}" cy="62" r="0.9" fill="${c.line}"/><circle cx="${x + 2}" cy="62" r="0.9" fill="${c.line}"/>` +
+          `<rect x="${x - 8}" y="54" width="16" height="16" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><circle cx="${x}" cy="62" r="5" fill="${c.wall}" stroke="${c.line}" stroke-width="0.6"/>` +
+          `<circle cx="${x - 2}" cy="62" r="0.9" fill="url(#dh-line)"/><circle cx="${x + 2}" cy="62" r="0.9" fill="url(#dh-line)"/>` +
           (on
-            ? `<rect x="${x - 4}" y="58" width="8" height="8" rx="2" fill="${c.rack}"/><path d="M${x} 66 Q${x} 80 ${x + 12} 80" fill="none" stroke="${c.rack}" stroke-width="1.6"/><circle cx="${x + 6}" cy="56.5" r="1.4" fill="${p.green}"/>`
+            ? `<rect x="${x - 4}" y="58" width="8" height="8" rx="2" fill="url(#dh-rack)"/><path d="M${x} 66 Q${x} 80 ${x + 12} 80" fill="none" stroke="${c.rack}" stroke-width="1.6"/><circle cx="${x + 6}" cy="56.5" r="1.4" fill="${p.green}"/>`
             : "");
         return (
           floorStrip(c) +
@@ -1831,13 +1912,13 @@
           (lit >= 4 ? `<circle cx="1160" cy="26" r="18" fill="${c.lampOn}" opacity="0.22"/>` : "") +
           `<path d="M1160 30 V76 M1152 78 H1168" stroke="${c.line}" stroke-width="2"/><path d="M1150 30 L1154 18 H1166 L1170 30Z" fill="${lit >= 4 ? c.lampOn : c.lamp}"/>` +
           (led ? `<rect x="1196" y="36" width="96" height="14" fill="${esc(led)}" opacity="0.16"/>` : "") +
-          `<rect x="1194" y="30" width="100" height="5" rx="1" fill="${c.wood}"/><rect x="1196" y="35" width="96" height="2" fill="${led ? esc(led) : c.line}" opacity="${led ? 1 : 0.5}"/>` +
-          `<rect x="1204" y="20" width="10" height="10" rx="1" fill="${c.clay}"/><rect x="1218" y="16" width="5" height="14" fill="${ROOM[mode].kid3}"/><rect x="1224" y="18" width="5" height="12" fill="${ROOM[mode].kid2}"/>` +
-          `<path d="M1268 30 a6 6 0 0 1 12 0Z" fill="${c.tree}"/>` +
+          `<rect x="1194" y="30" width="100" height="5" rx="1" fill="url(#dh-wood)"/><rect x="1196" y="35" width="96" height="2" fill="${led ? esc(led) : c.line}" opacity="${led ? 1 : 0.5}"/>` +
+          `<rect x="1204" y="20" width="10" height="10" rx="1" fill="url(#dh-clay)"/><rect x="1218" y="16" width="5" height="14" fill="${ROOM[mode].kid3}"/><rect x="1224" y="18" width="5" height="12" fill="${ROOM[mode].kid2}"/>` +
+          `<path d="M1268 30 a6 6 0 0 1 12 0Z" fill="url(#dh-leaf)"/>` +
           socket(1214, plugs >= 1) +
           socket(1240, plugs >= 2) +
           socket(1266, plugs >= 3) +
-          `<rect x="1288" y="64" width="26" height="4" rx="1" fill="${c.wood}"/><path d="M1292 68 V78 M1310 68 V78" stroke="${c.wood}" stroke-width="2"/>` +
+          `<rect x="1288" y="64" width="26" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1292 68 V78 M1310 68 V78" stroke="${c.wood}" stroke-width="2"/>` +
           tableLamp(c, 1301, 62, plugs >= 1) +
           ground(c.wood)
         );
@@ -1868,8 +1949,7 @@
         const windy = /wind|vent/.test(s) || (w === null ? truthy(st.wind) : w >= threshold);
         const t = toCelsius(numOf(st.temperature), st.units?.temperature);
         const level = t === null ? 0.5 : Math.max(0.08, Math.min(1, (t + 10) / 50));
-        const cloudFill = storm || /pouring/.test(s) ? c.line : c.cloud;
-        const cloud = (x, y, k = 1) => `<g class="drift" fill="${cloudFill}"><ellipse cx="${x}" cy="${y}" rx="${26 * k}" ry="${8 * k}"/><ellipse cx="${x + 18 * k}" cy="${y - 6 * k}" rx="${16 * k}" ry="${8 * k}"/></g>`;
+        const cloud = (x, y, k = 1) => `<g class="drift">${cloudBank(x, y, k, storm || /pouring/.test(s))}</g>`;
         const drops = (x) => `<g class="rain" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round"><path d="M${x - 14} 30 l-3 7"/><path d="M${x} 32 l-3 7"/><path d="M${x + 14} 30 l-3 7"/><path d="M${x + 28} 33 l-3 7"/></g>`;
         const flakes = (x) => `<g class="rain" stroke="${mode === "dark" ? c.white : c.line}" stroke-width="3.4" stroke-linecap="round"><path d="M${x - 12} 32 h0.01"/><path d="M${x + 2} 35 h0.01"/><path d="M${x + 16} 31 h0.01"/><path d="M${x + 30} 34 h0.01"/></g>`;
         return (
@@ -1890,10 +1970,10 @@
             ? `<g class="flap"><path d="M1251 34 L1284 37 V43 L1251 46Z" fill="${p.red}"/><path d="M1262 35 V45 M1273 36 V44" stroke="${c.white}" stroke-width="3"/></g>`
             : `<path d="M1251 34 L1256 58 H1248Z" fill="${p.red}"/><path d="M1248.5 42 H1253.5 M1249 50 H1255" stroke="${c.white}" stroke-width="2.4"/>`) +
           `<path d="M1300 86 V30" stroke="${c.line}" stroke-width="2.4"/>` +
-          `<g class="${windy ? "spin" : ""}"><path d="M1288 26 H1312 M1300 14 V38" stroke="${c.line}" stroke-width="1.4"/><circle cx="1288" cy="26" r="3" fill="${c.line}"/><circle cx="1312" cy="26" r="3" fill="${c.line}"/><circle cx="1300" cy="14" r="3" fill="${c.line}"/><circle cx="1300" cy="38" r="3" fill="${c.line}"/></g>` +
-          `<rect x="1312" y="44" width="10" height="32" rx="5" fill="${c.white}" stroke="${c.line}"/><circle cx="1317" cy="77" r="6" fill="${t !== null && t <= 0 ? p.blue : p.red}"/>` +
+          `<g class="${windy ? "spin" : ""}"><path d="M1288 26 H1312 M1300 14 V38" stroke="${c.line}" stroke-width="1.4"/><circle cx="1288" cy="26" r="3" fill="url(#dh-line)"/><circle cx="1312" cy="26" r="3" fill="url(#dh-line)"/><circle cx="1300" cy="14" r="3" fill="url(#dh-line)"/><circle cx="1300" cy="38" r="3" fill="url(#dh-line)"/></g>` +
+          `<rect x="1312" y="44" width="10" height="32" rx="5" fill="url(#dh-white)" stroke="${c.line}"/><circle cx="1317" cy="77" r="6" fill="${t !== null && t <= 0 ? p.blue : p.red}"/>` +
           `<rect x="1315" y="${Math.round(76 - 28 * level)}" width="4" height="${Math.round(28 * level)}" rx="2" fill="${t !== null && t <= 0 ? p.blue : p.red}"/>` +
-          ground(c.grass)
+          lawn()
         );
       },
     },
@@ -1921,7 +2001,7 @@
         // (the tick only for a real 0 or an off state: unknown, unavailable or a missing list leaves the board empty)
         const done = numOf(st.tasks) === 0 || st.tasks === false || /^(off|false)$/i.test(String(st.tasks ?? "").trim());
         const row = (y, ticked) =>
-          `<rect x="1118" y="${y - 3.5}" width="7" height="7" rx="1.5" fill="${c.white}" stroke="${c.line}" stroke-width="0.8"/>` +
+          `<rect x="1118" y="${y - 3.5}" width="7" height="7" rx="1.5" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.8"/>` +
           (ticked ? `<path d="M1119.5 ${y} l2 2 l4 -4.5" fill="none" stroke="${p.green}" stroke-width="1.6" stroke-linecap="round"/>` : "") +
           `<path d="M1129 ${y} H${ticked ? 1146 : 1150}" stroke="${c.line}" stroke-width="1.2" opacity="${ticked ? 0.45 : 0.8}"/>`;
         return (
@@ -1930,18 +2010,18 @@
           (done
             ? `<path d="M1022 38 l12 12 l24 -26" fill="none" stroke="${p.green}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`
             : Array.from({ length: n }, (_, i) => note(i)).join("")) +
-          `<rect x="1110" y="16" width="48" height="58" rx="3" fill="${c.wood}"/><rect x="1114" y="22" width="40" height="49" fill="${c.paper}"/>` +
-          `<rect x="1124" y="12" width="20" height="8" rx="2" fill="${c.line}"/>` +
+          `<rect x="1110" y="16" width="48" height="58" rx="3" fill="url(#dh-wood)"/><rect x="1114" y="22" width="40" height="49" fill="url(#dh-paper)"/>` +
+          `<rect x="1124" y="12" width="20" height="8" rx="2" fill="url(#dh-line)"/>` +
           row(32, true) +
           row(44, done || (n > 0 && n < 3)) +
           row(56, done) +
-          `<rect x="1180" y="14" width="40" height="36" rx="2" fill="${c.paper}" stroke="${c.line}" stroke-width="0.8"/><rect x="1180" y="14" width="40" height="9" rx="2" fill="${p.red}"/>` +
-          [0, 1, 2].map((rr) => [0, 1, 2, 3, 4].map((cc) => `<rect x="${1184 + cc * 7}" y="${27 + rr * 7}" width="4" height="4" rx="0.8" fill="${c.line}" opacity="0.45"/>`).join("")).join("") +
+          `<rect x="1180" y="14" width="40" height="36" rx="2" fill="url(#dh-paper)" stroke="${c.line}" stroke-width="0.8"/><rect x="1180" y="14" width="40" height="9" rx="2" fill="${p.red}"/>` +
+          [0, 1, 2].map((rr) => [0, 1, 2, 3, 4].map((cc) => `<rect x="${1184 + cc * 7}" y="${27 + rr * 7}" width="4" height="4" rx="0.8" fill="url(#dh-line)" opacity="0.45"/>`).join("")).join("") +
           (late ? `<circle cx="${1186 + 2 * 7}" cy="${36}" r="4.5" fill="none" stroke="${p.red}" stroke-width="1.4"/>` : "") +
-          `<rect x="1170" y="58" width="130" height="5" rx="1" fill="${c.wood}"/><path d="M1176 63 V78 M1294 63 V78" stroke="${c.wood}" stroke-width="3"/>` +
-          `<rect x="1178" y="53" width="22" height="5" rx="1" fill="${c.white}" stroke="${c.line}" stroke-width="0.6"/>` +
-          `<rect x="1214" y="48" width="10" height="10" rx="2" fill="${r.kid3}"/><path d="M1224 51 q4 0 4 3 t-4 3" fill="none" stroke="${r.kid3}" stroke-width="1.4"/>` +
-          `<rect x="1240" y="48" width="9" height="10" rx="1.5" fill="${c.clay}"/><path d="M1242 48 L1240 38 M1245 48 V36 M1247 48 L1251 39" stroke="${c.line}" stroke-width="1.4"/>` +
+          `<rect x="1170" y="58" width="130" height="5" rx="1" fill="url(#dh-wood)"/><path d="M1176 63 V78 M1294 63 V78" stroke="${c.wood}" stroke-width="3"/>` +
+          `<rect x="1178" y="53" width="22" height="5" rx="1" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.6"/>` +
+          `<rect x="1214" y="48" width="10" height="10" rx="2" fill="url(#dh-kid3)"/><path d="M1224 51 q4 0 4 3 t-4 3" fill="none" stroke="${r.kid3}" stroke-width="1.4"/>` +
+          `<rect x="1240" y="48" width="9" height="10" rx="1.5" fill="url(#dh-clay)"/><path d="M1242 48 L1240 38 M1245 48 V36 M1247 48 L1251 39" stroke="${c.line}" stroke-width="1.4"/>` +
           tableLamp(c, 1284, 56, true) +
           plant(c, 1318, 78) +
           ground(c.wood)
@@ -1963,6 +2043,11 @@
       draw: peopleDraw,
     },
   };
+  // Keep the same draw contract for the dashboard and the isolated scene previews.
+  for (const scene of Object.values(SCENES)) {
+    const draw = scene.draw;
+    scene.draw = (c, st, p, mode, ...args) => scenePaint(draw(c, st, p, mode, ...args), mode);
+  }
   const SCENE_ALIASES = { home: "maison", house: "maison", devices: "equipements", equipment: "equipements", "équipements": "equipements", cars: "voitures", vehicles: "voitures", energy: "energie", "énergie": "energie", system: "systeme", "système": "systeme", security: "securite", "sécurité": "securite", family: "famille", outdoor: "exterieur", "extérieur": "exterieur",
     // The rooms, entrances and garden have English names; their French names (and a few others) are aliases.
     salle_de_bain: "bathroom", salle_de_bains: "bathroom", sdb: "bathroom", toilettes: "toilet", toilets: "toilet", wc: "toilet",
@@ -1976,7 +2061,7 @@
     jardin: "garden", yard: "garden",
     piscine: "pool", swimming_pool: "pool", spa: "pool",
     salle_de_jeux: "game_room", salle_de_jeu: "game_room", games_room: "game_room", gaming_room: "game_room", playroom: "game_room", billard: "game_room", arcade: "game_room",
-    salon: "living_room", sejour: "living_room", living: "living_room", lounge: "living_room",
+    salon: "living_room", sejour: "living_dining_room", living: "living_room", lounge: "living_room",
     cuisine: "kitchen", salle_a_manger: "dining_room", dining: "dining_room",
     cave: "cellar", basement: "cellar", sous_sol: "cellar", cave_a_vin: "cellar", wine_cellar: "cellar", grenier: "attic", combles: "attic", loft: "attic",
     chambre_d_amis: "guest_room", chambre_amis: "guest_room", chambre_invites: "guest_room", guest: "guest_room", guests: "guest_room",

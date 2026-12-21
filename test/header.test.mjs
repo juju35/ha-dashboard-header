@@ -53,6 +53,9 @@ test("scene names: French, English aliases and accents; unknown falls back to ma
     ["Piscine", "pool"],
     ["salle de jeux", "game_room"],
     ["salon", "living_room"],
+    ["Séjour", "living_dining_room"],
+    ["sejour", "living_dining_room"],
+    ["Living dining room", "living_dining_room"],
     ["cuisine", "kitchen"],
     ["Salle à manger", "dining_room"],
     ["cave", "cellar"],
@@ -170,6 +173,9 @@ test("every scene draws a complete SVG in both themes, whatever its state", () =
         const svg = scene.draw(sky(mode), st, dh.PALETTE[mode], mode);
         assert.doesNotMatch(svg, /undefined|NaN|null/, `${name} ${mode}`);
         assert.ok((svg.includes('y="86"') && svg.includes('height="4"')) || (svg.includes('y="80"') && svg.includes('height="10"')), `${name}: ground bar or road`);
+        const paints = Array.from(svg.matchAll(/Gradient id="(dh-[a-zA-Z0-9]+)"/g), (match) => match[1]);
+        assert.equal(new Set(paints).size, paints.length, `${name} duplicate gradients`);
+        for (const [, id] of svg.matchAll(/url\(#(dh-[a-zA-Z0-9]+)\)/g)) assert.ok(paints.includes(id), `${name} missing ${id}`);
         const open = (svg.match(/<g[ >]/g) || []).length;
         assert.equal(open, (svg.match(/<\/g>/g) || []).length, `${name}: balanced groups`);
       }
@@ -624,4 +630,37 @@ test("status tap_action: the pill becomes a button (once per key press), else st
   handlers.keyup(key(" "));
   assert.equal(pushed.length, 3);
   assert.equal(draw({ text: "3", tap_action: { action: "none" } }).html.includes('role="status"'), true);
+});
+
+test("the house glow follows lights and the storm cloud keeps its precipitation", () => {
+  for (const mode of ["light", "dark"]) {
+    const draw = (name, state) => dh.SCENES[name].draw(sky(mode), state, dh.PALETTE[mode], mode);
+    assert.match(draw("maison", { lights: "on" }), /id="dh-halo"/);
+    assert.doesNotMatch(draw("maison", { lights: "off" }), /dh-halo/);
+    assert.match(draw("weather", { condition: "pouring" }), /id="dh-storm"[\s\S]*class="rain"/);
+    assert.match(draw("weather", { condition: "partlycloudy" }), /id="dh-mist"/);
+  }
+});
+
+test("garden, family, security and equipment details follow their sensors", () => {
+  const draw = (key, state) => dh.SCENES[key].draw(sky("dark"), state, dh.PALETTE.dark, "dark");
+  assert.match(draw("garden", { watering: "on", mower: "mowing", lights: "on" }), /dh-halo[\s\S]*robot-away[\s\S]*class="spray"/);
+  assert.doesNotMatch(draw("garden", {}), /dh-halo|robot-away|class="spray"/);
+  assert.match(draw("famille", { school: "off", bin: "yellow" }), /x="1151" y="20"/);
+  assert.match(draw("famille", { school: "on" }), /x="1151" y="8"/);
+  assert.match(draw("securite", { alarm: "triggered", camera_privacy: "on" }), /M6 -5l10 12[\s\S]*class="blink"/);
+  assert.doesNotMatch(draw("securite", { alarm: "disarmed", camera_privacy: "off" }), /M6 -5l10 12|class="blink"/);
+  assert.match(draw("equipements", { printer: "on", vacuum: "cleaning", appliance: "on" }), /class="blink"[\s\S]*robot-away[\s\S]*dh-water/);
+  assert.doesNotMatch(draw("equipements", {}), /class="blink"|robot-away|dh-water/);
+});
+
+test("the combined living and dining room keeps the TV, lighting and shutter controls", () => {
+  for (const mode of ["light", "dark"]) {
+    const draw = (state) => dh.SCENES.living_dining_room.draw(sky(mode), state, dh.PALETTE[mode], mode);
+    assert.notEqual(draw({}), dh.SCENES.living_room.draw(sky(mode), {}, dh.PALETTE[mode], mode));
+    assert.match(draw({ tv: "on" }), /class="pulse"/);
+    assert.doesNotMatch(draw({ tv: "off" }), /class="pulse"/);
+    assert.notEqual(draw({ lights: "on" }), draw({ lights: "off" }));
+    assert.notEqual(draw({ shutter: "100" }), draw({ shutter: "0" }));
+  }
 });
