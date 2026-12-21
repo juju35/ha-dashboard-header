@@ -695,3 +695,13 @@ test("system alerts and live energy retain their state indicators", () => {
     assert.match(draw("energie", { layout: "overview", water: 214 }), /214 L/);
   }
 });
+
+test("mobile presence keeps both zone labels and groups people without drifting", () => {
+  const people = ["Work", "School", "School", "Gym", "home", "not_home"].map((state, i) => ({ name: `P${i}`, state }));
+  const svg = dh.SCENES.people.draw(sky("dark"), { people }, dh.PALETTE.dark, "dark", undefined, undefined, true);
+  assert.match(svg, />Work</);
+  assert.match(svg, />School \+1</);
+  assert.match(svg, />\+2</);
+  assert.match(svg, /dh-halo/);
+  assert.doesNotMatch(svg, /class="drift"/);
+});

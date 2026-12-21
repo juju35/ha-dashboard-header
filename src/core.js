@@ -652,53 +652,70 @@
       }
       z.list.push(x);
     }
+    const radius = narrow ? 6 : 12;
     let clip = 0;
     const avatar = (x, y, r, w, color, faded) => {
       const id = `dh-av-${++clip}`;
       return (
-        `<g opacity="${faded ? 0.6 : 1}">` +
+        `<g opacity="${faded ? 0.78 : 1}">` +
+        `<circle cx="${x}" cy="${y + 1}" r="${r + 1.6}" fill="#122842" opacity=".23"/>` +
         (w.picture
           ? `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>` +
             `<image href="${esc(w.picture)}" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`
           : `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>${svgText(x, y + r * 0.38, w.initial, "#ffffff", r * 1.05)}`) +
-        `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c.appl}" stroke-width="2"/></g>`
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#f5faff" stroke-width="1.7"/></g>`
       );
     };
     const bubble = (x, y, { w, i }, faded) => {
-      const color = faded ? c.line : col(w, i);
-      return `<g class="${faded ? "" : "drift"}"><path d="M${x - 4} ${y + 9} L${x} ${y + 15} L${x + 4} ${y + 9}Z" fill="${color}"/>${avatar(x, y, 10, w, color, faded)}</g>`;
+      const color = faded ? "#60718a" : col(w, i);
+      return `<g class="${faded || narrow ? "" : "drift"}"><path d="M${x - 4} ${y + radius - 1} L${x} ${y + radius + 4} L${x + 4} ${y + radius - 1}Z" fill="${color}"/>${avatar(x, y, radius, w, color, faded)}</g>`;
     };
-    const more = (x, y, k) => `<circle cx="${x}" cy="${y}" r="10" fill="${c.glass}" stroke="${c.line}" stroke-width="1"/>${svgText(x, y + 3.4, `+${k}`, c.text, 9)}`;
+    const more = (x, y, k) => `<circle cx="${x}" cy="${y}" r="${radius}" fill="${c.appl}" stroke="${c.line}" stroke-width="1"/>${svgText(x, y + 3.4, `+${k}`, c.text, narrow ? 7 : 10)}`;
     // A row of avatars centered on x: `max` at most, the rest counted in a "+N" bubble.
     const row = (list, cx, y, max, faded) => {
       const shown = list.length > max ? list.slice(0, max - 1) : list;
       const items = shown.map((x) => (xx) => bubble(xx, y, x, faded));
       if (list.length > shown.length) items.push((xx) => more(xx, y, list.length - shown.length));
-      return items.map((draw, k) => draw(cx + (k - (items.length - 1) / 2) * 24)).join("");
+      return items.map((draw, k) => draw(cx + (k - (items.length - 1) / 2) * (narrow ? 17 : 28))).join("");
     };
-    const pin = (x, color) => `<path d="M${x} 76 c-7 -9 -10 -13 -10 -18 a10 10 0 0 1 20 0 c0 5 -3 9 -10 18z" fill="${color}"/><circle cx="${x}" cy="58" r="3.6" fill="url(#dh-appl)"/>`;
+    const pin = (x) =>
+      `<g transform="translate(${x} 0)"><ellipse cy="71" rx="10" ry="2.5" fill="#132644" opacity=".22"/>` +
+      `<path d="M0 72C-4 66 -11 60 -11 54a11 11 0 0 1 22 0C11 60 4 66 0 72Z" fill="${p.green}" stroke="#f6fffb" stroke-width="1.3"/>` +
+      '<circle cy="54" r="5" fill="#fff"/><path d="M-7 51Q-5 46 0 46" fill="none" stroke="#fff" opacity=".55" stroke-linecap="round"/></g>';
     const label = (x, names) => {
-      const text = shorten(names[0], 12) + (names.length > 1 ? ` +${names.length - 1}` : "");
-      const w = Math.round(Array.from(text).length * 5.2 + 12);
-      return `<rect x="${x - w / 2}" y="76" width="${w}" height="11" rx="5.5" fill="${c.glass}"/>${svgText(x, 84.5, text, c.text, 8)}`;
+      const suffix = names.length > 1 ? ` +${names.length - 1}` : "";
+      const text = shorten(names[0], narrow ? 9 - suffix.length : 12) + suffix;
+      const w = Math.min(narrow ? 55 : 94, Math.round(Array.from(text).length * (narrow ? 5 : 6) + 12));
+      return `<rect x="${x - w / 2}" y="${narrow ? 79 : 73}" width="${w}" height="${narrow ? 10 : 13}" rx="6.5" fill="${c.appl}" stroke="${c.line}" stroke-width=".6"/>` +
+        svgText(x, narrow ? 87 : 82.4, text, c.text, narrow ? 8 : 9);
     };
-    const zoneX = zones.length > 1 ? [1010, 1100] : [1060];
-    const zonePins = (zones.length ? zones : [null]).map((z, k) =>
-      z ? pin(zoneX[k], p.green) + label(zoneX[k], z.names) + row(z.list, zoneX[k], 28, zones.length > 1 ? 2 : 3, false) : pin(zoneX[k], c.line),
+    const zoneX = narrow ? (zones.length > 1 ? [1128, 1186] : [1157]) : (zones.length > 1 ? [1010, 1112] : [1060]);
+    const zonePins = zones.map((z, k) => {
+      const x = zoneX[k];
+      return (narrow ? "" : pin(x)) + label(x, z.names) + row(z.list, x, narrow ? 71 : 22, zones.length > 1 ? 2 : 3, false);
+    }).join("");
+    const count = (x, y) => home.length
+      ? `<rect x="${x - 11}" y="${y - 7}" width="22" height="14" rx="7" fill="${p.green}" stroke="#fff"/>${svgText(x, y + 3.5, String(home.length), "#fff", 10)}`
+      : "";
+    const landscape = hills(c, "M0 76 Q250 66 500 72 T1000 70 T1400 72 V90 H0z");
+    // Reserve the bottom of the narrow band for people, below the toolbar.
+    if (narrow) return (
+      landscape + ground("url(#dh-lawn)") + '<g transform="translate(-50 0)">' +
+      cloudBank(1070, 83, .68) + row(away, 1072, 70, 3, true) +
+      `<g transform="translate(1267 64) scale(.25)">${housePlain(c, 0, home.length > 0)}</g>` +
+      row(home, 1240, 71, 3, false) + count(1240, 83) + zonePins + "</g>"
     );
-    // (on phones the scene moves left, the house and its avatars clear of the right edge of the band)
+    const route = "M920 67C963 66 966 71 1010 71H1112Q1161 71 1196 81";
     return (
-      hills(c, "M0 76 Q250 66 500 72 T1000 70 T1400 72 V90 H0z") +
-      `<g transform="translate(${narrow ? -50 : 0} 0)">` +
-      `<path d="M900 76 C960 66 1000 82 1060 74 S1140 64 1190 74" fill="none" stroke="${c.line}" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>` +
-      cloudBank(922, 60, .75) +
-      row(away, 920, 32, 3, true) +
-      zonePins.join("") +
-      `<g transform="translate(1190 0) scale(0.8) translate(-1190 22)">${housePlain(c, 1190, home.length > 0)}</g>` +
-      row(home, 1232, 22, 3, false) +
-      (home.length ? `<rect x="1268" y="58" width="22" height="14" rx="7" fill="${p.green}"/>${svgText(1279, 68, String(home.length), "#ffffff", 9)}` : "") +
-      `</g>` +
-      lawn()
+      stars(c, [[895, 14, 1], [971, 21, 1.3], [1154, 17, 1], [1317, 27, 1]]) +
+      cloudBank(797, 28, .85) + cloudBank(1354, 23, .85) + landscape +
+      `<path d="${route}" fill="none" stroke="${c.line}" stroke-width="6" stroke-linecap="round"/>` +
+      `<path d="${route}" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="4 5"/>` +
+      tree(c, 1169, 53, 12) + bush(1260, .66) + tree(c, 1314, 49, 17) +
+      cloudBank(918, 60, 1.1) + row(away, 920, 30, 3, true) +
+      `<g transform="translate(1190 25) scale(.71)">${housePlain(c, 0, home.length > 0)}</g>` +
+      row(home, 1227, 16, 3, false) + count(1278, 57) +
+      lawn() + zonePins
     );
   };
 
