@@ -216,7 +216,7 @@
     `<path transform="translate(${x} 86) scale(${scale})" d="M-1 0Q-6 -6 0 -7Q3 -16 11 -10Q18 -23 28 -12Q35 -14 37 -7Q45 -8 42 0Z" fill="url(#dh-hedge)" stroke="#d7e963" stroke-width=".6"/>`;
   const grass = (x) =>
     `<path transform="translate(${x} 86)" fill="url(#dh-lawn)" d="M-7 0l-3 -4 5 2 -1 -5 4 5 3 -6 1 6 6 -4 -3 6Z M12 0l-2 -3 4 2 2 -4 1 4 4 -2 -2 3Z"/>`;
-  const lawn = () => grass(932) + grass(1033) + grass(1343) + grass(1380) +
+  const lawn = (panels = false) => grass(932) + grass(panels ? 987 : 1033) + grass(1343) + grass(1380) +
     ground("url(#dh-lawn)") + '<path d="M0 86.3H1600" stroke="#d7ec75" opacity=".5"/>';
   const tree = (c, x, y, r) =>
     `<g transform="translate(${x} ${y})"><circle r="${r}" fill="url(#dh-leaf)"/><path d="M${-r} 0 A${r} ${r} 0 0 1 ${r} 0" fill="none" stroke="#e5f974" stroke-width=".85" opacity=".8"/>` +
@@ -240,7 +240,12 @@
   // so a sun at a fixed x of the wide layout lands under the title and the icon: it is anchored to the right instead,
   // just left of the house, above the subtitle and clear of Home Assistant's buttons, whatever the phone's width.
   const sun = (_c, narrow, x, y, r) => `<circle cx="${narrow ? 1046 : x}" cy="${narrow ? 18 : y}" r="${narrow ? 11 : r}" fill="url(#dh-sun)"/>`;
-  const pylon = (c, x) => `<path d="M${x - 10} 86 L${x} 24 L${x + 10} 86 M${x - 6} 60 H${x + 6} M${x - 4} 44 H${x + 4} M${x - 14} 30 H${x + 14}" fill="none" stroke="${c.line}" stroke-width="2"/>`;
+  const pylon = (c, x) =>
+    `<g transform="translate(${x} 0)" fill="none" stroke="${c.line}" stroke-linejoin="round">` +
+    '<path d="M-10 85L0 19L10 85M-15 30L0 24L15 30ZM-19 44L0 36L19 44Z" stroke-width="2"/>' +
+    '<path d="M-9 82L6 60H-6L9 82M-6 60L4 44H-4L6 60M-4 44L2 30H-2L4 44" stroke-width="1.3"/>' +
+    '<path d="M-14 30v5m28 -5v5M-18 44v5m36 -5v5" stroke="#4995ad" stroke-width="3" stroke-dasharray="1.2 1"/>' +
+    '<path d="M-14 84h9m10 0h9" stroke-width="4"/></g>';
   // The roadside of ha-vehicle-card (rnSceneSvg / RN_SCENE_STYLE), at its own scale: its sky gradient, sun or moon,
   // drifting clouds, two hills, street lamp (lit at night), bush and 10 px road; the cars park on the road.
   const VC = {
@@ -298,14 +303,19 @@
 
   // The Energy scene's meter between two pylons: today's Tempo color on its screen, a flash when power is drawn.
   const energyMeter = (c, st, p, mode, narrow) =>
-    sun(c, narrow, 880, 30, 14) +
+    sun(c, narrow, 880, 30, 14) + cloudBank(1194, 17, .85) +
     hills(c, "M0 74 Q250 60 500 70 T1000 66 T1400 70 V90 H0z") +
     `<path d="M966 30 C1080 48 1190 48 1286 30 M994 30 C1100 52 1200 52 1314 30" fill="none" stroke="${c.line}" stroke-width="1"/>` +
     pylon(c, 980) +
     pylon(c, 1300) +
-    `<rect x="1112" y="50" width="56" height="36" rx="5" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-    `<rect x="1119" y="56" width="42" height="12" rx="2" fill="${tempoColor(st.tempo, mode, c)}"/>` +
-    `<path class="${truthy(st.power) ? "pulse" : ""}" d="M1142 72 l-4 7h5l-3 6" fill="none" stroke="${truthy(st.power) ? p.amber : c.line}" stroke-width="1.8" stroke-linecap="round"/>` +
+    tree(c, 1047, 62, 11) + bush(1208, .83) +
+    '<path d="M1103 86V65H1118M1163 65H1176V86" fill="none" stroke="#536379" stroke-width="4"/>' +
+    `<rect x="1112" y="47" width="56" height="39" rx="6" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+    '<rect x="1117" y="52" width="46" height="18" rx="3" fill="#192a41"/>' +
+    `<rect x="1119" y="54" width="42" height="14" rx="2" fill="${tempoColor(st.tempo, mode, c)}"/>` +
+    '<path d="M1122 64h36" stroke="#fff" opacity=".8" stroke-dasharray="1 3" stroke-width="3"/><path d="M1122 56h17l-5 5h-12Z" fill="#fff" opacity=".28"/>' +
+    `<path d="M1119 76h11m-11 3h11m20 -3h11m-11 3h11" stroke="${c.line}" stroke-linecap="round"/>` +
+    `<path class="${truthy(st.power) ? "pulse" : ""}" d="M1141 71h5l-5 5h4l-9 9 2 -7h-3Z" fill="${truthy(st.power) ? p.amber : c.line}"/>` +
     lawn();
 
   // ---- The Energy panel's layouts (scene_state.layout: overview, electricity, now) ----
@@ -342,7 +352,7 @@
   const solarPanels = (x, y, n, dark) => {
     const edge = dark ? "#4d6694" : "#9db4da";
     return Array.from({ length: n }, (_, i) =>
-      `<g transform="translate(${x + i * 22} ${y})" stroke="${edge}"><path d="M9 0V-8" stroke-width="1.5"/><path d="M0 -8H18L14 -18H4Z M9 -8V-18 M2 -13H16" fill="#10479d" stroke-width=".8"/></g>`
+      `<g transform="translate(${x + i * 22} ${y})" stroke="${edge}"><path d="M2 -1H16M5 0L9 -8L13 0" fill="none" stroke-width="1.5"/><path d="M0 -8H18L14 -18H4Z M9 -8V-18 M5 -8L7 -18 M13 -8L11 -18 M2 -13H16" fill="#10479d" stroke-width=".8"/></g>`
     ).join("");
   };
   // Dots running along a wire (an animated dash pattern): reversed when the power goes the other way.
@@ -358,14 +368,17 @@
     const h = Math.round((Math.max(0, Math.min(100, pct)) / 100) * 21);
     return (
       `<rect x="${x}" y="60" width="18" height="26" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="${x + 5}" y="57" width="8" height="3" fill="url(#dh-line)"/>` +
-      `<rect x="${x + 4}" y="${83 - h}" width="10" height="${h}" rx="1" fill="${pct < 20 ? p.red : pct < 50 ? p.amber : p.green}"/>`
+      `<rect x="${x + 4}" y="${83 - h}" width="10" height="${h}" rx="1" fill="${pct < 20 ? p.red : pct < 50 ? p.amber : p.green}"/>` +
+      `<path transform="translate(${x} 0)" d="M4 67h10M4 72h10M4 77h10" stroke="${c.appl}" opacity=".8"/>`
     );
   };
+  const linky = (x, tempo) =>
+    `<g transform="translate(${x} 0)"><rect y="60" width="16" height="24" rx="3" fill="url(#dh-leaf)" stroke="#517b3c"/><rect x="2" y="64" width="12" height="7" rx="1" fill="${tempo}" stroke="#273d37"/><path d="M4 76h3m2 0h3m-7 4h6" stroke="#294338" stroke-width="2"/></g>`;
 
   const ENERGY_LAYOUTS = {
     // Overview: the grid line to the house, the gas meter and the water tap, each with today's use.
     overview: (c, st, p, _mode, hass, narrow) =>
-      sun(c, narrow, 860, 28, 13) +
+      sun(c, narrow, 860, 28, 13) + cloudBank(1320, 17, .88) +
       hills(c, "M0 74 Q250 60 500 70 T1000 66 T1400 70 V90 H0z") +
       (narrow
         ? housePlain(c, 1094, st.lights === undefined || truthy(st.lights)) +
@@ -374,15 +387,15 @@
             : "") +
           (has(st.water) ? `<path d="M1236 86 V64 H1246" fill="none" stroke="${p.cyan}" stroke-width="3"/><path d="M1246 70 q-4 6 0 8 q4 -2 0 -8z" fill="${p.cyan}"/>` : "")
         : pylon(c, 960) +
-          `<path d="M960 30 C1010 40 1050 44 1092 56" fill="none" stroke="${c.line}" stroke-width="1"/>` +
+          `<path d="M960 30 C1010 40 1050 44 1102 56" fill="none" stroke="${c.line}" stroke-width="1"/>` +
           housePlain(c, 1100, st.lights === undefined || truthy(st.lights)) +
           svgText(1018, 22, amount(st.electricity, st.units?.electricity ?? "kWh", hass), c.text) +
           (has(st.gas)
-            ? `<path d="M1216 86 V70 H1240" fill="none" stroke="${p.amber}" stroke-width="3"/><rect x="1238" y="60" width="18" height="16" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><circle cx="1247" cy="68" r="4" fill="none" stroke="${p.amber}" stroke-width="1.6"/>` +
+            ? `<path d="M1216 86 V70 H1240 M1222 70v-6m-4 0h8" fill="none" stroke="${p.amber}" stroke-width="3"/><rect x="1238" y="60" width="18" height="16" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><circle cx="1247" cy="68" r="4" fill="none" stroke="${p.amber}" stroke-width="1.6"/>` +
               svgText(1247, 52, amount(st.gas, st.units?.gas ?? "m³", hass), c.text)
             : "") +
           (has(st.water)
-            ? `<path d="M1280 86 V62 H1296 V66" fill="none" stroke="${p.cyan}" stroke-width="3"/><path d="M1296 70 q-4 6 0 8 q4 -2 0 -8z" fill="${p.cyan}"/>` +
+            ? `<path d="M1280 86 V62 H1296 V66 M1286 62v-5m-5 0h10" fill="none" stroke="${p.cyan}" stroke-width="3"/><path d="M1296 70 q-4 6 0 8 q4 -2 0 -8z" fill="${p.cyan}"/>` +
               svgText(1300, 54, amount(st.water, st.units?.water ?? "L", hass), c.text)
             : "")) +
       lawn(),
@@ -393,16 +406,16 @@
       const solar = has(st.solar) && (numOf(st.solar) === null ? truthy(st.solar) : true);
       const battery = numOf(st.battery);
       return (
-        sun(c, narrow, 900, 26, 13) +
+        sun(c, narrow, 900, 26, 13) + cloudBank(1296, 22, .82) +
         hills(c, "M0 74 Q250 60 500 70 T1000 66 T1400 70 V90 H0z") +
         (narrow
           ? housePlain(c, 1094, st.lights === undefined || truthy(st.lights), solar) +
-            `<rect x="1072" y="62" width="14" height="20" rx="2" fill="#7fbf6a"/><rect x="1074" y="65" width="10" height="5" fill="${tempo}"/>` +
+            linky(1072, tempo) +
             (battery !== null ? batteryBox(c, p, 1214, battery) : "")
           : pylon(c, 980) +
             `<path d="M980 30 C1030 40 1060 46 1100 60" fill="none" stroke="${c.line}" stroke-width="1"/>` +
             housePlain(c, 1110, st.lights === undefined || truthy(st.lights), solar) +
-            `<rect x="1088" y="62" width="14" height="20" rx="2" fill="#7fbf6a"/><rect x="1090" y="65" width="10" height="5" fill="${tempo}"/>` +
+            linky(1088, tempo) +
             svgText(1014, 20, label, has(st.tempo) ? tempo : c.text) +
             (battery !== null ? batteryBox(c, p, 1232, battery) + svgText(1241, 52, amount(battery, st.units?.battery ?? "%", hass), c.text, 10) : "")) +
         lawn()
@@ -418,7 +431,7 @@
       const solarOn = solar === null ? truthy(st.solar) : solar > 0;
       const showSolar = has(st.solar);
       return (
-        sun(c, narrow, 870, 24, 12) +
+        sun(c, narrow, 870, 24, 12) + cloudBank(1300, 28, .98) +
         hills(c, "M0 74 Q250 60 500 70 T1000 66 T1400 70 V90 H0z") +
         (narrow
           ? housePlain(c, 1094, true) +
@@ -427,12 +440,12 @@
           : pylon(c, 940) +
             (showSolar ? solarPanels(1010, 86, 3, mode === "dark") : "") +
             housePlain(c, 1150, true) +
-            (gridOn ? flowLine("M940 30 C1000 40 1080 50 1146 62", grid !== null && grid < 0 ? p.green : p.amber, grid !== null && grid < 0) : `<path d="M940 30 C1000 40 1080 50 1146 62" fill="none" stroke="${c.line}" stroke-width="1"/>`) +
-            (showSolar && solarOn ? flowLine("M1060 66 C1095 66 1120 66 1146 70", p.green) : "") +
+            (gridOn ? flowLine("M940 30 C1000 40 1080 50 1152 62", grid !== null && grid < 0 ? p.green : p.amber, grid !== null && grid < 0) : `<path d="M940 30 C1000 40 1080 50 1152 62" fill="none" stroke="${c.line}" stroke-width="1"/>`) +
+            (showSolar && solarOn ? flowLine("M1060 68 C1095 66 1120 66 1152 70", p.green) : "") +
             svgText(1030, 22, amount(grid ?? st.grid, st.units?.grid ?? unit, hass), grid !== null && grid < 0 ? p.green : p.amber) +
             (showSolar ? svgText(1032, 64, amount(st.solar, st.units?.solar ?? unit, hass), p.green) : "") +
             (has(total) ? `<rect x="1168" y="24" width="68" height="20" rx="10" fill="${c.glass}"/>${svgText(1202, 38, amount(total, st.units?.total ?? unit, hass), c.text, 11)}` : "")) +
-        lawn()
+        lawn(showSolar)
       );
     },
   };
@@ -905,16 +918,34 @@
           return `<circle class="${bad ? "blink" : ""}" cx="${x}" cy="${y}" r="1.8" fill="${bad ? warn : i % 2 ? p.blue : p.green}"/>`;
         };
         const units = [18, 34, 50, 66];
+        const drive = (i) =>
+          `<g transform="translate(${1025 + i * 11} 0)"><rect y="49" width="8" height="29" rx="2" fill="url(#dh-unit)" stroke="#162335"/>` +
+          '<path d="M2 59h4m-4 3h4m-4 3h4m-4 3h4" stroke="#0f182a"/><rect x="1" y="71" width="6" height="4" rx="1" fill="url(#dh-line)"/>' +
+          led(4, 54, i) + "</g>";
+        const server = (y, i) =>
+          `<g transform="translate(1106 ${y})"><rect width="58" height="11" rx="2" fill="url(#dh-unit)"/>` +
+          '<path d="M-3 2v7M61 2v7" stroke="#a1acbc" stroke-width="1.5" stroke-linecap="round"/>' +
+          led(6, 5.5, 0) + led(12, 5.5, i) +
+          (i === 0
+            ? '<path d="M18 5h36" stroke="#101c2c" stroke-width="6" stroke-dasharray="5 1"/><path d="M19 7h34" stroke="#f8bf5d" stroke-width="1" stroke-dasharray="3 3"/>'
+            : '<rect x="18" y="3" width="13" height="5" rx="1" fill="#132339"/><path d="M20 5.5h8" stroke="#78cfee" stroke-dasharray="2 1"/><path d="M35 5.5h20" stroke="#0d192a" stroke-width="6" stroke-dasharray="1.6 1.4"/>') +
+          "</g>";
         return (
-          `<rect x="0" y="76" width="1600" height="10" fill="url(#dh-floor2)"/>` +
-          `<rect x="1020" y="44" width="50" height="40" rx="4" fill="url(#dh-rack)"/>` +
-          [0, 1, 2, 3].map((i) => `<rect x="${1026 + i * 11}" y="50" width="8" height="28" rx="1" fill="url(#dh-unit)"/>${led(1030 + i * 11, 54, i)}`).join("") +
-          `<rect x="1100" y="12" width="70" height="72" rx="4" fill="url(#dh-rack)"/>` +
-          units.map((y, i) => `<rect x="1106" y="${y}" width="58" height="11" rx="2" fill="url(#dh-unit)"/>${led(1113, y + 5.5, 0)}${led(1120, y + 5.5, i)}<path d="M1130 ${y + 5.5}h28" stroke="#121a2d" opacity=".62" stroke-width="4" stroke-dasharray="1.5 2"/>`).join("") +
-          `<path d="M1170 72 C1190 72 1195 74 1210 74" fill="none" stroke="${c.line}" stroke-width="2"/>` +
-          `<rect x="1210" y="66" width="60" height="14" rx="4" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-          `<path d="M1220 66 V54 M1260 66 V54" stroke="${c.line}" stroke-width="2"/>` +
-          `<path d="M1222 50 a18 18 0 0 1 36 0 M1230 52 a10 10 0 0 1 20 0" fill="none" stroke="${p.blue}" stroke-width="2" stroke-linecap="round"/>` +
+          '<rect y="76" width="1600" height="10" fill="url(#dh-floor2)"/><path d="M1017 84h56m24 0h76m34 -3h66" stroke="#131f36" stroke-width="4" opacity=".26" stroke-linecap="round"/>' +
+          '<path d="M1066 61h10q5 0 5 -6V29q0 -6 6 -6h18M1163 23h18q6 0 6 6v39q0 6 6 6h22" stroke="#4299e6" fill="none" stroke-width="2.4"/>' +
+          '<path d="M1067 71h19q5 0 5 -5V47q0 -7 8 -7h7" stroke="#e9a546" fill="none" stroke-width="2"/>' +
+          '<rect x="1020" y="44" width="50" height="40" rx="4" fill="url(#dh-rack)"/>' +
+          [0, 1, 2, 3].map(drive).join("") +
+          '<path d="M1026 81h12m23 0h4" stroke="#90a5bb" stroke-width="1.6"/>' +
+          '<rect x="1100" y="12" width="70" height="72" rx="4" fill="url(#dh-rack)" stroke="#52617b"/>' +
+          '<path d="M1105 15h60m-60 65h60" stroke="#8091ae" stroke-dasharray="2 2"/>' +
+          units.map(server).join("") +
+          '<path d="M1127 24Q1127 33 1113 33H1098Q1081 33 1081 26M1156 24q0 10 14 10t17 -5" fill="none" stroke="#4299e6" stroke-width="1.6"/>' +
+          `<path d="M1218 68l-6 -23m48 23 6 -23" stroke="${c.line}" stroke-width="3.6" stroke-linecap="round"/>` +
+          `<rect x="1210" y="65" width="60" height="15" rx="5" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          '<rect x="1215" y="70" width="50" height="6" rx="2" fill="#152339"/><path d="M1242 73h19" stroke="#7d94ad" stroke-width="3" stroke-dasharray="1.5 2"/>' +
+          led(1220, 73, 0) + led(1226, 73, 1) + led(1232, 73, 0) +
+          `<path d="M1222 40q18 -17 36 0M1228 47q12 -12 24 0M1234 54q6 -6 12 0" fill="none" stroke="${p.blue}" stroke-width="2.6" stroke-linecap="round"/><circle cx="1240" cy="59" r="2" fill="${p.blue}"/>` +
           ground(c.floorBar)
         );
       },

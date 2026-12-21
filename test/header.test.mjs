@@ -678,3 +678,20 @@ test("loggia lights and cover position work in both layouts", () => {
     }
   }
 });
+
+test("system alerts and live energy retain their state indicators", () => {
+  for (const mode of ["light", "dark"]) {
+    const draw = (scene, state) => dh.SCENES[scene].draw(sky(mode), state, dh.PALETTE[mode], mode);
+    assert.doesNotMatch(draw("systeme", { alert: "ok" }), /class="blink"/);
+    for (const [alert, color] of [["warning", "amber"], ["critical", "red"]]) {
+      const svg = draw("systeme", { alert });
+      assert.ok(svg.includes(`class="blink"`));
+      assert.ok(svg.includes(`fill="${dh.PALETTE[mode][color]}"`));
+    }
+    assert.match(draw("energie", { power: "on" }), /class="pulse"/);
+    assert.match(draw("energie", { layout: "now", grid: -1 }), /class="flow rev"/);
+    assert.doesNotMatch(draw("energie", { layout: "now", grid: 0 }), /class="flow/);
+    assert.match(draw("energie", { layout: "electricity", battery: 82 }), /82 %/);
+    assert.match(draw("energie", { layout: "overview", water: 214 }), /214 L/);
+  }
+});
