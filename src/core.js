@@ -183,7 +183,7 @@
       lawn: night ? ["#739e32", "#35682c", "#153e30"] : ["#acd74c", "#76ae32", "#4b8729"],
       mist: night ? ["#596f93", "#344968", "#263654"] : ["#ffffff", "#f7fbff", "#c3dbf3"],
       storm: night ? ["#76839a", "#3b4b66"] : ["#b2c2d5", "#697b92"],
-      sun: night ? ["#fffbe6", "#d9d3bb"] : ["#ffda45", "#ffa702"],
+      sun: night ? ["#fffbe6", "#d9d3bb"] : ["#fff184", "#ffcb16", "#ff9900"],
       hill: night ? ["#263d5a", "#15283e"] : ["#bfdcae", "#8abb86"],
       sofa: night ? ["#8953aa", "#47245e"] : ["#c56ae0", "#772d9b"],
       clay: night ? ["#df8835", "#8b390e"] : ["#ffad4b", "#d9530b"],
@@ -191,6 +191,10 @@
     };
     let defs = "";
     for (const key of new Set(Array.from(svg.matchAll(/url\(#dh-([a-zA-Z0-9]+)\)/g), (m) => m[1]))) {
+      if (key === "sunlight") {
+        defs += '<radialGradient id="dh-sunlight"><stop stop-color="#fff5a1"/><stop offset="1" stop-color="#ffce40" stop-opacity="0"/></radialGradient>';
+        continue;
+      }
       if (key === "halo") {
         defs += '<radialGradient id="dh-halo"><stop stop-color="#ffce39" stop-opacity=".85"/><stop offset="1" stop-color="#ffb31c" stop-opacity="0"/></radialGradient>';
         continue;
@@ -239,7 +243,16 @@
   // The sun (or moon). On phones the band shows only the right end of the 1250-wide viewBox, as wide as the screen,
   // so a sun at a fixed x of the wide layout lands under the title and the icon: it is anchored to the right instead,
   // just left of the house, above the subtitle and clear of Home Assistant's buttons, whatever the phone's width.
-  const sun = (_c, narrow, x, y, r) => `<circle cx="${narrow ? 1046 : x}" cy="${narrow ? 18 : y}" r="${narrow ? 11 : r}" fill="url(#dh-sun)"/>`;
+  // The rays span 3.2 radii, leaving the original disc clear of the surroundings.
+  const daylight = (x, y, r) =>
+    `<g transform="translate(${x} ${y}) scale(${r / 10})">` +
+    '<circle r="23" fill="url(#dh-sunlight)" opacity=".46"/>' +
+    '<path d="M0 -12v-4M0 12v4M-12 0h-4M12 0h4M-8.5 -8.5l-2.8 -2.8M8.5 -8.5l2.8 -2.8M-8.5 8.5l-2.8 2.8M8.5 8.5l2.8 2.8" stroke="#ffb512" stroke-width="2.35" stroke-linecap="round"/>' +
+    '<circle r="9" fill="url(#dh-sun)" stroke="#ffbf13" stroke-width=".6"/><path d="M-6 -3Q-4 -7 1 -7" stroke="#fff4af" stroke-width="1.15" stroke-linecap="round" fill="none"/></g>';
+  const sun = (c, narrow, x, y, r) => {
+    if (c.stars) return `<circle cx="${narrow ? 1046 : x}" cy="${narrow ? 18 : y}" r="${narrow ? 11 : r}" fill="url(#dh-sun)"/>`;
+    return narrow ? daylight(1046, 18, 9.5) : daylight(x, y, r);
+  };
   const pylon = (c, x) =>
     `<g transform="translate(${x} 0)" fill="none" stroke="${c.line}" stroke-linejoin="round">` +
     '<path d="M-10 85L0 19L10 85M-15 30L0 24L15 30ZM-19 44L0 36L19 44Z" stroke-width="2"/>' +
@@ -841,7 +854,7 @@
                 .map(([x, y], i) => `<circle class="${i % 2 ? "twinkle" : ""}" cx="${x}" cy="${y}" r="0.8" fill="#ffffff" opacity="0.8"/>`)
                 .join("") +
               `<circle cx="1248" cy="12" r="5.5" fill="#f3eed2"/><circle cx="1250.5" cy="10" r="4.5" fill="#0c1b37"/>`
-            : `<circle cx="1248" cy="12" r="9" fill="#ffd65a" opacity="0.28"/><circle cx="1248" cy="12" r="6" fill="#ffd65a"/>`) +
+            : daylight(1248, 12, 6)) +
           `<path class="drift" transform="translate(1126 14) scale(.52)" d="${cloudShape}" fill="url(#dh-mist)" opacity="${night ? 0.65 : v.cloud}"/>` +
           `<path class="drift slow" transform="translate(1174 24) scale(.38)" d="${cloudShape}" fill="url(#dh-mist)" opacity="${night ? 0.65 : v.cloud}"/>` +
           `<path d="M880,80 C960,70 1020,64 1100,66 C1180,68 1260,60 1340,62 C1420,64 1500,60 1600,62 L1600,80Z" fill="${v.far}"/>` +
