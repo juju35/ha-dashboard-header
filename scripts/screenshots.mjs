@@ -84,6 +84,7 @@ const ICONS = Object.fromEntries(
     "dumbbell",
     "hammer-wrench",
     "greenhouse",
+    "balcony",
     "radiator",
     "lightbulb-group",
     "weather-partly-cloudy",

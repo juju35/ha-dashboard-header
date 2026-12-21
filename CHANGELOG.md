@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 - 2026-12-21
+
+### Breaking changes
+- The `séjour` and `sejour` aliases now select the combined living and dining room. Use `salon` or `living_room` to keep the previous layout.
+
+### Features
+- Add `living_dining_room` with a dining area, pendant light, TV and shutter.
+- Add a loggia (`loggia` or `lodgia`) with string lights and a blind that follows the cover position.
+- Refresh the day and night illustrations, including system hardware, energy flows and presence markers. On phones, people and zone labels now sit below the toolbar.
+
 ## 1.13.0 - 2026-12-19
 
 ### Features
