@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 - 2026-12-21
+
+### Features
+- Give the sun rounded rays, a golden gradient and a soft glow in daytime scenes. The moon and overcast skies keep their previous appearance.
+
 ## 2.0.0 - 2026-12-21
 
 ### Breaking changes

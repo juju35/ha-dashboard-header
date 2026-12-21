@@ -705,3 +705,14 @@ test("mobile presence keeps both zone labels and groups people without drifting"
   assert.match(svg, /dh-halo/);
   assert.doesNotMatch(svg, /class="drift"/);
 });
+
+test("sun rays are only visible during daylight and follow the weather", () => {
+  for (const narrow of [false, true]) {
+    const draw = (mode, condition) =>
+      dh.SCENES.weather.draw({ ...sky(mode), stars: mode === "dark" ? 1 : 0 }, { condition }, dh.PALETTE[mode], mode, undefined, undefined, narrow);
+    assert.match(draw("light", "sunny"), /dh-sun/);
+    assert.match(draw("light", "partlycloudy"), /dh-sunlight/);
+    assert.doesNotMatch(draw("light", "rainy"), /dh-sun/);
+    assert.doesNotMatch(draw("dark", "clear-night"), /#ffb512/);
+  }
+});
