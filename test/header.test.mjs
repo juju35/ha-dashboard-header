@@ -432,7 +432,9 @@ test("a page built after the module has run is looked for until it is complete",
       document: { querySelector: (q) => (q === "home-assistant" ? host : null), visibilityState: "visible" },
     },
   });
-  const frame = () => frames.splice(0).forEach((fn) => fn());
+  const frame = () => {
+    for (const fn of frames.splice(0)) fn();
+  };
   frame();
   assert.equal(timers.length, 1);
   assert.equal(timers[0].ms, 100);
