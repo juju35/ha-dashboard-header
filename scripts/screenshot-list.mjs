@@ -202,6 +202,7 @@ export const shots = [
 //   alarm-triggered   — the alarm shield and an open lock flash
 //   system-warning    — one LED of the server rack blinks
 //   energy-power      — the meter's bolt pulses on a red Tempo day
+//   tv-playing        — the picture moves and a progress bar runs on the TV
 //   dishwasher-*, bathroom-laundry* — an appliance in each of its states
 //   rain              — rain falls from the cloud, the terrace lamp is lit
 //   energy-now        — power runs from the grid and the solar panels to the house (Energy panel, `now` layout)
