@@ -135,6 +135,7 @@ export const shots = [
   ...twins("tv-idle", "living_dining_room", { header: { status: { text: "Home screen", color: "gray" }, scene_state: { tv: "idle" } } }),
   // The optional TV of the bedrooms.
   ...twins("french-window", "bedroom", { header: { scene_state: { window_type: "french_window", weather: "sunny", shutter: "100" } } }),
+  ...twins("french-window-single", "kids_room", { header: { scene_state: { window: "open", window_type: "french_window_single", weather: "sunny", shutter: "100" } } }),
   ...twins("bedroom-tv", "bedroom", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "playing" } } }),
   ...twins("teen-tv", "teen_room", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "idle", pc: "off" } } }),
   // Appliances with their door open.

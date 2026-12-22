@@ -705,6 +705,11 @@ test("a French window replaces the window, with the same sensor, shutter and wea
     assert.notEqual(door({}), draw({}), scene);
     for (const name of ["patio_door", "porte-fenêtre", "French window"]) assert.equal(draw({ window_type: name }), door({}), name);
     for (const name of ["window", "", undefined]) assert.equal(draw({ window_type: name }), draw({}), String(name));
+    const single = (state) => draw({ window_type: "french_window_single", ...state });
+    assert.equal(draw({ window_type: "porte-fenêtre simple" }), single({}));
+    assert.notEqual(single({}), door({}));
+    assert.notEqual(single({ window: "open" }), single({}));
+    assert.equal(draw({ window_type: "single" }), draw({}));
     assert.notEqual(door({ window: "open" }), door({}));
     assert.notEqual(door({ shutter: "30" }), door({ shutter: "100" }));
     assert.match(door({ weather: "rainy" }), /class="rain"/);

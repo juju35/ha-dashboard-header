@@ -523,8 +523,11 @@
     );
   };
   // A window on the wall, what is outside behind its panes, a roller shutter down to its closed share; its two sashes
-  // swung into the room when open. `door`: a French window, glazed down to the floor, a railing outside.
-  const roomWindow = (c, mode, x, top, w, height, shut = 0, { open = false, outside, unit = null, door = false } = {}) => {
+  // swung into the room when open. `door`: a French window, glazed down to the floor, a railing outside — `single`:
+  // one leaf, narrower, hinged at the left.
+  const roomWindow = (c, mode, left, top, width, height, shut = 0, { open = false, outside, unit = null, door = false, single = false } = {}) => {
+    const w = single ? 28 : width;
+    const x = left + (width - w) / 2;
     const y = door ? 9 : top;
     const h = door ? 68 : height;
     let railing = "";
@@ -540,15 +543,16 @@
     return (
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/>` +
       `<clipPath id="win-panes"><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}"/></clipPath><g clip-path="url(#win-panes)">${windowSky(x, y, w, h, outside || outsideOf({}, mode))}${railing}${unit ? outdoorUnit(c, unit.on, x + w - 25, y + h - 20) : ""}</g>` +
-      (open ? "" : `<path d="M${x + 4} ${y + 12}l8 -8 M${x + 5} ${y + 16}l11 -11" stroke="#fff" opacity=".38"/><path d="M${x + w / 2} ${y + 2} V${y + h - 2}${door ? "" : ` M${x + 2} ${y + h / 2} H${x + w - 2}`}" stroke="${c.appl}" stroke-width="${door ? 3.4 : 1.6}"/>${door ? `<path d="M${x + w / 2} ${y + 2}V${y + h - 2}" stroke="${c.line}" stroke-width=".7"/><path d="M${x + w / 2 + 2.6} ${y + 35}v6" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>` : ""}`) +
+      (open ? "" : `<path d="M${x + 4} ${y + 12}l8 -8 M${x + 5} ${y + 16}l11 -11" stroke="#fff" opacity=".38"/><path d="${single ? "" : `M${x + w / 2} ${y + 2} V${y + h - 2}`}${door ? "" : ` M${x + 2} ${y + h / 2} H${x + w - 2}`}" stroke="${c.appl}" stroke-width="${door ? 3.4 : 1.6}"/>${door ? `${single ? "" : `<path d="M${x + w / 2} ${y + 2}V${y + h - 2}" stroke="${c.line}" stroke-width=".7"/>`}<path d="M${single ? x + w - 4 : x + w / 2 + 2.6} ${y + 35}v6" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>` : ""}`) +
       (sh > 0 ? `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${sh}" fill="url(#dh-floor2)"/>${slats}` : "") +
       `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="3" rx="1" fill="url(#dh-line)"/>` +
-      (open ? sash(x + 1, x - 9) + sash(x + w - 1, x + w + 9) : "")
+      (open ? (single ? sash(x + 1, x - 14) : sash(x + 1, x - 9) + sash(x + w - 1, x + w + 9)) : "")
     );
   };
-  // `window_type: french_window` (also patio_door, door, porte-fenêtre…).
+  // `window_type: french_window` (also patio_door, door, porte-fenêtre…), two leaves unless it says single (or simple).
   const isFrenchWindow = (st) => /french|patio|door|porte/i.test(String(st.window_type ?? ""));
-  const windowState = (st, mode, p) => ({ door: isFrenchWindow(st), open: truthy(st.window), outside: outsideOf(st, mode), unit: isPortaSplit(st) ? airState(p, st.aircon) : null });
+  const isSingleDoor = (st) => isFrenchWindow(st) && /single|simple/i.test(String(st.window_type));
+  const windowState = (st, mode, p) => ({ door: isFrenchWindow(st), single: isSingleDoor(st), open: truthy(st.window), outside: outsideOf(st, mode), unit: isPortaSplit(st) ? airState(p, st.aircon) : null });
 
   // ---- Air: a standing fan, an air purifier, a wall air conditioner. Optional: drawn when their key is given. ----
   const given = (v) => v != null && v !== "";
@@ -598,7 +602,7 @@
     `<g class="${on ? "spin" : ""}" fill="#8b97a4"><circle cx="11.5" cy="10" r="6.5" fill="none"/>${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a} 11.5 10)" d="M11.5 10C13 6.7 15.5 5.7 17 7C16.5 9 14 10 11.5 10Z"/>`).join("")}</g><circle cx="11.5" cy="10" r="4" fill="none" stroke="#c3cad2" stroke-width=".4"/></g>`;
   // The optional things standing on the floor, laid out from the scene's left edge outwards.
   const floorRow = (c, p, st, edge, first = [], win = null) => {
-    const items = isPortaSplit(st) ? [[24, (x) => portaSplit(c, p, st.aircon, x, win)], ...first] : [...first];
+    const items = isPortaSplit(st) ? [[24, (x) => portaSplit(c, p, st.aircon, x, win && isSingleDoor(st) ? { ...win, x: win.x + 5 } : win)], ...first] : [...first];
     if (given(st.purifier)) items.push([22, (x) => purifier(c, p, truthy(st.purifier), x)]);
     if (given(st.fan)) items.push([28, (x) => standingFan(c, p, truthy(st.fan), x)]);
     let left = edge;
