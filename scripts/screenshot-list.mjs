@@ -133,6 +133,8 @@ export const shots = [
   // Appliances with their door open.
   ...twins("dishwasher-open", "living_dining_room", { header: { status: { text: "Dishes to put away", color: "green" }, scene_state: { dishwasher: "finished", dishwasher_door: "open" } } }),
   ...twins("bathroom-washer-open", "bathroom", { header: { status: { text: "Door open", color: "gray" }, scene_state: { washer: "off", washer_door: "open" } } }),
+  ...twins("laundry-open", "laundry", { header: { status: { text: "2 doors open", color: "gray" }, scene_state: { washer: "finished", washer_door: "open", dryer: "off", dryer_door: "open" } } }),
+  ...twins("kitchen-dishwasher-open", "kitchen", { header: { status: { text: "Dishes to put away", color: "green" }, scene_state: { dishwasher: "finished", dishwasher_door: "open" } } }),
   // Compact mode, desktop and phone; folded on scroll; the illustrated header on a phone.
   // The cars scene's other layouts: the driveway (the compact is away, its spot left empty) and the station.
   ...twins("cars-driveway", "voitures", {

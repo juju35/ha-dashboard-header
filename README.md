@@ -343,7 +343,7 @@ dashboard_header:
 | `office` | `pc` | Both screens light up. |
 | | `lamp` | The desk lamp is lit. |
 | | `busy` | The "ON AIR" light turns red during a call. |
-| `laundry` | `washer`, `dryer` | The drum turns and a programme bar runs while on. |
+| `laundry` | `washer`, `washer_door`, `dryer`, `dryer_door` | The washing machine and the dryer, see [Appliances](#appliances). |
 | `entrance` | `light` | The porch light and the windows are lit. |
 | | `door` | The front door is open. |
 | | `doorbell` | The doorbell rings when on. |
@@ -376,7 +376,7 @@ dashboard_header:
 | | `cooking` | The hob is on, steam rises over the pan. |
 | | `oven` | The oven is lit inside. |
 | | `hood` | The hood's fan turns. |
-| | `dishwasher` | A programme bar runs on the dishwasher. |
+| | `dishwasher`, `dishwasher_door` | The built-in dishwasher, see [Appliances](#appliances). |
 | `dining_room` | `lights` | The pendant lamp and the candle are lit. |
 | | `shutter` | The window's roller shutter. |
 | `cellar` | `lights` | The bare bulb is lit. |
@@ -424,7 +424,7 @@ dashboard_header:
 
 ### Appliances
 
-The `living_dining_room` scene shows the dishwasher, the `bathroom` scene the washing machine and the dryer, with the animations of [ha-smart-appliance-card](https://github.com/juju35/ha-smart-appliance-card). Give each one its programme state (or a plain on / off) and, if you have it, its door:
+The `living_dining_room` and `kitchen` scenes show the dishwasher, the `bathroom` and `laundry` scenes the washing machine and the dryer, with the animations of [ha-smart-appliance-card](https://github.com/juju35/ha-smart-appliance-card). Give each one its programme state (or a plain on / off) and, if you have it, its door:
 
 ```yaml
 views:
@@ -452,7 +452,7 @@ views:
 | `actionrequired` | An amber exclamation mark. |
 | `error`, `failure`, `aborting` | A red exclamation mark. |
 | `ready` | The machine, its display lit. |
-| Anything else (`off`, `inactive`, `unavailable`…) | No machine, unless its door is open. |
+| Anything else (`off`, `inactive`, `unavailable`…) | No machine in `living_dining_room` and `bathroom`, unless its door is open; a still one in `kitchen` and `laundry`. |
 
 With its door `open` (or on), the machine is drawn open, even when it is off.
 
@@ -488,6 +488,8 @@ With its door `open` (or on), the machine is drawn open, even when it is off.
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room.png" alt="Combined living and dining room" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room-dark.png" alt="Combined living and dining room, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open.png" alt="Living & dining: finished dishwasher, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open-dark.png" alt="Living & dining: finished dishwasher, door open, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-washer-open.png" alt="Bathroom: washing machine off, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-washer-open-dark.png" alt="Bathroom: washing machine off, door open, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/laundry-open.png" alt="Laundry: washing machine and dryer open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/laundry-open-dark.png" alt="Laundry: washing machine and dryer open, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/kitchen-dishwasher-open.png" alt="Kitchen: finished dishwasher, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/kitchen-dishwasher-open-dark.png" alt="Kitchen: finished dishwasher, door open, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-kitchen.png" alt="Kitchen scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-kitchen-dark.png" alt="Kitchen scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-dining_room.png" alt="Dining room scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-dining_room-dark.png" alt="Dining room scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-cellar.png" alt="Cellar scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-cellar-dark.png" alt="Cellar scene, dark" width="420"> |

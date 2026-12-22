@@ -105,7 +105,7 @@
   // ---- Values: a literal, an entity id (its state) or a template ({{ … }}, rendered by Home Assistant) ----
   const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
   const isTemplate = (v) => typeof v === "string" && /\{\{|\{%/.test(v);
-  const TRUE_STATES = new Set(["on", "true", "yes", "open", "opening", "home", "cleaning", "running", "active", "playing", "heat", "detected", "problem", "1"]);
+  const TRUE_STATES = new Set(["on", "true", "yes", "open", "opening", "home", "cleaning", "run", "running", "active", "playing", "heat", "detected", "problem", "1"]);
   const truthy = (v) => {
     if (v === true) return true;
     if (v === false || v == null) return false;
@@ -763,11 +763,12 @@
     const s = String(v ?? "").trim().toLowerCase();
     return APPLIANCE_STATES.find(([, re]) => re.test(s))?.[0] ?? (truthy(v) ? "run" : null);
   };
-  // The machine as the scene shows it, from its state key and its door's (`<key>_door`), or null when there is nothing to show.
-  const applianceOf = (st, key) => {
+  // The machine as the scene shows it, from its state key and its door's (`<key>_door`), or null when there is nothing to
+  // show (`always`: a machine that belongs to the scene, there even when off).
+  const applianceOf = (st, key, always = false) => {
     const state = applianceState(st[key]);
     const open = truthy(st[`${key}_door`]);
-    return state || open ? { state, open } : null;
+    return always || state || open ? { state, open } : null;
   };
   // The state's round badge at the machine's corner: pause bars, a clock with turning hands, a check, an exclamation mark.
   const APPLIANCE_BADGES = {
@@ -777,11 +778,39 @@
     alert: '<path d="M0 -6V1M0 5.4V5.6" stroke-width="3"/>',
     error: '<path d="M0 -6V1M0 5.4V5.6" stroke-width="3"/>',
   };
+  const applianceColor = (c, p, state) =>
+    ({ run: p.blue, ready: p.blue, pause: p.amber, delayed: p.violet, finished: p.green, alert: p.amber, error: p.red })[state] || c.line;
+  const applianceBadge = (c, color, state, x, y, scale = 1) =>
+    APPLIANCE_BADGES[state]
+      ? `<g transform="translate(${x} ${y}) scale(${scale})"><g class="ap-badge"><circle r="13" fill="${color}" stroke="${c.white}" stroke-width="2"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${APPLIANCE_BADGES[state]}</g></g></g>`
+      : "";
+  const applianceSparkles = (p, state, points, size = 7) => {
+    if (state !== "finished") return "";
+    const a = size * 0.72, b = size * 0.28;
+    return `<g class="ap-sparkles" fill="${p.green}">${points.map(([x, y]) => `<path d="M${x} ${y - size}l${b} ${a} ${a} ${b} -${a} ${b} -${b} ${a} -${b} -${a} -${a} -${b} ${a} -${b}Z"/>`).join("")}</g>`;
+  };
+  const applianceClass = ({ state, open }) => `ap ap-${state || "off"}${open ? " ap-open" : ""}`;
+  // The kitchen's dishwasher, built in under the worktop (40 × 16): the same states in its low front, its racks over the
+  // lowered door when open. Always there, still when off.
+  const builtInDishwasher = (c, p, { state, open }, x, y) => {
+    const color = applianceColor(c, p, state);
+    const glasses = [6, 11, 16, 23, 28, 33].map((gx, i) => (i < 3 ? `<ellipse cx="${gx}" cy="8" rx="1.7" ry="3.4"/>` : `<rect x="${gx - 1.6}" y="5" width="3.4" height="6" rx=".8"/>`)).join("");
+    const front = open
+      ? `<rect width="40" height="16" fill="url(#dh-unit)" stroke="${c.line}"/><path d="M1 12H39" stroke="${c.line}"/><g fill="${c.white}" stroke="${c.line}" stroke-width=".4">${glasses}</g><path d="M0 14H40L43 21H-3Z" fill="url(#dh-appl)" stroke="${c.line}"/>`
+      : `<ellipse class="ap-floor" cx="20" cy="18" rx="20" ry="3" fill="${color}"/><rect width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M5 6.5H35" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<g class="ap-drops" fill="${p.blue}"><circle cx="10" cy="12" r="1.1"/><circle cx="20" cy="10.5" r="1.1"/><circle cx="30" cy="12" r="1.1"/></g>`;
+    return (
+      `<g class="${applianceClass({ state, open })}" transform="translate(${x} ${y})">${front}` +
+      `<rect x=".5" y=".5" width="39" height="3.6" fill="url(#dh-rack)"/><rect class="ap-led" x="4" y="1.5" width="8" height="1.6" rx=".8" fill="${color}"/>` +
+      `<g class="ap-steam" fill="none" stroke="${p.cyan}" stroke-width="1.6" stroke-linecap="round"><path d="M12 -5q-2 -3 0 -6t0 -6"/><path d="M20 -5q-2 -3 0 -6t0 -6"/><path d="M28 -5q-2 -3 0 -6t0 -6"/></g>` +
+      applianceSparkles(p, state, [[2, -7], [38, -10], [20, -14]], 4) + applianceBadge(c, color, state, 36, 13, 0.52) + "</g>"
+    );
+  };
   // The machine in an 80 × 94 box as in the card, its feet on the floor.
   // Its door open, it is shown even when off, with the open drawing of the card: the racks over the lowered door, or the
   // empty drum beside the swung porthole.
   const appliance = (c, p, kind, { state, open }, x, { y = 23, scale = 0.62 } = {}) => {
-    const color = !state ? c.line : { run: p.blue, ready: p.blue, pause: p.amber, delayed: p.violet, finished: p.green, alert: p.amber, error: p.red }[state];
+    const color = applianceColor(c, p, state);
     const feet = `<path d="M10 90h9M61 90h9" stroke="${c.line}" stroke-width="4"/>`;
     const led = (lx, w) => `<rect x="${lx}" y="8" width="19" height="8" rx="2" fill="#1d2632"/><rect class="ap-led" x="${lx + 3}" y="10.8" width="${w}" height="2.4" rx="1.2" fill="${color}"/>`;
     const porthole = (inside) =>
@@ -829,12 +858,9 @@
         ) + `<path d="M28 84h24" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/></g>`,
     }[kind];
     const art = open ? (kind === "dishwasher" ? openRacks : openDrum)() : closed();
-    const glyph = APPLIANCE_BADGES[state];
     return (
-      `<g class="ap ap-${state || "off"}${open ? " ap-open" : ""}" transform="translate(${x} ${y}) scale(${scale})">${art}` +
-      (state === "finished" ? `<g class="ap-sparkles" fill="${p.green}">${[[6, 0], [76, 22], [2, 44]].map(([sx, sy]) => `<path d="M${sx} ${sy - 7}l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z"/>`).join("")}</g>` : "") +
-      (glyph ? `<g transform="translate(68 78)"><g class="ap-badge"><circle r="13" fill="${color}" stroke="${c.white}" stroke-width="2"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></g></g>` : "") +
-      "</g>"
+      `<g class="${applianceClass({ state, open })}" transform="translate(${x} ${y}) scale(${scale})">${art}` +
+      applianceSparkles(p, state, [[6, 0], [76, 22], [2, 44]]) + applianceBadge(c, color, state, 68, 78) + "</g>"
     );
   };
 
@@ -1440,22 +1466,16 @@
       icon: "mdi:washing-machine",
       accent: "cyan",
       bg: "wall2",
-      keys: ["washer", "dryer"],
-      // A shelf of detergent, the washing machine and the dryer (their drums turning while they run), a laundry basket
+      keys: ["washer", "washer_door", "dryer", "dryer_door"],
+      // A shelf of detergent, the washing machine and the dryer (animated by state, open with their door), a laundry basket
       // and a drying rack.
       draw: (c, st, p) => {
-        const machine = (x, run, color) =>
-          `<rect x="${x}" y="30" width="54" height="48" rx="4" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-          `<rect x="${x + 4}" y="34" width="26" height="6" rx="2" fill="url(#dh-line)" opacity="0.6"/><circle cx="${x + 44}" cy="37" r="2.4" fill="${run ? color : c.line}"/>` +
-          `<circle cx="${x + 27}" cy="59" r="14" fill="url(#dh-glassWin)" stroke="${c.line}" stroke-width="2"/>` +
-          `<g class="${run ? "spin" : ""}"><circle cx="${x + 27}" cy="59" r="12" fill="none"/><path d="M${x + 19} ${62} q8 -10 16 -2 q-6 8 -16 2z" fill="${color}" opacity="${run ? 0.85 : 0.35}"/><circle cx="${x + 30}" cy="53" r="3" fill="${color}" opacity="${run ? 0.7 : 0.3}"/></g>` +
-          (run ? `<rect class="progress" x="${x + 4}" y="43" width="22" height="2.4" rx="1.2" fill="${color}"/>` : "");
         return (
           floorStrip(c, c.floor2) +
           `<rect x="1016" y="16" width="130" height="3" rx="1" fill="url(#dh-wood)"/>` +
           `<rect x="1026" y="2" width="12" height="14" rx="2" fill="${p.blue}" opacity="0.8"/><rect x="1044" y="5" width="10" height="11" rx="2" fill="${p.green}" opacity="0.8"/><rect x="1060" y="4" width="14" height="12" rx="2" fill="url(#dh-towel)"/>` +
-          machine(1020, truthy(st.washer), p.cyan) +
-          machine(1084, truthy(st.dryer), p.amber) +
+          appliance(c, p, "washer", applianceOf(st, "washer", true), 1021) +
+          appliance(c, p, "dryer", applianceOf(st, "dryer", true), 1085) +
           `<path d="M1162 56 H1206 L1200 78 H1168Z" fill="url(#dh-wood)" opacity="0.8"/><path d="M1166 60 H1202 M1168 66 H1200 M1170 72 H1198" stroke="${c.wall2}" stroke-width="1"/>` +
           `<path d="M1168 56 q6 -8 14 -2 q6 -6 16 0" fill="url(#dh-towel)"/>` +
           `<path d="M1222 78 L1244 34 L1266 78 M1210 78 L1244 34 L1278 78 M1226 44 H1262" stroke="${c.line}" stroke-width="1.8" fill="none"/>` +
@@ -1692,15 +1712,14 @@
       icon: "mdi:stove",
       accent: "red",
       bg: "wall2",
-      keys: ["lights", "cooking", "oven", "hood", "dishwasher"],
+      keys: ["lights", "cooking", "oven", "hood", "dishwasher", "dishwasher_door"],
       // Wall cabinets with lights under them, the hob (steam over the pan while cooking) under its hood (fan turning),
-      // the oven (lit inside when on), the dishwasher (a programme bar while it runs), the sink and the fridge.
+      // the oven (lit inside when on), the dishwasher (animated by state, open with its door), the sink and the fridge.
       draw: (c, st, p) => {
         const on = truthy(st.lights);
         const cook = truthy(st.cooking);
         const oven = truthy(st.oven);
         const hood = truthy(st.hood);
-        const dish = truthy(st.dishwasher);
         let tiles = "";
         for (let x = 964; x <= 1246; x += 12) tiles += `<path d="M${x} 32 V56" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
         return (
@@ -1719,9 +1738,6 @@
           `<rect x="960" y="58" width="290" height="4" rx="1" fill="url(#dh-wood)"/>` +
           `<rect x="1076" y="57" width="48" height="2" fill="${cook ? p.red : c.rack}"/>` +
           `<rect x="962" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M982 62 V78" stroke="${c.line}"/>` +
-          `<rect x="1004" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="1008" y="64" width="20" height="2" rx="1" fill="url(#dh-line)"/>` +
-          `<circle cx="1038" cy="65" r="1.6" fill="${dish ? p.cyan : c.line}"/>` +
-          (dish ? `<rect class="progress" x="1008" y="69" width="28" height="2.4" rx="1.2" fill="${p.cyan}"/>` : "") +
           `<rect x="1046" y="62" width="26" height="16" fill="url(#dh-appl)" stroke="${c.line}"/>` +
           `<rect x="1076" y="62" width="48" height="16" fill="url(#dh-rack)"/>` +
           `<rect x="1080" y="66" width="40" height="10" rx="1" fill="${oven ? c.lampOn : c.unit}" opacity="${oven ? 0.8 : 1}"/><path d="M1082 64.5 H1118" stroke="${c.line}" stroke-width="1.2"/>` +
@@ -1732,6 +1748,7 @@
           `<rect x="1210" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/>` +
           `<rect x="1262" y="8" width="42" height="70" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1262 32 H1304" stroke="${c.line}"/><path d="M1268 16 V26 M1268 38 V52" stroke="${c.line}" stroke-width="2"/>` +
           `<path d="M1268 78 v4 M1298 78 v4" stroke="${c.line}" stroke-width="2"/>` +
+          builtInDishwasher(c, p, applianceOf(st, "dishwasher", true), 1004, 62) +
           ground(c.floorBar)
         );
       },

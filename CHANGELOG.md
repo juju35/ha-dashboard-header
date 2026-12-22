@@ -4,6 +4,8 @@
 
 ### Features
 - Show the dishwasher in the `living_dining_room` scene (`dishwasher`), and the washing machine and the dryer in the `bathroom` scene (`washer`, `dryer`), while they are on. They are animated by state as in ha-smart-appliance-card: running, paused, delayed start, finished, action required and error.
+- Use the same drawings and states for the washing machine and the dryer of the `laundry` scene and the built-in dishwasher of the `kitchen` scene.
+- Read `run` as an active state in every scene.
 - Draw these appliances open with `dishwasher_door`, `washer_door` and `dryer_door`, even when they are off.
 
 ## 2.1.0 - 2026-12-21

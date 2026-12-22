@@ -682,6 +682,12 @@ test("the dishwasher, washing machine and dryer follow their state and their doo
         assert.match(draw(scene, { [key]: "finished" }), /ap-sparkles[\s\S]*ap-check/);
         assert.match(draw(scene, { [key]: "off", [`${key}_door`]: "open" }), /class="ap ap-off ap-open"/);
       }
+      // In the laundry and the kitchen the machines belong to the scene: there even when off.
+      for (const [scene, key] of [["laundry", "washer"], ["laundry", "dryer"], ["kitchen", "dishwasher"]]) {
+        assert.match(draw(scene, {}), /class="ap ap-off"/);
+        assert.match(draw(scene, { [key]: "run" }), /class="ap ap-run"/);
+        assert.match(draw(scene, { [key]: "finished", [`${key}_door`]: "open" }), /class="ap ap-finished ap-open"/);
+      }
       assert.doesNotMatch(draw("living_room", { dishwasher: "run" }), /class="ap /);
     }
   }
