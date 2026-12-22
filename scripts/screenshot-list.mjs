@@ -134,6 +134,12 @@ export const shots = [
   ...twins("tv-paused", "living_dining_room", { header: { status: { text: "Paused", color: "amber" }, scene_state: { tv: "paused" } } }),
   ...twins("tv-idle", "living_dining_room", { header: { status: { text: "Home screen", color: "gray" }, scene_state: { tv: "idle" } } }),
   // The optional TV of the bedrooms.
+  ...twins("french-window", "bedroom", { header: { scene_state: { window_type: "french_window", weather: "sunny", shutter: "100" } } }),
+  ...twins("french-window-single", "kids_room", { header: { scene_state: { window: "open", window_type: "french_window_single", weather: "sunny", shutter: "100" } } }),
+  ...twins("living-windows", "living_dining_room", { header: { status: { text: "Window open", color: "amber" }, scene_state: { shutter: "100", weather: "partlycloudy", windows: [{ entity: "off", type: "french_window" }, { entity: "open", type: "french_window", railing: false }, { entity: "off" }] } } }),
+  ...twins("living-zones", "living_dining_room", { header: { scene_state: { shutter: "100", weather: "sunny", floor_lamp: "on", zones: ["kitchen", "dining", "lounge"], windows: [{ entity: "off", type: "french_window", zone: "kitchen" }, { entity: "off", type: "french_window", zone: "lounge" }, { entity: "off" }] } } }),
+  ...twins("living-zones-reversed", "living_dining_room", { header: { scene_state: { shutter: "100", weather: "sunny", zones: ["lounge", "dining", "kitchen"], windows: [{ entity: "off", type: "french_window" }] } } }),
+  ...twins("french-window-garden", "bedroom", { header: { scene_state: { window_type: "french_window", railing: false, weather: "partlycloudy", shutter: "100" } } }),
   ...twins("bedroom-tv", "bedroom", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "playing" } } }),
   ...twins("teen-tv", "teen_room", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "idle", pc: "off" } } }),
   // Appliances with their door open.
@@ -206,6 +212,8 @@ export const shots = [
 //   dishwasher-*, bathroom-laundry* — an appliance in each of its states
 //   rain              — rain falls from the cloud, the terrace lamp is lit
 //   energy-now        — power runs from the grid and the solar panels to the house (Energy panel, `now` layout)
+//   window-rain, bedroom-snow, living-storm — the weather behind the windows
+//   air-*, portasplit-cooling, christmas-tree — the optional air appliances and tree
 export const gifs = [
   ...twins("vacuum-cleaning", "equipements", { header: { scene_state: { vacuum: "cleaning", appliance: "on" } } }),
   ...twins("alarm-triggered", "securite", { header: { status: { text: "Alarm!", color: "red" }, scene_state: { alarm: "triggered", lock: "open" } } }),
@@ -213,6 +221,14 @@ export const gifs = [
   ...twins("energy-power", "energie", { header: { status: { text: "Red day", color: "red" }, scene_state: { tempo: "Rouge", power: "on" } } }),
   ...twins("rain", "exterieur", { header: { scene_state: { rain: "on", lamp: "on" } } }),
   ...twins("bathroom-steam", "bathroom", { header: { status: { text: "Humid", color: "cyan" }, scene_state: { light: "on", humidity: "82", fan: "on" } } }),
+  ...twins("window-rain", "living_dining_room", { header: { status: { text: "Window open", color: "amber" }, scene_state: { window: "open", weather: "rainy", tv: "off" } } }),
+  ...twins("french-window-open", "bedroom", { header: { status: { text: "Window open", color: "amber" }, scene_state: { window: "open", window_type: "french_window", weather: "rainy", shutter: "100" } } }),
+  ...twins("bedroom-snow", "bedroom", { header: { status: { text: "Snow", color: "blue" }, scene_state: { weather: "snowy", sun: "above_horizon", shutter: "100" } } }),
+  ...twins("living-storm", "living_room", { header: { status: { text: "Storm", color: "violet" }, scene_state: { weather: "lightning-rainy", shutter: "100" } } }),
+  ...twins("air-cooling", "living_dining_room", { header: { status: { text: "Cooling", color: "blue" }, scene_state: { fan: "on", purifier: "on", aircon: "cool", tv: "off" } } }),
+  ...twins("portasplit-cooling", "living_dining_room", { header: { status: { text: "Cooling", color: "blue" }, scene_state: { aircon: "cool", aircon_model: "portasplit", weather: "sunny", shutter: "100" } } }),
+  ...twins("air-heating", "bedroom", { header: { status: { text: "Heating", color: "red" }, scene_state: { aircon: "heat" } } }),
+  ...twins("christmas-tree", "living_room", { header: { status: { text: "Merry Christmas", color: "green" }, scene_state: { christmas_tree: "on", weather: "snowy", shutter: "100" } } }),
   ...twins("tv-playing", "living_dining_room", { header: { status: { text: "Playing", color: "blue" }, scene_state: { tv: "playing" } } }),
   ...twins("dishwasher-running", "living_dining_room", { header: { status: { text: "Washing", color: "blue" }, scene_state: { dishwasher: "run" } } }),
   ...twins("dishwasher-paused", "living_dining_room", { header: { status: { text: "Paused", color: "amber" }, scene_state: { dishwasher: "pause" } } }),

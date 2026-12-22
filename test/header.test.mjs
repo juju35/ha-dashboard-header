@@ -274,7 +274,7 @@ test("pages by kind: heating, lighting, weather and to-do follow their state", (
   assert.equal(lit(draw("lighting", { lights: "on" })), 4);
   for (const v of ["unknown", "unavailable", "light.missing_group"]) assert.equal(lit(draw("lighting", { lights: v })), 0, `lights ${v}`);
   // A missing LED strip entity draws no strip (not a black one).
-  assert.doesNotMatch(draw("lighting", { led: "light.missing_strip" }), /light\.missing_strip|opacity="0\.16"/);
+  assert.doesNotMatch(draw("lighting", { led: "light.missing_strip" }), /light\.missing_strip|shelf-wash/);
   assert.equal((draw("lighting", { plugs: "2" }).match(new RegExp(`fill="${p.green}"`, "g")) || []).length, 2);
   // Weather: rain, snow, a flash, wind.
   assert.match(draw("weather", { condition: "rainy" }), /class="rain" stroke="#/);
@@ -681,6 +681,136 @@ test("the TV shows whether it plays, is paused, idle, on or off", () => {
   }
 });
 
+test("windows open with their sensor and show the weather, by day or by night", () => {
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "guest_room", "dining_room"]) {
+    const draw = (state, mode = "light") => dh.SCENES[scene].draw(sky(mode), { window: "closed", ...state }, dh.PALETTE[mode], mode);
+    assert.notEqual(draw({ window: "open" }), draw({}), scene);
+    assert.match(draw({ weather: "pouring" }), /class="rain"/);
+    assert.match(draw({ weather: "snowy" }), /class="snowfall"/);
+    assert.match(draw({ weather: "lightning-rainy" }), /class="rain"[\s\S]*class="blink"/);
+    for (const w of ["sunny", "unknown", "unavailable", undefined]) assert.equal(draw({ weather: w }), draw({}), String(w));
+    assert.match(draw({ sun: "below_horizon" }), /#16223a/);
+    assert.match(draw({ sun: "above_horizon" }, "dark"), /#bcdcf5/);
+  }
+  // The nursery has its window like the other rooms, with a roller shutter.
+  const nursery = (state) => dh.SCENES.nursery.draw(sky("light"), state, dh.PALETTE.light, "light");
+  assert.match(nursery({ weather: "rainy" }), /class="rain"/);
+  assert.notEqual(nursery({ shutter: "0" }), nursery({ shutter: "100" }));
+});
+
+test("a French window replaces the window, with the same sensor, shutter and weather", () => {
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "guest_room", "dining_room"]) {
+    const draw = (state) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light");
+    const door = (state) => draw({ window_type: "french_window", ...state });
+    assert.notEqual(door({}), draw({}), scene);
+    for (const name of ["patio_door", "porte-fenêtre", "French window"]) assert.equal(draw({ window_type: name }), door({}), name);
+    for (const name of ["window", "", undefined]) assert.equal(draw({ window_type: name }), draw({}), String(name));
+    for (const v of [false, "false", "off", "no"]) assert.notEqual(door({ railing: v }), door({}), String(v));
+    for (const v of [true, "on", undefined]) assert.equal(door({ railing: v }), door({}), String(v));
+    assert.equal(draw({ railing: false }), draw({}));
+    assert.notEqual(door({ railing: false, weather: "snowy" }), door({ weather: "snowy" }));
+    const single = (state) => draw({ window_type: "french_window_single", ...state });
+    assert.equal(draw({ window_type: "porte-fenêtre simple" }), single({}));
+    assert.notEqual(single({}), door({}));
+    assert.notEqual(single({ window: "open" }), single({}));
+    const sash = (state) => draw({ window_type: "window_single", ...state });
+    assert.equal(draw({ window_type: "fenêtre simple" }), sash({}));
+    assert.notEqual(sash({}), draw({}));
+    assert.notEqual(sash({}), single({}));
+    assert.notEqual(sash({ window: "open" }), sash({}));
+    assert.notEqual(door({ window: "open" }), door({}));
+    assert.notEqual(door({ shutter: "30" }), door({ shutter: "100" }));
+    assert.match(door({ weather: "rainy" }), /class="rain"/);
+  }
+});
+
+test("the fan, purifier, air conditioner and tree only show when given, and move when on", () => {
+  const draw = (scene, state, narrow) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "teen_room", "guest_room", "dining_room", "office"]) {
+    for (const [key, cls] of [["fan", "spin"], ["purifier", "steam"], ["aircon", "ac-air"]]) {
+      assert.equal(draw(scene, { [key]: "" }), draw(scene, {}));
+      assert.notEqual(draw(scene, { [key]: "off" }), draw(scene, {}), `${scene} ${key}`);
+      assert.doesNotMatch(draw(scene, { [key]: "unavailable" }), new RegExp(`class="${cls}"`));
+      assert.match(draw(scene, { [key]: "on" }), new RegExp(`class="${cls}"`));
+    }
+    assert.notEqual(draw(scene, { aircon: "heat" }), draw(scene, { aircon: "cool" }));
+    assert.match(draw(scene, { fan: "on", purifier: "on" }, true), /scale\(0\.\d+\)/);
+  }
+  for (const scene of ["living_room", "living_dining_room"]) {
+    assert.match(draw(scene, { christmas_tree: "on" }), /class="fairy"/);
+    assert.doesNotMatch(draw(scene, { christmas_tree: "off" }), /class="fairy"/);
+  }
+});
+
+test("the living rooms take several windows, each with its own sensor", () => {
+  const hass = { states: { "binary_sensor.a": { state: "off" }, "binary_sensor.b": { state: "on" } } };
+  const panes = (svg) => (svg.match(/id="win-panes/g) || []).length;
+  for (const scene of ["living_room", "living_dining_room"]) {
+    const draw = (windows, more = {}) => dh.SCENES[scene].draw(sky("light"), { windows, ...more }, dh.PALETTE.light, "light", hass);
+    const door = (entity, more) => ({ entity, type: "french_window", ...more });
+    assert.equal(panes(draw(undefined)), 1);
+    assert.equal(panes(draw([door("binary_sensor.a"), door("binary_sensor.a"), "binary_sensor.a"])), 3);
+    assert.equal(panes(draw(Array(6).fill(door("binary_sensor.a")))), 4);
+    const closed = draw([door("binary_sensor.a"), door("binary_sensor.a")]);
+    assert.notEqual(draw([door("binary_sensor.b"), door("binary_sensor.a")]), closed);
+    assert.notEqual(draw([door("binary_sensor.b"), door("binary_sensor.a")]), draw([door("binary_sensor.a"), door("binary_sensor.b")]));
+    assert.notEqual(draw([door("binary_sensor.a", { railing: false }), door("binary_sensor.a")]), closed);
+    assert.equal(draw(["binary_sensor.a", "binary_sensor.a"], { window_type: "french_window" }), closed);
+    assert.notEqual(draw([door("binary_sensor.a", { zone: "lounge", side: "right" })]), draw([door("binary_sensor.a", { zone: "lounge" })]));
+    assert.notEqual(draw([{ entity: "binary_sensor.a", side: "right" }]), draw(["binary_sensor.a"]));
+    assert.equal(draw([{ entity: "binary_sensor.a", side: "droite" }]), draw([{ entity: "binary_sensor.a", side: "right" }]));
+    const ids = [...draw([door("binary_sensor.a"), door("binary_sensor.b"), "binary_sensor.a"], { zones: ["kitchen", "dining", "lounge"], lights: "on", dishwasher: "run" }).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, "duplicate id");
+  }
+});
+
+test("the parts of the living and dining room follow the order of zones", () => {
+  const draw = (zones, more = {}) => dh.SCENES.living_dining_room.draw(sky("light"), { zones, ...more }, dh.PALETTE.light, "light");
+  assert.equal(draw(["dining", "lounge"]), draw(undefined));
+  assert.equal(draw(["garage"]), draw(undefined));
+  assert.equal(draw(["cuisine", "salle à manger", "salon"]), draw(["kitchen", "dining", "lounge"]));
+  assert.equal(draw("kitchen, dining, lounge"), draw(["kitchen", "dining", "lounge"]));
+  assert.equal(draw(["kitchen", "dining"]), draw(["kitchen", "dining", "lounge"]));
+  const orders = [["kitchen", "dining", "lounge"], ["kitchen", "lounge", "dining"], ["dining", "kitchen", "lounge"], ["dining", "lounge", "kitchen"], ["lounge", "kitchen", "dining"], ["lounge", "dining", "kitchen"]].map((z) => draw(z));
+  assert.equal(new Set(orders).size, 6);
+  for (const state of [{ cooking: "on" }, { oven: "on" }, { hood: "on" }, { dishwasher: "run" }]) assert.notEqual(draw(["kitchen", "lounge"], state), draw(["kitchen", "lounge"]));
+  assert.equal(draw(undefined, { oven: "on" }), draw(undefined));
+  const all = ["kitchen", "dining", "lounge"];
+  const keys = ["kitchen_lights", "dining_lights", "lounge_lights"];
+  assert.equal(new Set(keys.map((k) => draw(all, { [k]: "on" }))).size, 3);
+  assert.equal(draw(all, Object.fromEntries(keys.map((k) => [k, "on"]))), draw(all, { lights: "on" }));
+  assert.notEqual(draw(all, { lights: "on", lounge_lights: "off" }), draw(all, { lights: "on" }));
+  assert.equal(draw(all, { floor_lamp: "" }), draw(all));
+  assert.notEqual(draw(all, { floor_lamp: "off" }), draw(all));
+  assert.notEqual(draw(all, { floor_lamp: "on" }), draw(all, { floor_lamp: "off" }));
+  const room = (state) => dh.SCENES.living_room.draw(sky("light"), state, dh.PALETTE.light, "light");
+  assert.equal(room({ floor_lamp: "on" }), room({ lights: "on" }));
+});
+
+test("the PortaSplit replaces the wall unit, its outdoor unit behind the window", () => {
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "teen_room", "guest_room", "dining_room", "office"]) {
+    const draw = (state, narrow) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
+    for (const name of ["portasplit", "PortaSplit", "porta split"]) assert.notEqual(draw({ aircon: "off", aircon_model: name }), draw({ aircon: "off" }), `${scene} ${name}`);
+    assert.equal(draw({ aircon_model: "portasplit" }), draw({}));
+    assert.doesNotMatch(draw({ aircon: "cool", aircon_model: "portasplit" }), /class="ac-air"/);
+    assert.match(draw({ aircon: "cool", aircon_model: "portasplit" }), /class="steam"/);
+    assert.doesNotMatch(draw({ aircon: "off", aircon_model: "portasplit" }), /class="(steam|spin)"/);
+    assert.match(draw({ aircon: "off", aircon_model: "portasplit" }, true), /scale\(0\.\d+\)/);
+  }
+});
+
+test("lights fade out: no paint is referenced without being defined, none defined twice", () => {
+  const on = { lights: "on", light: "on", lamp: "on", night_light: "on", tv: "on", pc: "on", led: "cyan", neon: "cyan", arcade: "on", projector: "on", aircon: "cool", aircon_model: "portasplit", window: "open", fan: "on", purifier: "on", dishwasher: "run", washer: "run", dryer: "run", christmas_tree: "on", plugs: "3" };
+  for (const [name, scene] of Object.entries(dh.SCENES)) {
+    for (const mode of ["light", "dark"]) {
+      const svg = scene.draw(sky(mode), on, dh.PALETTE[mode], mode);
+      const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(new Set(ids).size, ids.length, `${name}: duplicate id`);
+      for (const [, id] of svg.matchAll(/url\(#((?:glow|cone|under|led|shelf|beam|win|ap)[^)]*)\)/g)) assert.ok(ids.includes(id), `${name} missing ${id}`);
+    }
+  }
+});
+
 test("the bedrooms have a TV only when it is given", () => {
   for (const scene of ["bedroom", "teen_room"]) {
     for (const narrow of [false, true]) {
@@ -689,7 +819,7 @@ test("the bedrooms have a TV only when it is given", () => {
       assert.notEqual(draw({ tv: "off" }), draw({}));
       assert.equal(draw({ tv: "unavailable" }), draw({ tv: "off" }));
       assert.match(draw({ tv: "playing" }), /class="progress"/);
-      assert.equal(/scale\(\.44\)/.test(draw({ tv: "off" })), narrow);
+      assert.equal(/scale\(0\.44\)/.test(draw({ tv: "off" })), narrow);
     }
   }
 });

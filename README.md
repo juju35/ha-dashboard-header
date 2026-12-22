@@ -329,6 +329,7 @@ dashboard_header:
 | | `sleep` | "zZ" rise over the bed when on. |
 | | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | `nursery` | `night_light` | The night light glows on the dresser. |
+| | `shutter` | The window's roller shutter. |
 | | `sleep` | "zZ" rise over the crib. |
 | | `music` | The mobile sways over the crib. |
 | `kids_room` | `lights`, `sleep`, `shutter` | Ceiling light and star lamp, "zZ" over the bed, the roller shutter. |
@@ -367,11 +368,16 @@ dashboard_header:
 | | `tv` | The TV screen lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `arcade` | The arcade cabinet's screen lights up. |
 | | `neon` | The "PLAY" neon sign in this color (a palette name or CSS color; violet when simply on). |
-| `living_dining_room` (`séjour`, `sejour`) | `lights` | The pendant above the dining table lights up. Use `salon` or `living_room` to keep the previous lounge-only scene. |
+| `living_dining_room` (`séjour`, `sejour`) | `lights` | The pendants above the dining table and in the lounge light up (and the lights under the kitchen cabinets). Use `salon` or `living_room` to keep the previous lounge-only scene. |
 | | `tv` | The television in the seating area lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The roller shutter by the dining table. |
-| | `dishwasher`, `dishwasher_door` | The dishwasher beside the window, see [Appliances](#appliances). |
+| | `dishwasher`, `dishwasher_door` | The dishwasher beside the window (in the kitchen when there is one), see [Appliances](#appliances). |
+| | `dining_lights`, `lounge_lights`, `kitchen_lights` | The lights of one part of the room, in place of `lights`. |
+| | `floor_lamp` | A floor lamp beside the sofa, drawn when given, lit when on. |
+| | `zones` | The parts of the room, left to right: `kitchen`, `dining`, `lounge`, see [Several windows and the order of the room](#several-windows-and-the-order-of-the-room). |
+| | `cooking`, `oven`, `hood` | With a `kitchen` zone: as in the `kitchen` scene. |
 | `living_room` | `lights` | The floor lamp is lit. |
+| | `floor_lamp` | The floor lamp on its own sensor, in place of `lights`. |
 | | `tv` | The TV lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The window's roller shutter. |
 | `kitchen` | `lights` | The lights under the wall cabinets are on. |
@@ -458,6 +464,72 @@ views:
 
 With its door `open` (or on), the machine is drawn open, even when it is off.
 
+### Windows, weather, air and Christmas tree
+
+These keys are optional: without them the scenes are drawn as before.
+
+```yaml
+dashboard_header:
+  scene: maison
+  scene_state:                     # for every room at once
+    weather: weather.home
+    sun: sun.sun
+views:
+  - title: Living room
+    dashboard_header:
+      scene: living_dining_room
+      scene_state:
+        window:                    # open as soon as one of them is
+          - binary_sensor.living_room_window
+          - binary_sensor.patio_door
+        window_type: french_window # or french_window_single; a plain window without it
+        fan: fan.living_room
+        purifier: fan.air_purifier
+        aircon: climate.living_room
+        aircon_model: portasplit   # optional: a wall unit without it
+        christmas_tree: light.christmas_tree
+```
+
+| Key | Scenes | Shows |
+|---|---|---|
+| `window` | `living_room`, `living_dining_room`, `bedroom`, `nursery`, `kids_room`, `guest_room`, `dining_room` | The window's sashes swung open when on or `open`. |
+| `window_type` | same | `french_window` draws a double French window, glazed down to the floor, in place of the window; `french_window_single` one with a single leaf (`patio_door`, `porte-fenêtre` and `porte-fenêtre simple` work too). `window_single` draws a plain window with a single sash. It opens with `window` and takes the same shutter and weather. |
+| `windows` | `living_room`, `living_dining_room` | Several windows, each with its own sensor, see [Several windows](#several-windows-and-the-order-of-the-room). |
+| `railing` | same as `window` | A French window has a railing outside, as on a balcony; `false` opens it on a terrace and a garden instead. |
+| `weather` | same as `window` | The weather behind the panes, from a weather entity: sun, clouds, rain, snow, fog, lightning. |
+| `sun` | same | `sun.sun`: day or night behind the panes, whatever the theme. Without it, the theme decides. |
+| `fan` | same, plus `teen_room` and `office` | A standing fan, its blades turning when on. |
+| `purifier` | same, plus `teen_room` and `office` | An air purifier, clean air rising from it when on. |
+| `aircon` | same, plus `teen_room` and `office` | A wall air conditioner: blue air when cooling (or simply on), red when heating, amber when drying. |
+| `aircon_model` | as `aircon` | `portasplit` draws the Midea PortaSplit in place of the wall unit: its console on casters, its hose going out by the window (by the wall in a room without one) and its outdoor unit behind the panes. |
+| `christmas_tree` | `living_room`, `living_dining_room` | A decorated tree in place of the plant, its lights twinkling when on. |
+
+### Several windows and the order of the room
+
+`windows` gives the living rooms up to four windows, left to right, each with its own sensor. `zones` gives the order of
+the parts of `living_dining_room` (the dining table then the lounge by default; add `kitchen` for an open kitchen).
+
+```yaml
+scene: living_dining_room
+scene_state:
+  zones: [kitchen, dining, lounge]
+  windows:
+    - entity: binary_sensor.kitchen_french_window
+      type: french_window
+      zone: kitchen
+    - entity: binary_sensor.living_room_french_window
+      type: french_window
+      railing: false
+      zone: lounge
+    - entity: binary_sensor.living_room_window   # a plain window of the lounge goes over the sofa
+```
+
+An entry takes `entity` (or a template), `type`, `railing`, `shutter`, `zone` and `side`; what it leaves out comes from
+`window_type`, `railing` and `shutter`. A window stands at the left of its zone, or at its right with
+`side: right`; without a `zone`, a French window goes
+at the left of the room and a plain one over the sofa (give it a `side` to put it on the wall instead). The zones have French names too (`cuisine`, `salle à manger`,
+`salon`), and the lounge is always drawn. On a wide screen a long room is drawn slightly smaller, clear of the title.
+
 ## Screenshots
 
 ### Scenes
@@ -490,6 +562,12 @@ With its door `open` (or on), the machine is drawn open, even when it is off.
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room.png" alt="Combined living and dining room" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room-dark.png" alt="Combined living and dining room, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused.png" alt="Living & dining: TV paused" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused-dark.png" alt="Living & dining: TV paused, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle.png" alt="Living & dining: TV on its home screen" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle-dark.png" alt="Living & dining: TV on its home screen, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window.png" alt="Bedroom: French window" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-dark.png" alt="Bedroom: French window, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-single.png" alt="Kids room: single French window, open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-single-dark.png" alt="Kids room: single French window, open, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-windows.png" alt="Living room with two French windows and a window" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-windows-dark.png" alt="Living room with two French windows and a window, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones.png" alt="Living room: kitchen, dining table and lounge" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones-dark.png" alt="Living room: kitchen, dining table and lounge, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones-reversed.png" alt="Living room: lounge, dining table and kitchen" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones-reversed-dark.png" alt="Living room: lounge, dining table and kitchen, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-garden.png" alt="Bedroom: French window on the garden, without a railing" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-garden-dark.png" alt="Bedroom: French window on the garden, without a railing, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv.png" alt="Bedroom with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv-dark.png" alt="Bedroom with its TV, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv.png" alt="Teen room with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv-dark.png" alt="Teen room with its TV, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open.png" alt="Living & dining: finished dishwasher, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open-dark.png" alt="Living & dining: finished dishwasher, door open, dark" width="420"> |
@@ -571,6 +649,14 @@ Each animated state of the scenes (still when the system asks for reduced motion
 | Live power: grid and solar to the house | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-now.gif" alt="Energy now" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-now-dark.gif" alt="Energy now, dark" width="380"> |
 | Rain, terrace lamp on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain.gif" alt="Rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain-dark.gif" alt="Rain, dark" width="380"> |
 | Bathroom: steam, extractor fan | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam.gif" alt="Bathroom: steam, extractor fan" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam-dark.gif" alt="Bathroom: steam, extractor fan, dark" width="380"> |
+| Living & dining: window open in the rain | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/window-rain.gif" alt="Living & dining: window open in the rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/window-rain-dark.gif" alt="Living & dining: window open in the rain, dark" width="380"> |
+| Bedroom: French window open in the rain | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-open.gif" alt="Bedroom: French window open in the rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-open-dark.gif" alt="Bedroom: French window open in the rain, dark" width="380"> |
+| Bedroom: snow behind the window | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-snow.gif" alt="Bedroom: snow behind the window" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-snow-dark.gif" alt="Bedroom: snow behind the window, dark" width="380"> |
+| Living room: storm behind the window | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-storm.gif" alt="Living room: storm behind the window" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-storm-dark.gif" alt="Living room: storm behind the window, dark" width="380"> |
+| Living & dining: fan, purifier and air conditioner cooling | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-cooling.gif" alt="Living & dining: fan, purifier and air conditioner cooling" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-cooling-dark.gif" alt="Living & dining: fan, purifier and air conditioner cooling, dark" width="380"> |
+| Living & dining: Midea PortaSplit cooling | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/portasplit-cooling.gif" alt="Living & dining: Midea PortaSplit cooling" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/portasplit-cooling-dark.gif" alt="Living & dining: Midea PortaSplit cooling, dark" width="380"> |
+| Bedroom: air conditioner heating | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-heating.gif" alt="Bedroom: air conditioner heating" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-heating-dark.gif" alt="Bedroom: air conditioner heating, dark" width="380"> |
+| Living room: Christmas tree | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/christmas-tree.gif" alt="Living room: Christmas tree" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/christmas-tree-dark.gif" alt="Living room: Christmas tree, dark" width="380"> |
 | Living & dining: TV playing | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-playing.gif" alt="Living & dining: TV playing" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-playing-dark.gif" alt="Living & dining: TV playing, dark" width="380"> |
 | Living & dining: dishwasher running | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-running.gif" alt="Living & dining: dishwasher running" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-running-dark.gif" alt="Living & dining: dishwasher running, dark" width="380"> |
 | Living & dining: dishwasher paused | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-paused.gif" alt="Living & dining: dishwasher paused" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-paused-dark.gif" alt="Living & dining: dishwasher paused, dark" width="380"> |
