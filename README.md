@@ -327,7 +327,7 @@ dashboard_header:
 | `bedroom` | `lights` | The bedside lamps are lit. |
 | | `shutter` | The roller shutter: a cover position (100 = open) or `open` / `closed`. |
 | | `sleep` | "zZ" rise over the bed when on. |
-| | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
+| | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | `nursery` | `night_light` | The night light glows on the dresser. |
 | | `sleep` | "zZ" rise over the crib. |
 | | `music` | The mobile sways over the crib. |
@@ -335,7 +335,7 @@ dashboard_header:
 | `teen_room` | `lights` | The ceiling light is on. |
 | | `pc` | The screen and the PC's LEDs light up. |
 | | `led` | The LED strip along the ceiling in this color (a palette name or CSS color; violet when simply on). |
-| | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
+| | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | `garage` | `door` | The sectional door raised to its position (`open`, `closed`, `opening` / `closing` pulsing, or a cover position). |
 | | `car` | The car inside (default), or its empty spot when off. |
 | | `light` | The ceiling light is on. |
@@ -364,15 +364,15 @@ dashboard_header:
 | | `cleaner` | The robot cleaner crosses the bottom of the pool. |
 | | `cover` | The cover rolled over the water to its closed share (`open`, `closed`, or a cover position, 100 = open). |
 | `game_room` | `lights` | The long lamp over the pool table is lit. |
-| | `tv` | The TV screen lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
+| | `tv` | The TV screen lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `arcade` | The arcade cabinet's screen lights up. |
 | | `neon` | The "PLAY" neon sign in this color (a palette name or CSS color; violet when simply on). |
 | `living_dining_room` (`séjour`, `sejour`) | `lights` | The pendant above the dining table lights up. Use `salon` or `living_room` to keep the previous lounge-only scene. |
-| | `tv` | The television in the seating area lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
+| | `tv` | The television in the seating area lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The roller shutter by the dining table. |
 | | `dishwasher`, `dishwasher_door` | The dishwasher beside the window, see [Appliances](#appliances). |
 | `living_room` | `lights` | The floor lamp is lit. |
-| | `tv` | The TV lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
+| | `tv` | The TV lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The window's roller shutter. |
 | `kitchen` | `lights` | The lights under the wall cabinets are on. |
 | | `cooking` | The hob is on, steam rises over the pan. |
