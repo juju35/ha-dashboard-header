@@ -371,7 +371,9 @@ dashboard_header:
 | `living_dining_room` (`séjour`, `sejour`) | `lights` | The pendant above the dining table lights up. Use `salon` or `living_room` to keep the previous lounge-only scene. |
 | | `tv` | The television in the seating area lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The roller shutter by the dining table. |
-| | `dishwasher`, `dishwasher_door` | The dishwasher beside the window, see [Appliances](#appliances). |
+| | `dishwasher`, `dishwasher_door` | The dishwasher beside the window (in the kitchen when there is one), see [Appliances](#appliances). |
+| | `zones` | The parts of the room, left to right: `kitchen`, `dining`, `lounge`, see [Several windows and the order of the room](#several-windows-and-the-order-of-the-room). |
+| | `cooking`, `oven`, `hood` | With a `kitchen` zone: as in the `kitchen` scene. |
 | `living_room` | `lights` | The floor lamp is lit. |
 | | `tv` | The TV lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The window's roller shutter. |
@@ -489,14 +491,40 @@ views:
 |---|---|---|
 | `window` | `living_room`, `living_dining_room`, `bedroom`, `nursery`, `kids_room`, `guest_room`, `dining_room` | The window's sashes swung open when on or `open`. |
 | `window_type` | same | `french_window` draws a double French window, glazed down to the floor, in place of the window; `french_window_single` one with a single leaf (`patio_door`, `porte-fenêtre` and `porte-fenêtre simple` work too). It opens with `window` and takes the same shutter and weather. |
-| `railing` | same | A French window has a railing outside, as on a balcony; `false` opens it on a terrace and a garden instead. |
-| `weather` | same | The weather behind the panes, from a weather entity: sun, clouds, rain, snow, fog, lightning. |
+| `windows` | `living_room`, `living_dining_room` | Several windows, each with its own sensor, see [Several windows](#several-windows-and-the-order-of-the-room). |
+| `railing` | same as `window` | A French window has a railing outside, as on a balcony; `false` opens it on a terrace and a garden instead. |
+| `weather` | same as `window` | The weather behind the panes, from a weather entity: sun, clouds, rain, snow, fog, lightning. |
 | `sun` | same | `sun.sun`: day or night behind the panes, whatever the theme. Without it, the theme decides. |
 | `fan` | same, plus `teen_room` and `office` | A standing fan, its blades turning when on. |
 | `purifier` | same, plus `teen_room` and `office` | An air purifier, clean air rising from it when on. |
 | `aircon` | same, plus `teen_room` and `office` | A wall air conditioner: blue air when cooling (or simply on), red when heating, amber when drying. |
 | `aircon_model` | as `aircon` | `portasplit` draws the Midea PortaSplit in place of the wall unit: its console on casters, its hose going out by the window (by the wall in a room without one) and its outdoor unit behind the panes. |
 | `christmas_tree` | `living_room`, `living_dining_room` | A decorated tree in place of the plant, its lights twinkling when on. |
+
+### Several windows and the order of the room
+
+`windows` gives the living rooms up to four windows, left to right, each with its own sensor. `zones` gives the order of
+the parts of `living_dining_room` (the dining table then the lounge by default; add `kitchen` for an open kitchen).
+
+```yaml
+scene: living_dining_room
+scene_state:
+  zones: [kitchen, dining, lounge]
+  windows:
+    - entity: binary_sensor.kitchen_french_window
+      type: french_window
+      zone: kitchen
+    - entity: binary_sensor.living_room_french_window
+      type: french_window
+      railing: false
+      zone: lounge
+    - entity: binary_sensor.living_room_window   # a plain window of the lounge goes over the sofa
+```
+
+An entry takes `entity` (or a template), `type`, `railing`, `shutter` and `zone`; what it leaves out comes from
+`window_type`, `railing` and `shutter`. A window stands at the left of its zone; without a `zone`, a French window goes
+at the left of the room and a plain one over the sofa. The zones have French names too (`cuisine`, `salle à manger`,
+`salon`), and the lounge is always drawn. On a wide screen a long room is drawn slightly smaller, clear of the title.
 
 ## Screenshots
 
@@ -532,6 +560,9 @@ views:
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle.png" alt="Living & dining: TV on its home screen" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle-dark.png" alt="Living & dining: TV on its home screen, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window.png" alt="Bedroom: French window" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-dark.png" alt="Bedroom: French window, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-single.png" alt="Kids room: single French window, open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-single-dark.png" alt="Kids room: single French window, open, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-windows.png" alt="Living room with two French windows and a window" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-windows-dark.png" alt="Living room with two French windows and a window, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones.png" alt="Living room: kitchen, dining table and lounge" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones-dark.png" alt="Living room: kitchen, dining table and lounge, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones-reversed.png" alt="Living room: lounge, dining table and kitchen" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-zones-reversed-dark.png" alt="Living room: lounge, dining table and kitchen, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-garden.png" alt="Bedroom: French window on the garden, without a railing" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-garden-dark.png" alt="Bedroom: French window on the garden, without a railing, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv.png" alt="Bedroom with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv-dark.png" alt="Bedroom with its TV, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv.png" alt="Teen room with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv-dark.png" alt="Teen room with its TV, dark" width="420"> |

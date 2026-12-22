@@ -5,6 +5,8 @@
 ### Features
 - Open the windows of the rooms with their sensors (`window`), and show the real weather (`weather`) and day or night (`sun`) behind the panes.
 - Draw a French window in place of the window with `window_type`: `french_window` (two leaves) or `french_window_single` (one leaf), with a railing outside or on the garden (`railing: false`).
+- Give the living rooms several windows, each with its own sensor, type, railing and shutter (`windows`).
+- Choose the order of the kitchen, the dining table and the lounge in `living_dining_room` (`zones`), with an open kitchen (`cooking`, `oven`, `hood` and the dishwasher).
 - Give the `nursery` scene a window with its roller shutter (`shutter`), as the other bedrooms.
 - Add an optional fan, air purifier and air conditioner to the rooms (`fan`, `purifier`, `aircon`), animated while they run.
 - Draw the Midea PortaSplit with `aircon_model: portasplit`, its hose going out by the window and its outdoor unit behind the panes.

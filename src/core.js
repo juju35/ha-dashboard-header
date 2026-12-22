@@ -118,9 +118,9 @@
   };
 
   // A scene key given a list (two robot vacuums, several lights, #43), the scenes that take a list of their own
-  // (vehicles, people) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
+  // (vehicles, people, windows, zones) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
   // that is active (on, cleaning, returning…), else the first one — the scene moves when one of them does.
-  const LIST_KEYS = new Set(["vehicles", "people"]);
+  const LIST_KEYS = new Set(["vehicles", "people", "windows", "zones"]);
   const APPLIANCE_KEYS = new Set(["dishwasher", "washer", "dryer"]);
   const SUM_KEYS = new Set(["updates", "tasks", "overdue"]);
   const ACTIVE = /clean|return|moving|mowing|print|heat|cool|dry|wash/;
@@ -546,7 +546,7 @@
       `<path d="M${hinge} ${y + 1}L${edge} ${y - 3}V${y + h + 2}L${hinge} ${y + h - 1}Z" fill="#cfe8fa" fill-opacity=".45" stroke="url(#dh-appl)" stroke-width="2.4" stroke-linejoin="round"/><path d="M${hinge} ${y + 1}L${edge} ${y - 3}V${y + h + 2}L${hinge} ${y + h - 1}Z M${hinge} ${y + h / 2}L${edge} ${y + h / 2}" fill="none" stroke="${c.line}" stroke-width=".9" stroke-linejoin="round"/>`;
     return (
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-      `<clipPath id="win-panes"><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}"/></clipPath><g clip-path="url(#win-panes)">${windowSky(x, y, w, h, outside || outsideOf({}, mode))}${railing}${unit ? outdoorUnit(c, unit.on, x + w - 25, y + h - 20) : ""}</g>` +
+      `<clipPath id="win-panes-${Math.round(x)}-${y}"><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}"/></clipPath><g clip-path="url(#win-panes-${Math.round(x)}-${y})">${windowSky(x, y, w, h, outside || outsideOf({}, mode))}${railing}${unit ? outdoorUnit(c, unit.on, x + w - 25, y + h - 20) : ""}</g>` +
       (open ? "" : `<path d="M${x + 4} ${y + 12}l8 -8 M${x + 5} ${y + 16}l11 -11" stroke="#fff" opacity=".38"/><path d="${single ? "" : `M${x + w / 2} ${y + 2} V${y + h - 2}`}${door ? "" : ` M${x + 2} ${y + h / 2} H${x + w - 2}`}" stroke="${c.appl}" stroke-width="${door ? 3.4 : 1.6}"/>${door ? `${single ? "" : `<path d="M${x + w / 2} ${y + 2}V${y + h - 2}" stroke="${c.line}" stroke-width=".7"/>`}<path d="M${single ? x + w - 4 : x + w / 2 + 2.6} ${y + 35}v6" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>` : ""}`) +
       (sh > 0 ? `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${sh}" fill="url(#dh-floor2)"/>${slats}` : "") +
       `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="3" rx="1" fill="url(#dh-line)"/>` +
@@ -1042,34 +1042,158 @@
     );
   };
 
-  const lounge = (c, st, p, mode, dining, narrow = false) => {
+  // ---- The fitted kitchen, in the kitchen scene and in the kitchen corner of the living & dining room. ----
+  const splashback = (c, left, width) => {
+    let tiles = "";
+    for (let x = left + 4; x <= left + width - 4; x += 12) tiles += `<path d="M${x} 20 V40" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
+    return `<rect x="${left}" y="20" width="${width}" height="20" fill="url(#dh-tile)"/>${tiles}<path d="M${left} 30 H${left + width}" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
+  };
+  const wallUnit = (c, x, w) =>
+    `<rect x="${x}" y="3" width="${w}" height="17" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M${x + w / 2} 3 V20" stroke="${c.line}"/><path d="M${x + w / 2 - 5} 13 V17 M${x + w / 2 + 5} 13 V17" stroke="${c.line}" stroke-width="1.6"/>`;
+  const underLight = (c, on, x, w) =>
+    `${on ? `<linearGradient id="under-${x}" x2="0" y2="1"><stop stop-color="${WARM}" stop-opacity="${0.75 * warmth(c)}"/><stop offset=".4" stop-color="${WARM}" stop-opacity="${0.28 * warmth(c)}"/><stop offset="1" stop-color="${WARM}" stop-opacity="${0.06 * warmth(c)}"/></linearGradient><path d="M${x} 21H${x + w}L${x + w + 3} 40H${x - 3}Z" fill="url(#under-${x})"/>` : ""}<rect x="${x}" y="20" width="${w}" height="2" fill="${on ? c.lampOn : c.line}"/>`;
+  const baseUnit = (c, x, w, doors = 1) =>
+    `<rect x="${x}" y="44" width="${w}" height="34" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+    (doors === 2
+      ? `<path d="M${x + w / 2} 44 V78" stroke="${c.line}"/><path d="M${x + w / 2 - 4} 49 V56 M${x + w / 2 + 4} 49 V56" stroke="${c.line}" stroke-width="1.6"/>`
+      : `<path d="M${x} 55 H${x + w} M${x} 66 H${x + w}" stroke="${c.line}" stroke-width=".8"/><path d="M${x + w / 2 - 5} 49 H${x + w / 2 + 5} M${x + w / 2 - 5} 60 H${x + w / 2 + 5} M${x + w / 2 - 5} 71 H${x + w / 2 + 5}" stroke="${c.line}" stroke-width="1.6"/>`);
+  // The hood (its fan turning) over the hob (steam over the pan while cooking), and the oven under it (lit when on).
+  const hobTop = (c, p, st) => {
+    const hood = truthy(st.hood);
+    const cook = truthy(st.cooking);
+    return (
+      `<path d="M1086 0 V6 H1114 V0Z M1074 17 L1086 6 H1114 L1126 17Z" fill="url(#dh-line)"/><rect x="1072" y="17" width="56" height="3" rx="1" fill="url(#dh-line)"/>` +
+      `<g class="${hood ? "spin" : ""}"><path d="M1100 11.5 l-4 -2.6 M1100 11.5 l4 -2.6 M1100 11.5 v4.4" stroke="${c.appl}" stroke-width="1.4"/></g>` +
+      (cook
+        ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1092 33 q-3 -3 0 -6 q3 -3 0 -6"/><path d="M1100 32 q-3 -3 0 -6 q3 -3 0 -6"/><path d="M1108 33 q-3 -3 0 -6 q3 -3 0 -6"/></g>`
+        : "") +
+      `<path d="M1084 33 H1116 V37 Q1116 39 1114 39 H1086 Q1084 39 1084 37Z" fill="url(#dh-rack)"/><path d="M1116 34 H1128" stroke="${c.rack}" stroke-width="2.4"/>`
+    );
+  };
+  const ovenFront = (c, p, st) => {
+    const oven = truthy(st.oven);
+    const cook = truthy(st.cooking);
+    return (
+      `<rect x="1076" y="44" width="48" height="34" fill="url(#dh-rack)"/><circle cx="1083" cy="48" r="1.4" fill="${oven ? p.red : c.line}"/><circle cx="1117" cy="48" r="1.4" fill="${cook ? p.red : c.line}"/>` +
+      `<rect x="1080" y="55" width="40" height="19" rx="1.5" fill="${oven ? c.lampOn : c.unit}" opacity="${oven ? 0.8 : 1}"/><path d="M1082 52.5 H1118" stroke="${c.line}" stroke-width="1.6"/>` +
+      (oven ? `<rect class="pulse" x="1080" y="55" width="40" height="19" rx="1.5" fill="${p.red}" opacity="0.25"/>` : "") +
+      `<path d="M1082 64.5 H1118" stroke="${c.line}" stroke-width=".8"/>`
+    );
+  };
+  const fridge = (c) =>
+      `<rect x="1262" y="8" width="42" height="70" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1262 32 H1304" stroke="${c.line}"/><path d="M1268 16 V26 M1268 38 V52" stroke="${c.line}" stroke-width="2"/>` +
+      `<path d="M1268 78 v4 M1298 78 v4" stroke="${c.line}" stroke-width="2"/>`;
+  const kitchenCorner = (c, p, st) => {
     const on = truthy(st.lights);
-    const tv = tvState(st.tv);
-    const dishwasher = dining ? applianceOf(st, "dishwasher") : null;
-    const row = floorRow(c, p, st, dishwasher ? 834 : (dining ? 890 : 960) - (truthy(st.window) ? 8 : 0), [], dishwasher ? null : { x: dining ? 890 : 960, y: 18 });
+    return (
+      splashback(c, 1030, 138) +
+      wallUnit(c, 1032, 38) + wallUnit(c, 1130, 38) + underLight(c, on, 1034, 34) + underLight(c, on, 1132, 34) +
+      hobTop(c, p, st) +
+      `<path d="M1142 38 V29 Q1142 25 1148 25 H1152 V28" fill="none" stroke="${c.line}" stroke-width="2"/>` +
+      `<rect x="1032" y="44" width="42" height="34" fill="${c.unit}"/>` +
+      ovenFront(c, p, st) +
+      baseUnit(c, 1126, 41, 2) +
+      `<rect x="1030" y="40" width="138" height="4" rx="1" fill="url(#dh-wood)"/><rect x="1076" y="39" width="48" height="2" fill="${truthy(st.cooking) ? p.red : c.rack}"/><rect x="1134" y="38" width="28" height="3" rx="1" fill="url(#dh-line)"/>` +
+      `<g transform="translate(-277 0)">${fridge(c)}</g>` +
+      appliance(c, p, "dishwasher", applianceOf(st, "dishwasher", true), 1037.4, { y: 43.4, scale: 0.39 })
+    );
+  };
+
+  const floorLamp = (c, on) =>
+    (on ? glow(WARM, 1026, 24, 36, 30, 0.75 * warmth(c)) : "") +
+    `<path d="M1026 30 V76 M1018 78 H1034" stroke="${c.line}" stroke-width="2"/><path d="M1016 30 L1020 18 H1032 L1036 30Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><path d="M1024 19l-2 10 M1028 19l2 10" stroke="${c.wall}" opacity=".65"/>`;
+  // The windows of a living room (`windows`): sensors, or { entity, type, railing, shutter, zone } objects, left to
+  // right; what an entry leaves out comes from the scene's own keys. At most four.
+  const windowList = (st, hass, val) => {
+    if (!given(st.windows)) return null;
+    return [st.windows].flat().slice(0, 4).map((v) => {
+      const o = v && typeof v === "object" ? v : { entity: v };
+      const read = (x) => readValue(x, hass, val);
+      return {
+        ...st,
+        window: read(o.entity ?? o.state),
+        window_type: read(o.type ?? o.window_type) ?? st.window_type,
+        railing: read(o.railing) ?? st.railing,
+        shutter: read(o.shutter) ?? st.shutter,
+        zone: zoneOf(o.zone),
+      };
+    });
+  };
+  // The parts of the living & dining room, left to right (`zones`), in English or in French. The lounge is always there.
+  const zoneOf = (v) => {
+    const s = String(v ?? "").toLowerCase();
+    return /kitchen|cuisine/.test(s) ? "kitchen" : /dining|manger/.test(s) ? "dining" : /lounge|salon|living/.test(s) ? "lounge" : null;
+  };
+  const zoneList = (v) => {
+    const list = [...new Set((Array.isArray(v) ? v : String(v ?? "").split(",")).map(zoneOf).filter(Boolean))];
+    if (!list.length) return ["dining", "lounge"];
+    return list.includes("lounge") ? list : [...list, "lounge"];
+  };
+  const moved = (dx, svg) => (dx ? `<g transform="translate(${dx} 0)">${svg}</g>` : svg);
+
+  const loungeCorner = (c, st, p, mode, tv, over) =>
+    `<rect x="1060" y="76" width="130" height="4" rx="2" fill="${p.red}" opacity="0.35"/>` +
+    (given(st.aircon) && !isPortaSplit(st) ? airConditioner(c, p, st.aircon, 1140) : "") +
+    (over
+      ? roomWindow(c, mode, 1079, 7, 40, 36, closedShare(over.shutter), { ...windowState(over, mode, p), unit: null })
+      : frame(c, 1074, 14, 50, 26, mode === "dark" ? "#33405c" : "#cfe0d0") +
+        `<path d="M1078 36 L1090 26 L1098 32 L1108 22 L1120 36Z" fill="url(#dh-leaf)"/>` +
+        `<circle cx="1086" cy="22" r="3" fill="${p.amber}"/>`) +
+    `<path d="M1048 48 Q1048 42 1054 42 H1144 Q1150 42 1150 48 V60 H1048Z" fill="url(#dh-sofa)"/>` +
+    `<rect x="1042" y="54" width="12" height="20" rx="4" fill="url(#dh-sofa)"/><rect x="1144" y="54" width="12" height="20" rx="4" fill="url(#dh-sofa)"/>` +
+    `<rect x="1052" y="58" width="94" height="12" rx="3" fill="url(#dh-sofa)"/><path d="M1099 58 V70" stroke="${c.wall}" stroke-width="1" opacity="0.6"/>` +
+    `<rect x="1060" y="48" width="14" height="10" rx="3" fill="url(#dh-kid)"/><rect x="1124" y="48" width="14" height="10" rx="3" fill="url(#dh-kid3)"/>` +
+    `<path d="M1099 43V58 M1054 59H1144 M1054 66H1144 M1054 55V69 M1144 55V69" stroke="${c.wall}" opacity=".48"/><path d="M1063 51l8 4m-8 0 8-4 M1127 51l8 4m-8 0 8-4" stroke="${c.wall}" opacity=".65"/>` +
+    `<g fill="none" stroke="${c.white}" opacity=".65"><path d="M1051 52V48Q1051 45 1055 45H1143Q1147 45 1147 48V52 M1045 68V57H1051V68 M1147 68V57H1153V68 M1057 61H1096 M1102 61H1141" stroke-dasharray="2 2"/><path d="M1062 53l5 -4 5 4 -5 4Z M1126 53l5 -4 5 4 -5 4Z"/></g><path d="M1082 50h3m-1.5 -1.5v3 M1113 50h3m-1.5 -1.5v3 M1091 54h3m-1.5 -1.5v3 M1104 54h3m-1.5 -1.5v3" stroke="${c.wall}" opacity=".7"/>` +
+    `<path d="M1048 70 v6 M1150 70 v6" stroke="${c.wood}" stroke-width="2.4"/>` +
+    `<rect x="1164" y="64" width="34" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1168 68 V76 M1194 68 V76" stroke="${c.wood}" stroke-width="2"/><rect x="1176" y="60" width="8" height="4" rx="1" fill="url(#dh-clay)"/>` +
+    tvSet(c, p, mode, tv, 1210) +
+    (given(st.christmas_tree) ? christmasTree(c, p, truthy(st.christmas_tree), 1302) : plant(c, 1298, 78)) +
+    `<path d="M1166 65h9m8 1h12${given(st.christmas_tree) ? "" : " M1294 73l2 -2 2 2 2 -2 2 2"}" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/>`;
+
+  // The living rooms, laid out from the right edge: the zones, each with its windows at its left (a plain window given to
+  // the lounge goes over the sofa, in place of the picture), then the dishwasher and what stands on the floor.
+  const lounge = (c, st, p, mode, zones, narrow = false, hass = undefined, val = undefined) => {
+    const on = truthy(st.lights);
+    const dining = zones.includes("dining");
+    const listed = windowList(st, hass, val);
+    const windows = (listed || [{ ...st, zone: zones[0] }]).map((w) => ({ ...w, zone: zones.includes(w.zone) ? w.zone : isFrenchWindow(w) ? zones[0] : "lounge" }));
+    const over = listed ? windows.find((w) => w.zone === "lounge" && !isFrenchWindow(w)) : null;
+    const box = { lounge: [dining ? 1042 : 1008, 1318], dining: [938, 1034], kitchen: [985, 1168] };
+    let edge = 1326;
+    let win = null;
+    let svg = "";
+    // (what hangs from the ceiling, drawn up to it when the room is drawn smaller)
+    let hung = "";
+    const walls = [];
+    for (const zone of [...zones].reverse()) {
+      const [left, right] = box[zone];
+      const dx = edge - (win ? 14 : 8) - right;
+      edge = left + dx;
+      win = null;
+      if (zone === "dining") hung += `<path d="M${986 + dx} -30V1" stroke="${c.line}" stroke-width="1.2"/>`;
+      if (zone === "kitchen") hung += `<rect x="${1086 + dx}" y="-30" width="28" height="31" fill="url(#dh-line)"/>`;
+      svg += moved(dx, zone === "kitchen" ? kitchenCorner(c, p, st) : zone === "dining" ? diningCorner(c, on) : (dining ? "" : floorLamp(c, on)) + loungeCorner(c, st, p, mode, tvState(st.tv), over));
+      for (const w of windows.filter((one) => one.zone === zone && one !== over).reverse()) {
+        edge -= win ? 60 : 48;
+        win = { ...w, x: edge, y: 18 };
+        walls.push(win);
+      }
+    }
+    const dishwasher = dining && !zones.includes("kitchen") ? applianceOf(st, "dishwasher") : null;
+    if (dishwasher) edge -= 56;
+    const row = floorRow(c, p, win ? { ...st, window_type: win.window_type } : st, edge - (!dishwasher && truthy(win?.window) ? 8 : 0), [], dishwasher ? null : win);
+    const left = dining ? row.left : Math.min(row.left, 890);
+    // (a long row is drawn a little smaller on wide screens too, clear of the title)
+    const scale = Math.min(1, Math.floor((610 / (1310 - left)) * 100) / 100);
+    const room =
+      walls.map((w, i) => roomWindow(c, mode, w.x, w.y, 40, 42, closedShare(w.shutter), { ...windowState(w, mode, p), ...(i < walls.length - 1 ? { unit: null } : {}) })).join("") +
+      row.svg +
+      (dishwasher ? appliance(c, p, "dishwasher", dishwasher, edge) : "") +
+      svg;
     return (
       floorStrip(c) +
-      shrunk(narrow, dining ? row.left : Math.min(row.left, 890), 1310,
-      `<rect x="1060" y="76" width="130" height="4" rx="2" fill="${p.red}" opacity="0.35"/>` +
-      roomWindow(c, mode, dining ? 890 : 960, 18, 40, 42, closedShare(st.shutter), windowState(st, mode, p)) +
-      row.svg +
-      (given(st.aircon) && !isPortaSplit(st) ? airConditioner(c, p, st.aircon, 1140) : "") +
-      (dining ? (dishwasher ? appliance(c, p, "dishwasher", dishwasher, 834) : "") + diningCorner(c, on) :
-      (on ? glow(WARM, 1026, 24, 36, 30, 0.75 * warmth(c)) : "") +
-      `<path d="M1026 30 V76 M1018 78 H1034" stroke="${c.line}" stroke-width="2"/><path d="M1016 30 L1020 18 H1032 L1036 30Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><path d="M1024 19l-2 10 M1028 19l2 10" stroke="${c.wall}" opacity=".65"/>`) +
-      frame(c, 1074, 14, 50, 26, mode === "dark" ? "#33405c" : "#cfe0d0") +
-      `<path d="M1078 36 L1090 26 L1098 32 L1108 22 L1120 36Z" fill="url(#dh-leaf)"/>` +
-      `<path d="M1048 48 Q1048 42 1054 42 H1144 Q1150 42 1150 48 V60 H1048Z" fill="url(#dh-sofa)"/>` +
-      `<rect x="1042" y="54" width="12" height="20" rx="4" fill="url(#dh-sofa)"/><rect x="1144" y="54" width="12" height="20" rx="4" fill="url(#dh-sofa)"/>` +
-      `<rect x="1052" y="58" width="94" height="12" rx="3" fill="url(#dh-sofa)"/><path d="M1099 58 V70" stroke="${c.wall}" stroke-width="1" opacity="0.6"/>` +
-      `<rect x="1060" y="48" width="14" height="10" rx="3" fill="url(#dh-kid)"/><rect x="1124" y="48" width="14" height="10" rx="3" fill="url(#dh-kid3)"/>` +
-      `<path d="M1099 43V58 M1054 59H1144 M1054 66H1144 M1054 55V69 M1144 55V69" stroke="${c.wall}" opacity=".48"/><path d="M1063 51l8 4m-8 0 8-4 M1127 51l8 4m-8 0 8-4" stroke="${c.wall}" opacity=".65"/><circle cx="1086" cy="22" r="3" fill="${p.amber}"/>` +
-      `<g fill="none" stroke="${c.white}" opacity=".65"><path d="M1051 52V48Q1051 45 1055 45H1143Q1147 45 1147 48V52 M1045 68V57H1051V68 M1147 68V57H1153V68 M1057 61H1096 M1102 61H1141" stroke-dasharray="2 2"/><path d="M1062 53l5 -4 5 4 -5 4Z M1126 53l5 -4 5 4 -5 4Z"/></g><path d="M1082 50h3m-1.5 -1.5v3 M1113 50h3m-1.5 -1.5v3 M1091 54h3m-1.5 -1.5v3 M1104 54h3m-1.5 -1.5v3" stroke="${c.wall}" opacity=".7"/>` +
-      `<path d="M1048 70 v6 M1150 70 v6" stroke="${c.wood}" stroke-width="2.4"/>` +
-      `<rect x="1164" y="64" width="34" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1168 68 V76 M1194 68 V76" stroke="${c.wood}" stroke-width="2"/><rect x="1176" y="60" width="8" height="4" rx="1" fill="url(#dh-clay)"/>` +
-      tvSet(c, p, mode, tv, 1210) +
-      (given(st.christmas_tree) ? christmasTree(c, p, truthy(st.christmas_tree), 1302) : plant(c, 1298, 78)) +
-      `<path d="M1166 65h9m8 1h12${given(st.christmas_tree) ? "" : " M1294 73l2 -2 2 2 2 -2 2 2"}" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/>`) +
+      (narrow || scale === 1 ? shrunk(narrow, left, 1310, room) : `<g transform="translate(${(1310 * (1 - scale)).toFixed(1)} ${(80 * (1 - scale)).toFixed(1)}) scale(${scale})">${hung}${room}</g>`) +
       ground(c.wood)
     );
   };
@@ -1902,15 +2026,15 @@
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
-      draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, false, narrow && (["fan", "purifier"].some((k) => given(st[k])) || isPortaSplit(st))),
+      keys: ["lights", "tv", "shutter", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
+      draw: (c, st, p, mode, hass, val, narrow) => lounge(c, st, p, mode, ["lounge"], narrow && (["fan", "purifier", "windows"].some((k) => given(st[k])) || isPortaSplit(st)), hass, val),
     },
     living_dining_room: {
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
-      draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, true, narrow),
+      keys: ["lights", "tv", "shutter", "zones", "cooking", "oven", "hood", "dishwasher", "dishwasher_door", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
+      draw: (c, st, p, mode, hass, val, narrow) => lounge(c, st, p, mode, zoneList(st.zones), narrow, hass, val),
     },
     kitchen: {
       icon: "mdi:stove",
@@ -1922,41 +2046,19 @@
       draw: (c, st, p) => {
         const on = truthy(st.lights);
         const cook = truthy(st.cooking);
-        const oven = truthy(st.oven);
-        const hood = truthy(st.hood);
-        let tiles = "";
-        for (let x = 964; x <= 1246; x += 12) tiles += `<path d="M${x} 20 V40" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
-        const wallUnit = (x, w) =>
-          `<rect x="${x}" y="3" width="${w}" height="17" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M${x + w / 2} 3 V20" stroke="${c.line}"/><path d="M${x + w / 2 - 5} 13 V17 M${x + w / 2 + 5} 13 V17" stroke="${c.line}" stroke-width="1.6"/>`;
-        const lamp = (x, w) =>
-          `${on ? `<linearGradient id="under-${x}" x2="0" y2="1"><stop stop-color="${WARM}" stop-opacity="${0.75 * warmth(c)}"/><stop offset=".4" stop-color="${WARM}" stop-opacity="${0.28 * warmth(c)}"/><stop offset="1" stop-color="${WARM}" stop-opacity="${0.06 * warmth(c)}"/></linearGradient><path d="M${x} 21H${x + w}L${x + w + 3} 40H${x - 3}Z" fill="url(#under-${x})"/>` : ""}<rect x="${x}" y="20" width="${w}" height="2" fill="${on ? c.lampOn : c.line}"/>`;
-        const unit = (x, w, doors = 1) =>
-          `<rect x="${x}" y="44" width="${w}" height="34" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-          (doors === 2
-            ? `<path d="M${x + w / 2} 44 V78" stroke="${c.line}"/><path d="M${x + w / 2 - 4} 49 V56 M${x + w / 2 + 4} 49 V56" stroke="${c.line}" stroke-width="1.6"/>`
-            : `<path d="M${x} 55 H${x + w} M${x} 66 H${x + w}" stroke="${c.line}" stroke-width=".8"/><path d="M${x + w / 2 - 5} 49 H${x + w / 2 + 5} M${x + w / 2 - 5} 60 H${x + w / 2 + 5} M${x + w / 2 - 5} 71 H${x + w / 2 + 5}" stroke="${c.line}" stroke-width="1.6"/>`);
         return (
           floorStrip(c, c.floor2) +
-          `<rect x="960" y="20" width="290" height="20" fill="url(#dh-tile)"/>${tiles}<path d="M960 30 H1250" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
-          wallUnit(960, 90) + wallUnit(1150, 100) + lamp(964, 82) + lamp(1154, 92) +
-          `<path d="M1086 0 V6 H1114 V0Z M1074 17 L1086 6 H1114 L1126 17Z" fill="url(#dh-line)"/><rect x="1072" y="17" width="56" height="3" rx="1" fill="url(#dh-line)"/>` +
-          `<g class="${hood ? "spin" : ""}"><path d="M1100 11.5 l-4 -2.6 M1100 11.5 l4 -2.6 M1100 11.5 v4.4" stroke="${c.appl}" stroke-width="1.4"/></g>` +
-          (cook
-            ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1092 33 q-3 -3 0 -6 q3 -3 0 -6"/><path d="M1100 32 q-3 -3 0 -6 q3 -3 0 -6"/><path d="M1108 33 q-3 -3 0 -6 q3 -3 0 -6"/></g>`
-            : "") +
-          `<path d="M1084 33 H1116 V37 Q1116 39 1114 39 H1086 Q1084 39 1084 37Z" fill="url(#dh-rack)"/><path d="M1116 34 H1128" stroke="${c.rack}" stroke-width="2.4"/>` +
+          splashback(c, 960, 290) +
+          wallUnit(c, 960, 90) + wallUnit(c, 1150, 100) + underLight(c, on, 964, 82) + underLight(c, on, 1154, 92) +
+          hobTop(c, p, st) +
           `<path d="M1170 38 V29 Q1170 25 1176 25 H1180 V28" fill="none" stroke="${c.line}" stroke-width="2"/>` +
-          unit(962, 40, 2) +
+          baseUnit(c, 962, 40, 2) +
           `<rect x="1002" y="44" width="36" height="34" fill="${c.unit}"/>` +
-          unit(1038, 36) +
-          `<rect x="1076" y="44" width="48" height="34" fill="url(#dh-rack)"/><circle cx="1083" cy="48" r="1.4" fill="${oven ? p.red : c.line}"/><circle cx="1117" cy="48" r="1.4" fill="${cook ? p.red : c.line}"/>` +
-          `<rect x="1080" y="55" width="40" height="19" rx="1.5" fill="${oven ? c.lampOn : c.unit}" opacity="${oven ? 0.8 : 1}"/><path d="M1082 52.5 H1118" stroke="${c.line}" stroke-width="1.6"/>` +
-          (oven ? `<rect class="pulse" x="1080" y="55" width="40" height="19" rx="1.5" fill="${p.red}" opacity="0.25"/>` : "") +
-          `<path d="M1082 64.5 H1118" stroke="${c.line}" stroke-width=".8"/>` +
-          unit(1126, 40, 2) + unit(1168, 40, 2) + unit(1210, 40) +
+          baseUnit(c, 1038, 36) +
+          ovenFront(c, p, st) +
+          baseUnit(c, 1126, 40, 2) + baseUnit(c, 1168, 40, 2) + baseUnit(c, 1210, 40) +
           `<rect x="960" y="40" width="292" height="4" rx="1" fill="url(#dh-wood)"/><rect x="1076" y="39" width="48" height="2" fill="${cook ? p.red : c.rack}"/><rect x="1162" y="38" width="30" height="3" rx="1" fill="url(#dh-line)"/>` +
-          `<rect x="1262" y="8" width="42" height="70" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1262 32 H1304" stroke="${c.line}"/><path d="M1268 16 V26 M1268 38 V52" stroke="${c.line}" stroke-width="2"/>` +
-          `<path d="M1268 78 v4 M1298 78 v4" stroke="${c.line}" stroke-width="2"/>` +
+          fridge(c) +
           appliance(c, p, "dishwasher", applianceOf(st, "dishwasher", true), 1004.4, { y: 43.4, scale: 0.39 }) +
           ground(c.floorBar)
         );

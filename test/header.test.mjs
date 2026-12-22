@@ -738,6 +738,38 @@ test("the fan, purifier, air conditioner and tree only show when given, and move
   }
 });
 
+test("the living rooms take several windows, each with its own sensor", () => {
+  const hass = { states: { "binary_sensor.a": { state: "off" }, "binary_sensor.b": { state: "on" } } };
+  const panes = (svg) => (svg.match(/id="win-panes/g) || []).length;
+  for (const scene of ["living_room", "living_dining_room"]) {
+    const draw = (windows, more = {}) => dh.SCENES[scene].draw(sky("light"), { windows, ...more }, dh.PALETTE.light, "light", hass);
+    const door = (entity, more) => ({ entity, type: "french_window", ...more });
+    assert.equal(panes(draw(undefined)), 1);
+    assert.equal(panes(draw([door("binary_sensor.a"), door("binary_sensor.a"), "binary_sensor.a"])), 3);
+    assert.equal(panes(draw(Array(6).fill(door("binary_sensor.a")))), 4);
+    const closed = draw([door("binary_sensor.a"), door("binary_sensor.a")]);
+    assert.notEqual(draw([door("binary_sensor.b"), door("binary_sensor.a")]), closed);
+    assert.notEqual(draw([door("binary_sensor.b"), door("binary_sensor.a")]), draw([door("binary_sensor.a"), door("binary_sensor.b")]));
+    assert.notEqual(draw([door("binary_sensor.a", { railing: false }), door("binary_sensor.a")]), closed);
+    assert.equal(draw(["binary_sensor.a", "binary_sensor.a"], { window_type: "french_window" }), closed);
+    const ids = [...draw([door("binary_sensor.a"), door("binary_sensor.b"), "binary_sensor.a"], { zones: ["kitchen", "dining", "lounge"], lights: "on", dishwasher: "run" }).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, "duplicate id");
+  }
+});
+
+test("the parts of the living and dining room follow the order of zones", () => {
+  const draw = (zones, more = {}) => dh.SCENES.living_dining_room.draw(sky("light"), { zones, ...more }, dh.PALETTE.light, "light");
+  assert.equal(draw(["dining", "lounge"]), draw(undefined));
+  assert.equal(draw(["garage"]), draw(undefined));
+  assert.equal(draw(["cuisine", "salle à manger", "salon"]), draw(["kitchen", "dining", "lounge"]));
+  assert.equal(draw("kitchen, dining, lounge"), draw(["kitchen", "dining", "lounge"]));
+  assert.equal(draw(["kitchen", "dining"]), draw(["kitchen", "dining", "lounge"]));
+  const orders = [["kitchen", "dining", "lounge"], ["kitchen", "lounge", "dining"], ["dining", "kitchen", "lounge"], ["dining", "lounge", "kitchen"], ["lounge", "kitchen", "dining"], ["lounge", "dining", "kitchen"]].map((z) => draw(z));
+  assert.equal(new Set(orders).size, 6);
+  for (const state of [{ cooking: "on" }, { oven: "on" }, { hood: "on" }, { dishwasher: "run" }]) assert.notEqual(draw(["kitchen", "lounge"], state), draw(["kitchen", "lounge"]));
+  assert.equal(draw(undefined, { oven: "on" }), draw(undefined));
+});
+
 test("the PortaSplit replaces the wall unit, its outdoor unit behind the window", () => {
   for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "teen_room", "guest_room", "dining_room", "office"]) {
     const draw = (state, narrow) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);

@@ -136,6 +136,9 @@ export const shots = [
   // The optional TV of the bedrooms.
   ...twins("french-window", "bedroom", { header: { scene_state: { window_type: "french_window", weather: "sunny", shutter: "100" } } }),
   ...twins("french-window-single", "kids_room", { header: { scene_state: { window: "open", window_type: "french_window_single", weather: "sunny", shutter: "100" } } }),
+  ...twins("living-windows", "living_dining_room", { header: { status: { text: "Window open", color: "amber" }, scene_state: { shutter: "100", weather: "partlycloudy", windows: [{ entity: "off", type: "french_window" }, { entity: "open", type: "french_window", railing: false }, { entity: "off" }] } } }),
+  ...twins("living-zones", "living_dining_room", { header: { scene_state: { shutter: "100", weather: "sunny", zones: ["kitchen", "dining", "lounge"], windows: [{ entity: "off", type: "french_window", zone: "kitchen" }, { entity: "off", type: "french_window", zone: "lounge" }, { entity: "off" }] } } }),
+  ...twins("living-zones-reversed", "living_dining_room", { header: { scene_state: { shutter: "100", weather: "sunny", zones: ["lounge", "dining", "kitchen"], windows: [{ entity: "off", type: "french_window" }] } } }),
   ...twins("french-window-garden", "bedroom", { header: { scene_state: { window_type: "french_window", railing: false, weather: "partlycloudy", shutter: "100" } } }),
   ...twins("bedroom-tv", "bedroom", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "playing" } } }),
   ...twins("teen-tv", "teen_room", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "idle", pc: "off" } } }),
