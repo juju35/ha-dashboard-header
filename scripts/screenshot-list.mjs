@@ -130,6 +130,9 @@ export const shots = [
   // scene-home_cinema, scene-gym, scene-workshop, scene-loggia, scene-veranda, scene-heating, scene-lighting, scene-weather,
   // scene-todo, scene-updates, scene-people.
   ...Object.keys(DASHBOARDS).flatMap((scene) => twins(`scene-${scene}`, scene)),
+  // Appliances with their door open.
+  ...twins("dishwasher-open", "living_dining_room", { header: { status: { text: "Dishes to put away", color: "green" }, scene_state: { dishwasher: "finished", dishwasher_door: "open" } } }),
+  ...twins("bathroom-washer-open", "bathroom", { header: { status: { text: "Door open", color: "gray" }, scene_state: { washer: "off", washer_door: "open" } } }),
   // Compact mode, desktop and phone; folded on scroll; the illustrated header on a phone.
   // The cars scene's other layouts: the driveway (the compact is away, its spot left empty) and the station.
   ...twins("cars-driveway", "voitures", {
@@ -191,6 +194,7 @@ export const shots = [
 //   alarm-triggered   — the alarm shield and an open lock flash
 //   system-warning    — one LED of the server rack blinks
 //   energy-power      — the meter's bolt pulses on a red Tempo day
+//   dishwasher-*, bathroom-laundry* — an appliance in each of its states
 //   rain              — rain falls from the cloud, the terrace lamp is lit
 //   energy-now        — power runs from the grid and the solar panels to the house (Energy panel, `now` layout)
 export const gifs = [
@@ -200,6 +204,12 @@ export const gifs = [
   ...twins("energy-power", "energie", { header: { status: { text: "Red day", color: "red" }, scene_state: { tempo: "Rouge", power: "on" } } }),
   ...twins("rain", "exterieur", { header: { scene_state: { rain: "on", lamp: "on" } } }),
   ...twins("bathroom-steam", "bathroom", { header: { status: { text: "Humid", color: "cyan" }, scene_state: { light: "on", humidity: "82", fan: "on" } } }),
+  ...twins("dishwasher-running", "living_dining_room", { header: { status: { text: "Washing", color: "blue" }, scene_state: { dishwasher: "run" } } }),
+  ...twins("dishwasher-paused", "living_dining_room", { header: { status: { text: "Paused", color: "amber" }, scene_state: { dishwasher: "pause" } } }),
+  ...twins("dishwasher-finished", "living_dining_room", { header: { status: { text: "Done", color: "green" }, scene_state: { dishwasher: "finished" } } }),
+  ...twins("dishwasher-error", "living_dining_room", { header: { status: { text: "Error", color: "red" }, scene_state: { dishwasher: "error" } } }),
+  ...twins("bathroom-laundry", "bathroom", { header: { status: { text: "2 running", color: "cyan" }, scene_state: { washer: "run", dryer: "run" } } }),
+  ...twins("bathroom-laundry-delayed", "bathroom", { header: { status: { text: "Delayed", color: "violet" }, scene_state: { washer: "delayedstart" } } }),
   ...twins("toilet-occupied", "toilet", { header: { status: { text: "Occupied", color: "red" }, scene_state: { light: "on", occupied: "on", fan: "on" } } }),
   ...twins("bedroom-sleep", "bedroom", { header: { status: { text: "Night", color: "violet" }, scene_state: { lights: "off", shutter: "0", sleep: "on" } } }),
   ...twins("nursery-music", "nursery", { header: { status: { text: "Lullaby", color: "violet" }, scene_state: { night_light: "on", sleep: "on", music: "on" } } }),

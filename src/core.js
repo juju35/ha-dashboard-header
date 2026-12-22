@@ -121,6 +121,7 @@
   // (vehicles, people) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
   // that is active (on, cleaning, returning…), else the first one — the scene moves when one of them does.
   const LIST_KEYS = new Set(["vehicles", "people"]);
+  const APPLIANCE_KEYS = new Set(["dishwasher", "washer", "dryer"]);
   const SUM_KEYS = new Set(["updates", "tasks", "overdue"]);
   const ACTIVE = /clean|return|moving|mowing|print|heat|cool|dry|wash/;
   const combine = (key, values) => {
@@ -130,7 +131,7 @@
       const nums = seen.map(Number);
       if (nums.every(Number.isFinite)) return nums.reduce((a, b) => a + b, 0);
     }
-    return seen.find((v) => truthy(v) || ACTIVE.test(String(v).toLowerCase())) ?? seen[0];
+    return seen.find((v) => truthy(v) || (APPLIANCE_KEYS.has(key) && applianceState(v)) || ACTIVE.test(String(v).toLowerCase())) ?? seen[0];
   };
 
   // A palette name (green, amber, blue, cyan, violet, red, gray and their aliases) or any CSS color.
@@ -745,15 +746,108 @@
       '<path d="M986 49v-9m0 7 -5 -5m5 5 5 -6" stroke="#688941" fill="none"/><circle cx="986" cy="39" r="3" fill="url(#dh-kid2)"/><circle cx="991" cy="41" r="2" fill="url(#dh-kid)"/><path d="M982 46h8q4 9 -4 9t-4 -9" fill="url(#dh-clay)"/>'
     );
   };
+  // ---- Appliances (dishwasher, washing machine, dryer) ----
+  // Drawn and animated as in ha-smart-appliance-card, from the state of the machine: a programme's state (`run`,
+  // `pause`, `delayedstart`, `finished`, `actionrequired`, `error`… and their names in other integrations) or a plain
+  // on / off. Null when it is off, inactive or unknown: the machine is then left out of the scene.
+  const APPLIANCE_STATES = [
+    ["run", /^(run|running|on|true|active|in_use|cleaning|washing|drying|rinsing|spinning)$/],
+    ["pause", /^(pause|paused)$/],
+    ["delayed", /^(delayed_?start|waiting_to_start|scheduled|delay_wait)$/],
+    ["finished", /^(finished|program_ended|completed?|end|done)$/],
+    ["alert", /^(action_?required|rinse_hold)$/],
+    ["error", /^(error|failure|aborting)$/],
+    ["ready", /^ready$/],
+  ];
+  const applianceState = (v) => {
+    const s = String(v ?? "").trim().toLowerCase();
+    return APPLIANCE_STATES.find(([, re]) => re.test(s))?.[0] ?? (truthy(v) ? "run" : null);
+  };
+  // The machine as the scene shows it, from its state key and its door's (`<key>_door`), or null when there is nothing to show.
+  const applianceOf = (st, key) => {
+    const state = applianceState(st[key]);
+    const open = truthy(st[`${key}_door`]);
+    return state || open ? { state, open } : null;
+  };
+  // The state's round badge at the machine's corner: pause bars, a clock with turning hands, a check, an exclamation mark.
+  const APPLIANCE_BADGES = {
+    pause: '<path d="M-3.4 -5V5M3.4 -5V5" stroke-width="3.4"/>',
+    delayed: '<circle r="7" stroke-width="1.8"/><path class="ap-hand slow" d="M0 0V-3.6"/><path class="ap-hand" d="M0 0V-5.4" stroke-width="1.6"/>',
+    finished: '<path class="ap-check" d="M-5 .4L-1.6 4L5 -3.8" stroke-width="2.8"/>',
+    alert: '<path d="M0 -6V1M0 5.4V5.6" stroke-width="3"/>',
+    error: '<path d="M0 -6V1M0 5.4V5.6" stroke-width="3"/>',
+  };
+  // The machine in an 80 × 94 box as in the card, its feet on the floor.
+  // Its door open, it is shown even when off, with the open drawing of the card: the racks over the lowered door, or the
+  // empty drum beside the swung porthole.
+  const appliance = (c, p, kind, { state, open }, x, { y = 23, scale = 0.62 } = {}) => {
+    const color = !state ? c.line : { run: p.blue, ready: p.blue, pause: p.amber, delayed: p.violet, finished: p.green, alert: p.amber, error: p.red }[state];
+    const feet = `<path d="M10 90h9M61 90h9" stroke="${c.line}" stroke-width="4"/>`;
+    const led = (lx, w) => `<rect x="${lx}" y="8" width="19" height="8" rx="2" fill="#1d2632"/><rect class="ap-led" x="${lx + 3}" y="10.8" width="${w}" height="2.4" rx="1.2" fill="${color}"/>`;
+    const porthole = (inside) =>
+      `<circle cx="40" cy="55" r="25" fill="url(#dh-line)"/><circle cx="40" cy="55" r="21" fill="url(#dh-white)"/><clipPath id="ap-${kind}"><circle cx="40" cy="55" r="17"/></clipPath>` +
+      `<g clip-path="url(#ap-${kind})">${inside}</g><path d="M28 44a16 16 0 0 1 12 -6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><rect x="62.5" y="50" width="3" height="10" rx="1.5" fill="${c.line}"/>`;
+    const body = `<rect x="4" y="2" width="72" height="87" rx="8" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="1.4"/>`;
+    const vapor = (cls, y0, stroke) =>
+      `<g class="${cls}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round">${[26, 40, 54].map((vx) => `<path d="M${cls === "ap-heat" ? 40 + (vx - 40) / 2 : vx} ${y0}q-3 -4 0 -8t0 -8"/>`).join("")}</g>`;
+    const openDrum = () =>
+      `${feet}${body}<path d="M5 21H75" stroke="${c.line}"/><path d="M12 12h14" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/>${led(32, 9)}<circle cx="64" cy="12" r="5" fill="url(#dh-white)" stroke="${c.line}"/>` +
+      `<circle cx="42" cy="55" r="23" fill="url(#dh-line)"/><circle cx="42" cy="55" r="19" fill="url(#dh-rack)"/>` +
+      `<path d="M42 43h.1M33 49h.1M51 49h.1M36 61h.1M48 61h.1M42 67h.1" stroke="${c.line}" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<ellipse cx="11" cy="55" rx="8" ry="24" fill="url(#dh-white)" stroke="${c.line}" stroke-width="1.4"/><ellipse cx="11.5" cy="55" rx="5" ry="18" fill="#5aa9e6" opacity=".8"/>` +
+      '<path d="M9.5 42q-1.5 6 0 12" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>';
+    const plates = (xs, cy, rx, ry) => xs.map((px) => `<ellipse cx="${px}" cy="${cy}" rx="${rx}" ry="${ry}"/>`).join("");
+    const openRacks = () =>
+      `<rect x="4" y="2" width="72" height="64" rx="8" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="1.4"/>` +
+      `<path d="M12 2h56a8 8 0 0 1 8 8v9H4v-9a8 8 0 0 1 8 -8Z" fill="url(#dh-rack)"/>${led(10, 10)}` +
+      `<path d="M45 11h.1M52 11h.1M59 11h.1M67 11h.1" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<rect x="9" y="20" width="62" height="45" fill="url(#dh-unit)"/><path d="M11 37h58M11 59h58" stroke="${c.line}" stroke-width="1.8"/>` +
+      `<g fill="${c.white}" stroke="${c.line}" stroke-width=".7"><path d="M16 27h7v9h-7ZM27 27h7v9h-7ZM39 25h5v11h-5ZM49 27h7v9h-7ZM60 25h5v11h-5Z"/>${plates([17, 24, 31, 38], 49, 3, 9.5)}${plates([50, 56, 62], 51, 2.6, 7.5)}</g>` +
+      `<path d="M4 65h72l4 22H0Z" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 68h60l2.4 14H7.6Z" fill="url(#dh-line)" opacity=".4"/>` +
+      `<rect x="14" y="87" width="52" height="4" rx="2" fill="${c.line}"/>`;
+    const closed = {
+      dishwasher: () =>
+        `<ellipse class="ap-floor" cx="40" cy="92" rx="32" ry="5" fill="${color}"/>` + vapor("ap-steam", 0, p.cyan) + feet + body +
+        `<path d="M12 2h56a8 8 0 0 1 8 8v9H4v-9a8 8 0 0 1 8 -8Z" fill="url(#dh-rack)"/>${led(10, 10)}` +
+        `<path d="M45 11h.1M52 11h.1M59 11h.1M67 11h.1" stroke="${c.line}" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<rect x="14" y="24" width="52" height="5" rx="2.5" fill="url(#dh-line)"/><rect x="10" y="34" width="60" height="45" rx="4" fill="none" stroke="${c.line}" opacity=".6"/>` +
+        '<path d="M18 37l20 38M30 37l20 38" stroke="#fff" stroke-width="5" opacity=".2" stroke-linecap="round"/>' +
+        `<g class="ap-drops" fill="${p.blue}"><circle cx="24" cy="52" r="2.2"/><circle cx="40" cy="46" r="2.2"/><circle cx="56" cy="52" r="2.2"/><circle cx="32" cy="64" r="2"/><circle cx="48" cy="64" r="2"/></g>`,
+      washer: () =>
+        `<g class="ap-shake">${feet}${body}<path d="M5 21H75" stroke="${c.line}"/><path d="M12 12h14" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/>${led(32, 9)}<circle cx="64" cy="12" r="5" fill="url(#dh-white)" stroke="${c.line}"/>` +
+        porthole(
+          '<circle cx="40" cy="55" r="17" fill="#2f7fcf"/><path class="ap-wave" d="M14 58q6.5 -4 13 0t13 0 13 0 13 0V80H14Z" fill="#7fd0ff" opacity=".6"/>' +
+          '<g class="ap-drum"><circle cx="33" cy="61" r="5.5" fill="#ff8a65"/><circle cx="46" cy="63" r="4.5" fill="#fff59d"/><circle cx="41" cy="47" r="3.5" fill="#fff" opacity=".6"/><circle cx="31" cy="50" r="3" fill="#80cbc4"/></g>' +
+          '<g class="ap-bubbles" fill="#fff"><circle cx="34" cy="62" r="2"/><circle cx="44" cy="64" r="1.6"/><circle cx="39" cy="60" r="1.4"/></g>',
+        ) + "</g>",
+      dryer: () =>
+        `<g class="ap-shake">${feet}${body}<path d="M5 21H75" stroke="${c.line}"/><circle cx="16" cy="12" r="5" fill="url(#dh-white)" stroke="${c.line}"/>${led(30, 10)}<path d="M58 12h.1M65 12h.1" stroke="${c.line}" stroke-width="3.6" stroke-linecap="round"/>` +
+        porthole(
+          '<circle cx="40" cy="55" r="17" fill="#e07f24"/>' +
+          '<g class="ap-tumble"><rect x="28" y="56" width="12" height="7" rx="3.5" fill="#ffccbc" transform="rotate(-18 34 59)"/><rect x="40" y="58" width="11" height="6" rx="3" fill="#fff59d" transform="rotate(14 45 61)"/><rect x="34" y="46" width="10" height="6" rx="3" fill="#80cbc4" transform="rotate(8 39 49)"/></g>' +
+          vapor("ap-heat", 68, "#fff3e0"),
+        ) + `<path d="M28 84h24" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/></g>`,
+    }[kind];
+    const art = open ? (kind === "dishwasher" ? openRacks : openDrum)() : closed();
+    const glyph = APPLIANCE_BADGES[state];
+    return (
+      `<g class="ap ap-${state || "off"}${open ? " ap-open" : ""}" transform="translate(${x} ${y}) scale(${scale})">${art}` +
+      (state === "finished" ? `<g class="ap-sparkles" fill="${p.green}">${[[6, 0], [76, 22], [2, 44]].map(([sx, sy]) => `<path d="M${sx} ${sy - 7}l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z"/>`).join("")}</g>` : "") +
+      (glyph ? `<g transform="translate(68 78)"><g class="ap-badge"><circle r="13" fill="${color}" stroke="${c.white}" stroke-width="2"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></g></g>` : "") +
+      "</g>"
+    );
+  };
+
   const lounge = (c, st, p, mode, dining, narrow = false) => {
     const on = truthy(st.lights);
     const tv = truthy(st.tv);
+    const dishwasher = dining ? applianceOf(st, "dishwasher") : null;
     return (
       floorStrip(c) +
-      (narrow ? '<g transform="translate(1060 48) scale(.44) translate(-890 0)">' : "") +
+      (narrow ? `<g transform="${dishwasher ? "translate(1060 52) scale(.4) translate(-834 0)" : "translate(1060 48) scale(.44) translate(-890 0)"}">` : "") +
       `<rect x="1060" y="76" width="130" height="4" rx="2" fill="${p.red}" opacity="0.35"/>` +
       roomWindow(c, mode, dining ? 890 : 960, 18, 40, 42, closedShare(st.shutter)) +
-      (dining ? diningCorner(c, on) :
+      (dining ? (dishwasher ? appliance(c, p, "dishwasher", dishwasher, 834) : "") + diningCorner(c, on) :
       (on ? `<circle cx="1026" cy="26" r="18" fill="${c.lampOn}" opacity="0.22"/>` : "") +
       `<path d="M1026 30 V76 M1018 78 H1034" stroke="${c.line}" stroke-width="2"/><path d="M1016 30 L1020 18 H1032 L1036 30Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><path d="M1024 19l-2 10 M1028 19l2 10" stroke="${c.wall}" opacity=".65"/>`) +
       frame(c, 1074, 14, 50, 26, mode === "dark" ? "#33405c" : "#cfe0d0") +
@@ -1068,15 +1162,23 @@
       icon: "mdi:shower",
       accent: "cyan",
       bg: "wall2",
-      keys: ["light", "humidity", "fan"],
-      // A bathtub (steam rising when the air is humid), the sink under its mirror, a towel, the extractor fan.
-      draw: (c, st, p) => {
+      keys: ["light", "humidity", "fan", "washer", "washer_door", "dryer", "dryer_door"],
+      // A bathtub (steam rising when the air is humid), the sink under its mirror, a towel, the extractor fan; the
+      // washing machine and the dryer at the left while they are on (a single one next to the bathtub), all of it drawn smaller on phones
+      // then, clear of the title.
+      draw: (c, st, p, _mode, _hass, _val, narrow) => {
+        const washer = applianceOf(st, "washer");
+        const dryer = applianceOf(st, "dryer");
+        const small = narrow && (washer || dryer);
         let tiles = "";
         for (let x = 0; x <= 1600; x += 14) tiles += `<path d="M${x} 40 V72" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
         return (
           `<rect x="0" y="40" width="1600" height="32" fill="url(#dh-tile)"/>${tiles}<path d="M0 54 H1600" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
           floorStrip(c, c.floor2) +
+          (small ? '<g transform="translate(1060 48) scale(.44) translate(-866 0)">' : "") +
           ceilingLamp(c, 1140, truthy(st.light), 6) +
+          (washer ? appliance(c, p, "washer", washer, dryer ? 866 : 916) : "") +
+          (dryer ? appliance(c, p, "dryer", dryer, 916) : "") +
           extractor(c, 980, 22, truthy(st.fan)) +
           (humid(st.humidity)
             ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1030 50 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1050 48 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1070 50 q-5 -6 0 -12 q5 -6 0 -12"/></g>`
@@ -1090,6 +1192,7 @@
           `<rect x="1160" y="63" width="40" height="15" rx="2" fill="url(#dh-wood)"/><path d="M1180 63 V78" stroke="${c.wall2}" stroke-width="1"/>` +
           `<path d="M1226 40 H1256" stroke="${c.line}" stroke-width="2"/><rect x="1230" y="40" width="22" height="26" rx="2" fill="url(#dh-towel)"/><path d="M1230 60 H1252" stroke="#ffffff" stroke-width="1.5" opacity="0.6"/>` +
           plant(c, 1278) +
+          (small ? "</g>" : "") +
           ground(c.floorBar)
         );
       },
@@ -1582,7 +1685,7 @@
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter"],
+      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door"],
       draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, true, narrow),
     },
     kitchen: {
@@ -2785,6 +2888,43 @@
     @keyframes dh-drift { 0% { translate: 0 0; } 100% { translate: 6px 0; } }
     @keyframes dh-twinkle { 0% { opacity: 0.8; } 100% { opacity: 0.2; } }
     @keyframes dh-progress { 0% { transform: scaleX(0.3); } 100% { transform: scaleX(1); } }
+    /* Appliances, with the animations of ha-smart-appliance-card (origins in the machine's own 80 × 94 box). */
+    .ap * { transform-box: view-box; }
+    .ap-shake { transform-origin: 40px 92px; }
+    .ap-drum, .ap-tumble { transform-origin: 40px 55px; }
+    .ap-floor, .ap-steam path, .ap-heat path, .ap-drops, .ap-bubbles { opacity: 0; }
+    .ap-pause, .ap-delayed { opacity: 0.85; }
+    .ap .ap-badge, .ap .ap-hand { transform-origin: 0 0; }
+    .ap .ap-sparkles path { transform-box: fill-box; transform-origin: center; animation: ap-twinkle 1.8s ease-in-out infinite; }
+    .ap .ap-sparkles path:nth-child(2) { animation-delay: -0.6s; } .ap .ap-sparkles path:nth-child(3) { animation-delay: -1.2s; }
+    .ap-run .ap-shake { animation: ap-shake 0.3s ease-in-out infinite; }
+    .ap-run .ap-drum { animation: dh-spin 1.2s linear infinite; }
+    .ap-run .ap-wave { animation: ap-wave 0.8s ease-in-out infinite alternate; }
+    .ap-run .ap-bubbles { animation: ap-rise 1.6s ease-in infinite; }
+    .ap-run .ap-tumble { animation: ap-tumble 2.4s cubic-bezier(.45,0,.55,1) infinite; }
+    .ap-run .ap-led { animation: ap-blink 1.6s ease-in-out infinite; }
+    .ap-run .ap-floor { animation: ap-glow 2.2s ease-in-out infinite alternate; }
+    .ap-run .ap-drops { animation: ap-spray 1.1s ease-in-out infinite; }
+    .ap-run .ap-steam path { animation: ap-vapor 2.4s ease-out infinite; }
+    .ap-run .ap-heat path { animation: ap-vapor 1.8s ease-out infinite; }
+    .ap-run .ap-steam path:nth-child(2) { animation-delay: -0.8s; } .ap-run .ap-steam path:nth-child(3) { animation-delay: -1.6s; }
+    .ap-run .ap-heat path:nth-child(2) { animation-delay: -0.6s; } .ap-run .ap-heat path:nth-child(3) { animation-delay: -1.2s; }
+    .ap-pause .ap-badge { animation: ap-breathe 2s ease-in-out infinite; }
+    .ap-alert .ap-badge, .ap-error .ap-badge { animation: dh-pulse 1.6s ease-in-out infinite; }
+    .ap-delayed .ap-hand { animation: dh-spin 3s linear infinite; } .ap-delayed .ap-hand.slow { animation-duration: 36s; }
+    .ap-check { stroke-dasharray: 20; animation: ap-draw 0.5s ease-out 0.2s both; }
+    @keyframes ap-shake { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-0.6px) rotate(-0.5deg); } 75% { transform: translateX(0.6px) rotate(0.5deg); } }
+    @keyframes ap-wave { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+    @keyframes ap-rise { 0% { opacity: 0; transform: translateY(4px); } 30% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-14px); } }
+    @keyframes ap-tumble { 0% { transform: rotate(0); } 45% { transform: rotate(200deg); } 55% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+    @keyframes ap-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    @keyframes ap-glow { from { opacity: 0.2; } to { opacity: 0.55; } }
+    @keyframes ap-spray { 0%, 100% { opacity: 0; transform: translateY(6px); } 40% { opacity: 0.85; } 70% { opacity: 0.5; transform: translateY(-4px); } }
+    @keyframes ap-vapor { 0% { opacity: 0; transform: translateY(2px); } 30% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-10px); } }
+    @keyframes ap-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.88); } }
+    @keyframes ap-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+    @keyframes ap-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+    @media (prefers-reduced-motion: reduce) { .ap *, .ap .ap-sparkles path { animation: none !important; } .ap-run .ap-floor { opacity: 0.55; } }
     @media (prefers-reduced-motion: reduce) { .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
   `;
 
@@ -3021,6 +3161,6 @@
   });
   queue();
 
-  window.dashboardHeader = { VERSION, SCENES, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, runAction, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, combine, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
+  window.dashboardHeader = { VERSION, SCENES, applianceState, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, runAction, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, combine, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
   console.info(`%c DASHBOARD-HEADER %c ${VERSION} `, "color:#fff;background:#2459bd;font-weight:700", "color:#2459bd;background:#fff");
 })();

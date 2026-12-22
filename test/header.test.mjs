@@ -666,6 +666,27 @@ test("the combined living and dining room keeps the TV, lighting and shutter con
   }
 });
 
+test("the dishwasher, washing machine and dryer follow their state and their door", () => {
+  for (const [value, state] of [
+    ["run", "run"], ["on", "run"], ["Running", "run"], ["pause", "pause"], ["delayedstart", "delayed"], ["delayed_start", "delayed"],
+    ["finished", "finished"], ["actionrequired", "alert"], ["error", "error"], ["ready", "ready"],
+    ["off", null], ["inactive", null], ["unavailable", null], ["unknown", null], [undefined, null],
+  ]) assert.equal(dh.applianceState(value), state, String(value));
+  assert.equal(dh.combine("dishwasher", ["inactive", "pause"]), "pause");
+  for (const mode of ["light", "dark"]) {
+    for (const narrow of [false, true]) {
+      const draw = (scene, state) => dh.SCENES[scene].draw(sky(mode), state, dh.PALETTE[mode], mode, undefined, undefined, narrow);
+      for (const [scene, key] of [["living_dining_room", "dishwasher"], ["bathroom", "washer"], ["bathroom", "dryer"]]) {
+        assert.equal(draw(scene, { [key]: "off", [`${key}_door`]: "closed" }), draw(scene, {}));
+        assert.match(draw(scene, { [key]: "run" }), /class="ap ap-run"/);
+        assert.match(draw(scene, { [key]: "finished" }), /ap-sparkles[\s\S]*ap-check/);
+        assert.match(draw(scene, { [key]: "off", [`${key}_door`]: "open" }), /class="ap ap-off ap-open"/);
+      }
+      assert.doesNotMatch(draw("living_room", { dishwasher: "run" }), /class="ap /);
+    }
+  }
+});
+
 test("loggia lights and cover position work in both layouts", () => {
   for (const mode of ["light", "dark"]) {
     for (const narrow of [false, true]) {
