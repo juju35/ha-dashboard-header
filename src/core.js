@@ -3413,10 +3413,48 @@
     for (const type of ["lovelace_updated", "panels_updated", "themes_updated"]) conn.subscribeEvents(again, type).catch(() => {});
   };
 
+  // The page can be built after this file has run, or a dashboard rebuilt in place (its resources loaded, a slow
+  // connection): the elements around the dashboard's root are watched, so that its arrival draws the banner.
+  const hosts = { roots: [], observer: null };
+  const watchHosts = () => {
+    if (typeof MutationObserver !== "function") return;
+    const main = findMain();
+    const panels = main?.shadowRoot?.querySelectorAll("ha-panel-lovelace, ha-panel-energy") || [];
+    const roots = [document.querySelector("home-assistant"), main, ...panels].map((el) => el?.shadowRoot).filter(Boolean);
+    if (roots.length === hosts.roots.length && roots.every((r, i) => r === hosts.roots[i])) return;
+    hosts.observer?.disconnect();
+    hosts.observer = new MutationObserver(queue);
+    hosts.roots = roots;
+    for (const r of roots) hosts.observer.observe(r, { childList: true, subtree: true });
+  };
+  // What comes without any DOM change (an element's shadow root, its `hass`, the dashboard's configuration) is looked
+  // for again: every 100 ms for 5 s, then every second. Nothing runs once the page is complete.
+  const wait = { timer: null, tries: 0 };
+  const awaitPage = (root) => {
+    const main = findMain();
+    const panel = main?.shadowRoot?.querySelector("ha-panel-lovelace, ha-panel-energy");
+    const ready = root ? root.shadowRoot && root.hass && (root.localName === "ha-panel-app" || root.lovelace?.config) : main?.shadowRoot && (!panel || panel.shadowRoot);
+    if (ready) {
+      wait.tries = 0;
+      return;
+    }
+    if (wait.timer) return;
+    wait.tries += 1;
+    wait.timer = setTimeout(
+      () => {
+        wait.timer = null;
+        queue();
+      },
+      wait.tries <= 50 ? 100 : 1000,
+    );
+  };
+
   const sync = () => {
     state.queued = false;
     const lovelace = findRoot();
     const root = lovelace || findApp();
+    watchHosts();
+    awaitPage(root);
     watchBus(root?.hass);
     if (state.root && state.root !== root) deactivate(state.root);
     if (root !== state.root) {

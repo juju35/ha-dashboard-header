@@ -414,6 +414,45 @@ test("app panels: read like a dashboard block, never folding; unlisted or disabl
   assert.equal(dh.resolvePanelConfig(panels, ""), null);
 });
 
+test("a page built after the module has run is looked for until it is complete", () => {
+  const timers = [];
+  const frames = [];
+  const observed = [];
+  let host = null;
+  const late = load({
+    extra: {
+      setTimeout: (fn, ms) => timers.push({ fn, ms }),
+      requestAnimationFrame: (fn) => frames.push(fn),
+      MutationObserver: class {
+        observe(target) {
+          observed.push(target);
+        }
+        disconnect() {}
+      },
+      document: { querySelector: (q) => (q === "home-assistant" ? host : null), visibilityState: "visible" },
+    },
+  });
+  const frame = () => {
+    for (const fn of frames.splice(0)) fn();
+  };
+  frame();
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].ms, 100);
+  late.sync();
+  assert.equal(timers.length, 1, "one timer at a time");
+  // The page arrives, on a panel that is no dashboard: watched, and nothing runs any more.
+  const main = { shadowRoot: { querySelector: () => null, querySelectorAll: () => [] } };
+  host = { shadowRoot: { querySelector: () => main } };
+  timers.shift().fn();
+  frame();
+  assert.deepEqual(observed, [host.shadowRoot, main.shadowRoot]);
+  assert.equal(timers.length, 0);
+  // A dashboard's panel comes in, its content still to be made.
+  main.shadowRoot.querySelector = (q) => (q.includes("ha-panel-lovelace") ? {} : null);
+  late.sync();
+  assert.equal(timers.length, 1);
+});
+
 test("app panels: every dashboard of the sidebar is read once per connection, the default one as url_path null", async () => {
   const sent = [];
   const conn = {
