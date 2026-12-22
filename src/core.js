@@ -967,12 +967,12 @@
     const lights = [[-12, 69], [0, 70], [12, 69], [-8, 58], [8, 58], [-2, 51], [-6, 42], [6, 43], [0, 33]];
     return (
       `<g transform="translate(${x} 0)">` +
-      (on ? `<ellipse cx="0" cy="50" rx="26" ry="32" fill="${c.lampOn}" opacity=".16"/>` : "") +
       `<rect x="-3" y="70" width="6" height="7" fill="url(#dh-wood)"/><path d="M-7 76H7L5.5 82H-5.5Z" fill="url(#dh-clay)"/>` +
       `<path d="M0 44L-17 72H17Z M0 32L-13 57H13Z M0 20L-9 42H9Z" fill="${c.stars ? "#1f5a34" : "#2f7d46"}"/><path d="M0 20L9 42H5L11 57H7L17 72H4Z" fill="#000" opacity=".12"/>` +
       `<path d="M-13 66Q0 72 14 66M-9 53Q0 58 10 53M-6 39Q0 43 7 39" fill="none" stroke="${p.amber}" stroke-width="1" opacity=".75"/>` +
       balls.map(([bx, by, color]) => `<circle cx="${bx}" cy="${by}" r="1.9" fill="${color}"/>`).join("") +
-      `<g class="${on ? "fairy" : ""}">${lights.map(([lx, ly]) => `<circle cx="${lx}" cy="${ly}" r="${on ? 1.5 : 1}" fill="${on ? "#fff3b0" : c.line}"/>`).join("")}</g>` +
+      `<g class="${on ? "fairy" : ""}">${lights.map(([lx, ly]) => `<g>${on ? `<circle cx="${lx}" cy="${ly}" r="4.2" fill="url(#dh-halo)"/>` : ""}<circle cx="${lx}" cy="${ly}" r="${on ? 1.4 : 1}" fill="${on ? "#fffbe0" : c.line}"/></g>`).join("")}</g>` +
+      (on ? '<circle cx="0" cy="18" r="8.5" fill="url(#dh-halo)" opacity=".8"/>' : "") +
       `<path d="M0 12l2 4.4 4.8 .6-3.5 3.2 .9 4.7L0 22.6l-4.2 2.3 .9-4.7L-6.8 17l4.8 -.6Z" fill="${on ? "#ffd23f" : p.amber}"/></g>`
     );
   };
@@ -3056,7 +3056,7 @@
     .ac-air path:nth-child(2) { animation-delay: -0.6s; } .ac-air path:nth-child(3) { animation-delay: -1.2s; }
     .snowfall circle { animation: dh-snow 3.6s linear infinite; }
     .snowfall circle:nth-child(3n + 1) { animation-delay: -1.2s; } .snowfall circle:nth-child(3n + 2) { animation-delay: -2.4s; }
-    .fairy circle { animation: dh-pulse 1.8s ease-in-out infinite; } .fairy circle:nth-child(2n) { animation-delay: -0.9s; }
+    .fairy > g { animation: dh-pulse 1.8s ease-in-out infinite; } .fairy > g:nth-child(2n) { animation-delay: -0.9s; }
     @keyframes dh-air { 0% { opacity: 0; transform: translateY(-4px); } 35% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(6px); } }
     @keyframes dh-snow { 0% { opacity: 0; transform: translate(0, -12px); } 20%, 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-3px, 18px); } }
     /* Appliances, with the animations of ha-smart-appliance-card (origins in the machine's own 80 × 94 box). */
@@ -3096,7 +3096,7 @@
     @keyframes ap-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
     @keyframes ap-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
     @media (prefers-reduced-motion: reduce) { .ap *, .ap .ap-sparkles path { animation: none !important; } .ap-run .ap-floor { opacity: 0.55; } }
-    @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy circle, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy > g, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
   `;
 
   if (!customElements.get(TAG)) customElements.define(TAG, DashboardHeaderBanner);
