@@ -698,6 +698,19 @@ test("windows open with their sensor and show the weather, by day or by night", 
   assert.notEqual(nursery({ shutter: "0" }), nursery({ shutter: "100" }));
 });
 
+test("a French window replaces the window, with the same sensor, shutter and weather", () => {
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "guest_room", "dining_room"]) {
+    const draw = (state) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light");
+    const door = (state) => draw({ window_type: "french_window", ...state });
+    assert.notEqual(door({}), draw({}), scene);
+    for (const name of ["patio_door", "porte-fenêtre", "French window"]) assert.equal(draw({ window_type: name }), door({}), name);
+    for (const name of ["window", "", undefined]) assert.equal(draw({ window_type: name }), draw({}), String(name));
+    assert.notEqual(door({ window: "open" }), door({}));
+    assert.notEqual(door({ shutter: "30" }), door({ shutter: "100" }));
+    assert.match(door({ weather: "rainy" }), /class="rain"/);
+  }
+});
+
 test("the fan, purifier, air conditioner and tree only show when given, and move when on", () => {
   const draw = (scene, state, narrow) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
   for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "teen_room", "guest_room", "dining_room", "office"]) {

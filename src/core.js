@@ -508,7 +508,7 @@
       `<path transform="translate(${cx} ${cy}) scale(${k})" d="M-9 4a4 4 0 0 1 .6 -7.9a6 6 0 0 1 11.2 -1.2a4.6 4.6 0 0 1 6.4 4.6a2.4 2.4 0 0 1 -.6 4.5Z" fill="${night ? "#5b6a84" : grey ? "#eef2f6" : "#ffffff"}"/>`;
     const at = (fx, fy) => [x + w * fx, y + h * fy];
     const [sx, sy] = at(0.72, night ? 0.26 : 0.3);
-    const falls = (n, one) => Array.from({ length: n }, (_, i) => one(x + ((i + 0.6) * w) / n, y + h * (i % 2 ? 0.34 : 0.5))).join("");
+    const falls = (n, one) => Array.from({ length: h > 50 ? n * 2 : n }, (_, i) => one(x + (((i % n) + 0.6) * w) / n, y + h * ((i % 2 ? 0.34 : 0.5) + (h > 50 ? (i < n ? -0.14 : 0.22) : 0)))).join("");
     return (
       `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${back}"/>` +
       (grey ? "" : night
@@ -523,8 +523,15 @@
     );
   };
   // A window on the wall, what is outside behind its panes, a roller shutter down to its closed share; its two sashes
-  // swung into the room when open.
-  const roomWindow = (c, mode, x, y, w, h, shut = 0, { open = false, outside, unit = null } = {}) => {
+  // swung into the room when open. `door`: a French window, glazed down to the floor, a railing outside.
+  const roomWindow = (c, mode, x, top, w, height, shut = 0, { open = false, outside, unit = null, door = false } = {}) => {
+    const y = door ? 9 : top;
+    const h = door ? 68 : height;
+    let railing = "";
+    if (door) {
+      for (let bx = x + 5; bx < x + w - 2; bx += 5) railing += `M${bx} ${y + 43}V${y + h - 2}`;
+      railing = `<path d="${railing}M${x + 2} ${y + 43}H${x + w - 2}" stroke="${c.line}" stroke-width="1.3" fill="none" opacity=".85"/>`;
+    }
     const sh = Math.round((h - 4) * Math.max(0, Math.min(1, shut)));
     let slats = "";
     for (let yy = y + 2 + 4; yy < y + 2 + sh; yy += 4) slats += `<path d="M${x + 2} ${yy} H${x + w - 2}" stroke="${c.line}" stroke-width="0.6" opacity="0.6"/>`;
@@ -532,14 +539,16 @@
       `<path d="M${hinge} ${y + 1}L${edge} ${y - 3}V${y + h + 2}L${hinge} ${y + h - 1}Z" fill="#cfe8fa" fill-opacity=".45" stroke="url(#dh-appl)" stroke-width="2.4" stroke-linejoin="round"/><path d="M${hinge} ${y + 1}L${edge} ${y - 3}V${y + h + 2}L${hinge} ${y + h - 1}Z M${hinge} ${y + h / 2}L${edge} ${y + h / 2}" fill="none" stroke="${c.line}" stroke-width=".9" stroke-linejoin="round"/>`;
     return (
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-      `<clipPath id="win-panes"><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}"/></clipPath><g clip-path="url(#win-panes)">${windowSky(x, y, w, h, outside || outsideOf({}, mode))}${unit ? outdoorUnit(c, unit.on, x + w - 25, y + h - 20) : ""}</g>` +
-      (open ? "" : `<path d="M${x + 4} ${y + 12}l8 -8 M${x + 5} ${y + 16}l11 -11" stroke="#fff" opacity=".38"/><path d="M${x + w / 2} ${y + 2} V${y + h - 2} M${x + 2} ${y + h / 2} H${x + w - 2}" stroke="${c.appl}" stroke-width="1.6"/>`) +
+      `<clipPath id="win-panes"><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}"/></clipPath><g clip-path="url(#win-panes)">${windowSky(x, y, w, h, outside || outsideOf({}, mode))}${railing}${unit ? outdoorUnit(c, unit.on, x + w - 25, y + h - 20) : ""}</g>` +
+      (open ? "" : `<path d="M${x + 4} ${y + 12}l8 -8 M${x + 5} ${y + 16}l11 -11" stroke="#fff" opacity=".38"/><path d="M${x + w / 2} ${y + 2} V${y + h - 2}${door ? "" : ` M${x + 2} ${y + h / 2} H${x + w - 2}`}" stroke="${c.appl}" stroke-width="${door ? 3.4 : 1.6}"/>${door ? `<path d="M${x + w / 2} ${y + 2}V${y + h - 2}" stroke="${c.line}" stroke-width=".7"/><path d="M${x + w / 2 + 2.6} ${y + 35}v6" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>` : ""}`) +
       (sh > 0 ? `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${sh}" fill="url(#dh-floor2)"/>${slats}` : "") +
       `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="3" rx="1" fill="url(#dh-line)"/>` +
       (open ? sash(x + 1, x - 9) + sash(x + w - 1, x + w + 9) : "")
     );
   };
-  const windowState = (st, mode, p) => ({ open: truthy(st.window), outside: outsideOf(st, mode), unit: isPortaSplit(st) ? airState(p, st.aircon) : null });
+  // `window_type: french_window` (also patio_door, door, porte-fenêtre…).
+  const isFrenchWindow = (st) => /french|patio|door|porte/i.test(String(st.window_type ?? ""));
+  const windowState = (st, mode, p) => ({ door: isFrenchWindow(st), open: truthy(st.window), outside: outsideOf(st, mode), unit: isPortaSplit(st) ? airState(p, st.aircon) : null });
 
   // ---- Air: a standing fan, an air purifier, a wall air conditioner. Optional: drawn when their key is given. ----
   const given = (v) => v != null && v !== "";
@@ -1411,7 +1420,7 @@
       icon: "mdi:bed-king",
       accent: "violet",
       bg: "wall",
-      keys: ["lights", "shutter", "sleep", "tv", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "shutter", "sleep", "tv", "window", "window_type", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
       // A double bed between two bedside lamps, a picture above it, the window and its roller shutter; a TV at the left
       // when `tv` is given.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -1439,7 +1448,7 @@
       icon: "mdi:teddy-bear",
       accent: "violet",
       band: (mode) => ROOM[mode].babyWall,
-      keys: ["night_light", "sleep", "music", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["night_light", "sleep", "music", "shutter", "window", "window_type", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
       // A crib with its mobile (turning while the music plays), a night light on the dresser, a teddy bear, the window and its
       // roller shutter.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -1475,7 +1484,7 @@
       icon: "mdi:toy-brick",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "sleep", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "sleep", "shutter", "window", "window_type", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
       // A rocket poster, toy blocks and a toy box, a single bed with a bright duvet, a star lamp.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
         const r = ROOM[mode];
@@ -1881,14 +1890,14 @@
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model", "christmas_tree"],
+      keys: ["lights", "tv", "shutter", "window", "window_type", "weather", "sun", "fan", "purifier", "aircon", "aircon_model", "christmas_tree"],
       draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, false, narrow && (["fan", "purifier"].some((k) => given(st[k])) || isPortaSplit(st))),
     },
     living_dining_room: {
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model", "christmas_tree"],
+      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door", "window", "window_type", "weather", "sun", "fan", "purifier", "aircon", "aircon_model", "christmas_tree"],
       draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, true, narrow),
     },
     kitchen: {
@@ -1945,7 +1954,7 @@
       icon: "mdi:table-chair",
       accent: "green",
       bg: "wall",
-      keys: ["lights", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "shutter", "window", "window_type", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
       // The window and its roller shutter, a sideboard with a vase, the table and its chairs under the pendant lamp,
       // a mirror on the wall.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -2050,7 +2059,7 @@
       icon: "mdi:bed-queen",
       accent: "blue",
       bg: "wall",
-      keys: ["lights", "shutter", "occupied", "sleep", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "shutter", "occupied", "sleep", "window", "window_type", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
       // The window and its shutter, a wardrobe, a made bed with a folded towel (a suitcase beside it when a guest is
       // staying), a bedside lamp.
       draw: (c, st, p, mode, _hass, _val, narrow) => {

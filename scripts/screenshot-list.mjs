@@ -134,6 +134,7 @@ export const shots = [
   ...twins("tv-paused", "living_dining_room", { header: { status: { text: "Paused", color: "amber" }, scene_state: { tv: "paused" } } }),
   ...twins("tv-idle", "living_dining_room", { header: { status: { text: "Home screen", color: "gray" }, scene_state: { tv: "idle" } } }),
   // The optional TV of the bedrooms.
+  ...twins("french-window", "bedroom", { header: { scene_state: { window_type: "french_window", weather: "sunny", shutter: "100" } } }),
   ...twins("bedroom-tv", "bedroom", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "playing" } } }),
   ...twins("teen-tv", "teen_room", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "idle", pc: "off" } } }),
   // Appliances with their door open.
@@ -216,6 +217,7 @@ export const gifs = [
   ...twins("rain", "exterieur", { header: { scene_state: { rain: "on", lamp: "on" } } }),
   ...twins("bathroom-steam", "bathroom", { header: { status: { text: "Humid", color: "cyan" }, scene_state: { light: "on", humidity: "82", fan: "on" } } }),
   ...twins("window-rain", "living_dining_room", { header: { status: { text: "Window open", color: "amber" }, scene_state: { window: "open", weather: "rainy", tv: "off" } } }),
+  ...twins("french-window-open", "bedroom", { header: { status: { text: "Window open", color: "amber" }, scene_state: { window: "open", window_type: "french_window", weather: "rainy", shutter: "100" } } }),
   ...twins("bedroom-snow", "bedroom", { header: { status: { text: "Snow", color: "blue" }, scene_state: { weather: "snowy", sun: "above_horizon", shutter: "100" } } }),
   ...twins("living-storm", "living_room", { header: { status: { text: "Storm", color: "violet" }, scene_state: { weather: "lightning-rainy", shutter: "100" } } }),
   ...twins("air-cooling", "living_dining_room", { header: { status: { text: "Cooling", color: "blue" }, scene_state: { fan: "on", purifier: "on", aircon: "cool", tv: "off" } } }),

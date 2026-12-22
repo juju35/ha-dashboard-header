@@ -477,6 +477,7 @@ views:
         window:                    # open as soon as one of them is
           - binary_sensor.living_room_window
           - binary_sensor.patio_door
+        window_type: french_window # optional: a plain window without it
         fan: fan.living_room
         purifier: fan.air_purifier
         aircon: climate.living_room
@@ -487,6 +488,7 @@ views:
 | Key | Scenes | Shows |
 |---|---|---|
 | `window` | `living_room`, `living_dining_room`, `bedroom`, `nursery`, `kids_room`, `guest_room`, `dining_room` | The window's sashes swung open when on or `open`. |
+| `window_type` | same | `french_window` draws a French window, glazed down to the floor, in place of the window (`patio_door` and `porte-fenêtre` work too). It opens with `window` and takes the same shutter and weather. |
 | `weather` | same | The weather behind the panes, from a weather entity: sun, clouds, rain, snow, fog, lightning. |
 | `sun` | same | `sun.sun`: day or night behind the panes, whatever the theme. Without it, the theme decides. |
 | `fan` | same, plus `teen_room` and `office` | A standing fan, its blades turning when on. |
@@ -527,6 +529,7 @@ views:
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room.png" alt="Combined living and dining room" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room-dark.png" alt="Combined living and dining room, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused.png" alt="Living & dining: TV paused" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused-dark.png" alt="Living & dining: TV paused, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle.png" alt="Living & dining: TV on its home screen" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle-dark.png" alt="Living & dining: TV on its home screen, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window.png" alt="Bedroom: French window" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-dark.png" alt="Bedroom: French window, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv.png" alt="Bedroom with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv-dark.png" alt="Bedroom with its TV, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv.png" alt="Teen room with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv-dark.png" alt="Teen room with its TV, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open.png" alt="Living & dining: finished dishwasher, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open-dark.png" alt="Living & dining: finished dishwasher, door open, dark" width="420"> |
@@ -609,6 +612,7 @@ Each animated state of the scenes (still when the system asks for reduced motion
 | Rain, terrace lamp on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain.gif" alt="Rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain-dark.gif" alt="Rain, dark" width="380"> |
 | Bathroom: steam, extractor fan | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam.gif" alt="Bathroom: steam, extractor fan" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam-dark.gif" alt="Bathroom: steam, extractor fan, dark" width="380"> |
 | Living & dining: window open in the rain | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/window-rain.gif" alt="Living & dining: window open in the rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/window-rain-dark.gif" alt="Living & dining: window open in the rain, dark" width="380"> |
+| Bedroom: French window open in the rain | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-open.gif" alt="Bedroom: French window open in the rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/french-window-open-dark.gif" alt="Bedroom: French window open in the rain, dark" width="380"> |
 | Bedroom: snow behind the window | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-snow.gif" alt="Bedroom: snow behind the window" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-snow-dark.gif" alt="Bedroom: snow behind the window, dark" width="380"> |
 | Living room: storm behind the window | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-storm.gif" alt="Living room: storm behind the window" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-storm-dark.gif" alt="Living room: storm behind the window, dark" width="380"> |
 | Living & dining: fan, purifier and air conditioner cooling | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-cooling.gif" alt="Living & dining: fan, purifier and air conditioner cooling" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-cooling-dark.gif" alt="Living & dining: fan, purifier and air conditioner cooling, dark" width="380"> |
