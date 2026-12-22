@@ -790,22 +790,6 @@
     return `<g class="ap-sparkles" fill="${p.green}">${points.map(([x, y]) => `<path d="M${x} ${y - size}l${b} ${a} ${a} ${b} -${a} ${b} -${b} ${a} -${b} -${a} -${a} -${b} ${a} -${b}Z"/>`).join("")}</g>`;
   };
   const applianceClass = ({ state, open }) => `ap ap-${state || "off"}${open ? " ap-open" : ""}`;
-  // The kitchen's dishwasher, built in under the worktop (40 × 16): the same states in its low front, its racks over the
-  // lowered door when open. Always there, still when off.
-  const builtInDishwasher = (c, p, { state, open }, x, y) => {
-    const color = applianceColor(c, p, state);
-    const glasses = [6, 11, 16, 23, 28, 33].map((gx, i) => (i < 3 ? `<ellipse cx="${gx}" cy="8" rx="1.7" ry="3.4"/>` : `<rect x="${gx - 1.6}" y="5" width="3.4" height="6" rx=".8"/>`)).join("");
-    const front = open
-      ? `<rect width="40" height="16" fill="url(#dh-unit)" stroke="${c.line}"/><path d="M1 12H39" stroke="${c.line}"/><g fill="${c.white}" stroke="${c.line}" stroke-width=".4">${glasses}</g><path d="M0 14H40L43 21H-3Z" fill="url(#dh-appl)" stroke="${c.line}"/>`
-      : `<ellipse class="ap-floor" cx="20" cy="18" rx="20" ry="3" fill="${color}"/><rect width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M5 6.5H35" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>` +
-        `<g class="ap-drops" fill="${p.blue}"><circle cx="10" cy="12" r="1.1"/><circle cx="20" cy="10.5" r="1.1"/><circle cx="30" cy="12" r="1.1"/></g>`;
-    return (
-      `<g class="${applianceClass({ state, open })}" transform="translate(${x} ${y})">${front}` +
-      `<rect x=".5" y=".5" width="39" height="3.6" fill="url(#dh-rack)"/><rect class="ap-led" x="4" y="1.5" width="8" height="1.6" rx=".8" fill="${color}"/>` +
-      `<g class="ap-steam" fill="none" stroke="${p.cyan}" stroke-width="1.6" stroke-linecap="round"><path d="M12 -5q-2 -3 0 -6t0 -6"/><path d="M20 -5q-2 -3 0 -6t0 -6"/><path d="M28 -5q-2 -3 0 -6t0 -6"/></g>` +
-      applianceSparkles(p, state, [[2, -7], [38, -10], [20, -14]], 4) + applianceBadge(c, color, state, 36, 13, 0.52) + "</g>"
-    );
-  };
   // The machine in an 80 × 94 box as in the card, its feet on the floor.
   // Its door open, it is shown even when off, with the open drawing of the card: the racks over the lowered door, or the
   // empty drum beside the swung porthole.
@@ -1721,34 +1705,39 @@
         const oven = truthy(st.oven);
         const hood = truthy(st.hood);
         let tiles = "";
-        for (let x = 964; x <= 1246; x += 12) tiles += `<path d="M${x} 32 V56" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
+        for (let x = 964; x <= 1246; x += 12) tiles += `<path d="M${x} 20 V40" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
+        const wallUnit = (x, w) =>
+          `<rect x="${x}" y="3" width="${w}" height="17" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M${x + w / 2} 3 V20" stroke="${c.line}"/><path d="M${x + w / 2 - 5} 13 V17 M${x + w / 2 + 5} 13 V17" stroke="${c.line}" stroke-width="1.6"/>`;
+        const lamp = (x, w) =>
+          `${on ? `<path d="M${x} 21 L${x - 9} 40 H${x + w + 9} L${x + w} 21Z" fill="${c.lampOn}" opacity="0.14"/>` : ""}<rect x="${x}" y="20" width="${w}" height="2" fill="${on ? c.lampOn : c.line}"/>`;
+        const unit = (x, w, doors = 1) =>
+          `<rect x="${x}" y="44" width="${w}" height="34" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          (doors === 2
+            ? `<path d="M${x + w / 2} 44 V78" stroke="${c.line}"/><path d="M${x + w / 2 - 4} 49 V56 M${x + w / 2 + 4} 49 V56" stroke="${c.line}" stroke-width="1.6"/>`
+            : `<path d="M${x} 55 H${x + w} M${x} 66 H${x + w}" stroke="${c.line}" stroke-width=".8"/><path d="M${x + w / 2 - 5} 49 H${x + w / 2 + 5} M${x + w / 2 - 5} 60 H${x + w / 2 + 5} M${x + w / 2 - 5} 71 H${x + w / 2 + 5}" stroke="${c.line}" stroke-width="1.6"/>`);
         return (
           floorStrip(c, c.floor2) +
-          `<rect x="960" y="32" width="290" height="24" fill="url(#dh-tile)"/>${tiles}<path d="M960 44 H1250" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
-          `<rect x="960" y="6" width="90" height="26" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1005 6 V32" stroke="${c.line}"/><path d="M999 24 V28 M1011 24 V28" stroke="${c.line}" stroke-width="1.6"/>` +
-          `<rect x="1150" y="6" width="100" height="26" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1200 6 V32" stroke="${c.line}"/><path d="M1194 24 V28 M1206 24 V28" stroke="${c.line}" stroke-width="1.6"/>` +
-          (on ? `<path d="M962 33 L952 56 H1058 L1048 33Z M1152 33 L1142 56 H1258 L1248 33Z" fill="${c.lampOn}" opacity="0.1"/>` : "") +
-          `<rect x="964" y="32" width="82" height="2" fill="${on ? c.lampOn : c.line}"/><rect x="1154" y="32" width="92" height="2" fill="${on ? c.lampOn : c.line}"/>` +
-          `<path d="M1086 0 V12 H1114 V0Z M1074 26 L1086 12 H1114 L1126 26Z" fill="url(#dh-line)"/><rect x="1072" y="26" width="56" height="3" rx="1" fill="url(#dh-line)"/>` +
-          `<g class="${hood ? "spin" : ""}"><path d="M1100 19 l-5 -3 M1100 19 l5 -3 M1100 19 v5" stroke="${c.appl}" stroke-width="1.4"/></g>` +
+          `<rect x="960" y="20" width="290" height="20" fill="url(#dh-tile)"/>${tiles}<path d="M960 30 H1250" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
+          wallUnit(960, 90) + wallUnit(1150, 100) + lamp(964, 82) + lamp(1154, 92) +
+          `<path d="M1086 0 V6 H1114 V0Z M1074 17 L1086 6 H1114 L1126 17Z" fill="url(#dh-line)"/><rect x="1072" y="17" width="56" height="3" rx="1" fill="url(#dh-line)"/>` +
+          `<g class="${hood ? "spin" : ""}"><path d="M1100 11.5 l-4 -2.6 M1100 11.5 l4 -2.6 M1100 11.5 v4.4" stroke="${c.appl}" stroke-width="1.4"/></g>` +
           (cook
-            ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1092 50 q-4 -5 0 -10 q4 -5 0 -10"/><path d="M1100 48 q-4 -5 0 -10 q4 -5 0 -10"/><path d="M1108 50 q-4 -5 0 -10 q4 -5 0 -10"/></g>`
+            ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1092 33 q-3 -3 0 -6 q3 -3 0 -6"/><path d="M1100 32 q-3 -3 0 -6 q3 -3 0 -6"/><path d="M1108 33 q-3 -3 0 -6 q3 -3 0 -6"/></g>`
             : "") +
-          `<path d="M1084 52 H1116 V56 Q1116 58 1114 58 H1086 Q1084 58 1084 56Z" fill="url(#dh-rack)"/><path d="M1116 53 H1128" stroke="${c.rack}" stroke-width="2.4"/>` +
-          `<rect x="960" y="58" width="290" height="4" rx="1" fill="url(#dh-wood)"/>` +
-          `<rect x="1076" y="57" width="48" height="2" fill="${cook ? p.red : c.rack}"/>` +
-          `<rect x="962" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M982 62 V78" stroke="${c.line}"/>` +
-          `<rect x="1046" y="62" width="26" height="16" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-          `<rect x="1076" y="62" width="48" height="16" fill="url(#dh-rack)"/>` +
-          `<rect x="1080" y="66" width="40" height="10" rx="1" fill="${oven ? c.lampOn : c.unit}" opacity="${oven ? 0.8 : 1}"/><path d="M1082 64.5 H1118" stroke="${c.line}" stroke-width="1.2"/>` +
-          (oven ? `<rect class="pulse" x="1080" y="66" width="40" height="10" rx="1" fill="${p.red}" opacity="0.25"/>` : "") +
-          `<rect x="1126" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1146 62 V78" stroke="${c.line}"/>` +
-          `<path d="M1170 56 V48 Q1170 44 1176 44 H1180" fill="none" stroke="${c.line}" stroke-width="2"/><rect x="1166" y="56" width="26" height="3" rx="1" fill="url(#dh-line)"/>` +
-          `<rect x="1168" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1188 62 V78" stroke="${c.line}"/>` +
-          `<rect x="1210" y="62" width="40" height="16" fill="url(#dh-appl)" stroke="${c.line}"/>` +
+          `<path d="M1084 33 H1116 V37 Q1116 39 1114 39 H1086 Q1084 39 1084 37Z" fill="url(#dh-rack)"/><path d="M1116 34 H1128" stroke="${c.rack}" stroke-width="2.4"/>` +
+          `<path d="M1170 38 V29 Q1170 25 1176 25 H1180 V28" fill="none" stroke="${c.line}" stroke-width="2"/>` +
+          unit(962, 40, 2) +
+          `<rect x="1002" y="44" width="36" height="34" fill="${c.unit}"/>` +
+          unit(1038, 36) +
+          `<rect x="1076" y="44" width="48" height="34" fill="url(#dh-rack)"/><circle cx="1083" cy="48" r="1.4" fill="${oven ? p.red : c.line}"/><circle cx="1117" cy="48" r="1.4" fill="${cook ? p.red : c.line}"/>` +
+          `<rect x="1080" y="55" width="40" height="19" rx="1.5" fill="${oven ? c.lampOn : c.unit}" opacity="${oven ? 0.8 : 1}"/><path d="M1082 52.5 H1118" stroke="${c.line}" stroke-width="1.6"/>` +
+          (oven ? `<rect class="pulse" x="1080" y="55" width="40" height="19" rx="1.5" fill="${p.red}" opacity="0.25"/>` : "") +
+          `<path d="M1082 64.5 H1118" stroke="${c.line}" stroke-width=".8"/>` +
+          unit(1126, 40, 2) + unit(1168, 40, 2) + unit(1210, 40) +
+          `<rect x="960" y="40" width="292" height="4" rx="1" fill="url(#dh-wood)"/><rect x="1076" y="39" width="48" height="2" fill="${cook ? p.red : c.rack}"/><rect x="1162" y="38" width="30" height="3" rx="1" fill="url(#dh-line)"/>` +
           `<rect x="1262" y="8" width="42" height="70" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1262 32 H1304" stroke="${c.line}"/><path d="M1268 16 V26 M1268 38 V52" stroke="${c.line}" stroke-width="2"/>` +
           `<path d="M1268 78 v4 M1298 78 v4" stroke="${c.line}" stroke-width="2"/>` +
-          builtInDishwasher(c, p, applianceOf(st, "dishwasher", true), 1004, 62) +
+          appliance(c, p, "dishwasher", applianceOf(st, "dishwasher", true), 1004.4, { y: 43.4, scale: 0.39 }) +
           ground(c.floorBar)
         );
       },
