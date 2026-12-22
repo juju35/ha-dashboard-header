@@ -872,6 +872,17 @@
       : `<g opacity=".5">${art}</g><g transform="translate(${x} ${y})">${bar}<rect x="4" y="25" width="24" height="2" rx="1" fill="${p.red}"/><circle cx="29" cy="13" r="8" fill="#10151d" opacity=".78"/><path d="M26.4 9.5V16.5M31.6 9.5V16.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`;
   };
 
+  // The television on its cabinet (72 wide), lit by what it does.
+  const tvSet = (c, p, mode, state, x) =>
+    `<g transform="translate(${x} 0)">` +
+    (state ? `<ellipse cx="36" cy="38" rx="38" ry="16" fill="${p.blue}" opacity="0.14"/>` : "") +
+    `<rect x="4" y="22" width="64" height="36" rx="2" fill="url(#dh-rack)"/><rect x="7" y="25" width="58" height="30" fill="${state ? (mode === "dark" ? "#1d3550" : "#d6e6fb") : c.unit}"/>` +
+    tvPicture(p, state, 7, 25, `<path d="M7 46 Q26 34 42 42 T65 38 V55 H7Z" fill="${p.green}" opacity="0.5"/><circle cx="52" cy="33" r="3.2" fill="${p.amber}"/>`) +
+    `<rect x="0" y="62" width="72" height="14" rx="2" fill="url(#dh-wood)"/><path d="M36 62 V76" stroke="${c.wall}" stroke-width="1"/><circle cx="28" cy="69" r="1" fill="url(#dh-line)"/><circle cx="44" cy="69" r="1" fill="url(#dh-line)"/>` +
+    `<path d="M5 65h21m-16 8h19m16 -8h21m-20 8h16 M11 37l9 -9m-6 13 13 -13" stroke="${c.paper}" fill="none" opacity=".44"/><circle cx="62" cy="56.5" r=".8" fill="${state ? p.green : p.red}"/></g>`;
+  // Phones: the furniture drawn smaller, from `left` on, clear of the title.
+  const shrunk = (small, left, svg) => (small ? `<g transform="translate(1060 48) scale(.44) translate(${-left} 0)">${svg}</g>` : svg);
+
   const lounge = (c, st, p, mode, dining, narrow = false) => {
     const on = truthy(st.lights);
     const tv = tvState(st.tv);
@@ -894,12 +905,9 @@
       `<g fill="none" stroke="${c.white}" opacity=".65"><path d="M1051 52V48Q1051 45 1055 45H1143Q1147 45 1147 48V52 M1045 68V57H1051V68 M1147 68V57H1153V68 M1057 61H1096 M1102 61H1141" stroke-dasharray="2 2"/><path d="M1062 53l5 -4 5 4 -5 4Z M1126 53l5 -4 5 4 -5 4Z"/></g><path d="M1082 50h3m-1.5 -1.5v3 M1113 50h3m-1.5 -1.5v3 M1091 54h3m-1.5 -1.5v3 M1104 54h3m-1.5 -1.5v3" stroke="${c.wall}" opacity=".7"/>` +
       `<path d="M1048 70 v6 M1150 70 v6" stroke="${c.wood}" stroke-width="2.4"/>` +
       `<rect x="1164" y="64" width="34" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1168 68 V76 M1194 68 V76" stroke="${c.wood}" stroke-width="2"/><rect x="1176" y="60" width="8" height="4" rx="1" fill="url(#dh-clay)"/>` +
-      (tv ? `<ellipse cx="1246" cy="38" rx="38" ry="16" fill="${p.blue}" opacity="0.14"/>` : "") +
-      `<rect x="1214" y="22" width="64" height="36" rx="2" fill="url(#dh-rack)"/><rect x="1217" y="25" width="58" height="30" fill="${tv ? (mode === "dark" ? "#1d3550" : "#d6e6fb") : c.unit}"/>` +
-      tvPicture(p, tv, 1217, 25, `<path d="M1217 46 Q1236 34 1252 42 T1275 38 V55 H1217Z" fill="${p.green}" opacity="0.5"/><circle cx="1262" cy="33" r="3.2" fill="${p.amber}"/>`) +
-      `<rect x="1210" y="62" width="72" height="14" rx="2" fill="url(#dh-wood)"/><path d="M1246 62 V76" stroke="${c.wall}" stroke-width="1"/><circle cx="1238" cy="69" r="1" fill="url(#dh-line)"/><circle cx="1254" cy="69" r="1" fill="url(#dh-line)"/>` +
+      tvSet(c, p, mode, tv, 1210) +
       plant(c, 1298, 78) +
-      `<path d="M1215 65h21m-16 8h19m16 -8h21m-20 8h16 M1166 65h9m8 1h12 M1294 73l2 -2 2 2 2 -2 2 2 M1221 37l9 -9m-6 13 13 -13" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/><circle cx="1272" cy="56.5" r=".8" fill="${tv ? p.green : p.red}"/>` +
+      `<path d="M1166 65h9m8 1h12 M1294 73l2 -2 2 2 2 -2 2 2" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/>` +
       (narrow ? "</g>" : "") +
       ground(c.wood)
     );
@@ -1260,12 +1268,16 @@
       icon: "mdi:bed-king",
       accent: "violet",
       bg: "wall",
-      keys: ["lights", "shutter", "sleep"],
-      // A double bed between two bedside lamps, a picture above it, the window and its roller shutter.
-      draw: (c, st, p, mode) => {
+      keys: ["lights", "shutter", "sleep", "tv"],
+      // A double bed between two bedside lamps, a picture above it, the window and its roller shutter; a TV at the left
+      // when `tv` is given.
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const on = truthy(st.lights);
+        const hasTv = st.tv != null && st.tv !== "";
         return (
           floorStrip(c) +
+          shrunk(narrow && hasTv, 874,
+          (hasTv ? tvSet(c, p, mode, tvState(st.tv), 874) : "") +
           roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter)) +
           `<rect x="1022" y="58" width="26" height="18" rx="2" fill="url(#dh-wood)"/><path d="M1022 66 H1048" stroke="${c.wall}" stroke-width="1"/>` +
           tableLamp(c, 1035, 56, on) +
@@ -1274,7 +1286,7 @@
           bed(c, 1058, 176, ROOM[mode].duvet, { pillows: 2 }) +
           `<rect x="1244" y="58" width="26" height="18" rx="2" fill="url(#dh-wood)"/><path d="M1244 66 H1270" stroke="${c.wall}" stroke-width="1"/>` +
           tableLamp(c, 1257, 56, on) +
-          (truthy(st.sleep) ? sleepZ(1092, 44, p.violet) : "") +
+          (truthy(st.sleep) ? sleepZ(1092, 44, p.violet) : "")) +
           ground(c.wood)
         );
       },
@@ -1339,15 +1351,19 @@
       icon: "mdi:gamepad-variant",
       accent: "violet",
       bg: "wall2",
-      keys: ["lights", "pc", "led"],
-      // A desk with a gaming PC (screen lit when on), its chair, a LED strip along the ceiling in its color, a bed.
-      draw: (c, st, p, mode) => {
+      keys: ["lights", "pc", "led", "tv"],
+      // A desk with a gaming PC (screen lit when on), its chair, a LED strip along the ceiling in its color, a bed; a
+      // TV at the left when `tv` is given.
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const r = ROOM[mode];
         const pc = truthy(st.pc);
         const ledColor = lightColor(st.led, mode, p.violet);
+        const hasTv = st.tv != null && st.tv !== "";
         return (
           floorStrip(c, c.floor2) +
           (ledColor ? `<rect x="0" y="0" width="1600" height="22" fill="${esc(ledColor)}" opacity="0.12"/><rect x="0" y="2" width="1600" height="3" fill="${esc(ledColor)}"/>` : `<rect x="0" y="2" width="1600" height="3" fill="url(#dh-line)" opacity="0.5"/>`) +
+          shrunk(narrow && hasTv, 892,
+          (hasTv ? tvSet(c, p, mode, tvState(st.tv), 892) : "") +
           ceilingLamp(c, 1220, truthy(st.lights), 8) +
           frame(c, 982, 18, 28, 38, mode === "dark" ? "#2e2347" : "#efe7fb") +
           `<path d="M988 50 L996 24 L1004 50 M990 44 H1002" fill="none" stroke="${r.teen}" stroke-width="2"/>` +
@@ -1360,7 +1376,7 @@
           `<rect x="1054" y="60" width="30" height="3" rx="1.5" fill="url(#dh-line)"/>` +
           `<path d="M1150 40 Q1150 34 1158 34 H1164 Q1170 34 1170 40 V62 H1150Z" fill="url(#dh-teen)"/><rect x="1146" y="62" width="28" height="5" rx="2" fill="url(#dh-teen)"/><path d="M1160 67 V76 M1150 78 H1170" stroke="${c.line}" stroke-width="2.4"/>` +
           bed(c, 1196, 92, r.teen, { pillows: 1, foot: false }) +
-          `<path d="M1260 52 a6 6 0 0 1 12 0" fill="none" stroke="${c.rack}" stroke-width="2"/><rect x="1258" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/><rect x="1270" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/>` +
+          `<path d="M1260 52 a6 6 0 0 1 12 0" fill="none" stroke="${c.rack}" stroke-width="2"/><rect x="1258" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/><rect x="1270" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/>`) +
           ground(c.floorBar)
         );
       },

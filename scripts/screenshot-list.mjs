@@ -133,6 +133,9 @@ export const shots = [
   // The TV paused, and on its home screen.
   ...twins("tv-paused", "living_dining_room", { header: { status: { text: "Paused", color: "amber" }, scene_state: { tv: "paused" } } }),
   ...twins("tv-idle", "living_dining_room", { header: { status: { text: "Home screen", color: "gray" }, scene_state: { tv: "idle" } } }),
+  // The optional TV of the bedrooms.
+  ...twins("bedroom-tv", "bedroom", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "playing" } } }),
+  ...twins("teen-tv", "teen_room", { header: { status: { text: "TV on", color: "blue" }, scene_state: { tv: "idle", pc: "off" } } }),
   // Appliances with their door open.
   ...twins("dishwasher-open", "living_dining_room", { header: { status: { text: "Dishes to put away", color: "green" }, scene_state: { dishwasher: "finished", dishwasher_door: "open" } } }),
   ...twins("bathroom-washer-open", "bathroom", { header: { status: { text: "Door open", color: "gray" }, scene_state: { washer: "off", washer_door: "open" } } }),

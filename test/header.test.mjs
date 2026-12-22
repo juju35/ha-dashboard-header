@@ -681,6 +681,19 @@ test("the TV shows whether it plays, is paused, idle, on or off", () => {
   }
 });
 
+test("the bedrooms have a TV only when it is given", () => {
+  for (const scene of ["bedroom", "teen_room"]) {
+    for (const narrow of [false, true]) {
+      const draw = (state) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
+      assert.equal(draw({ tv: "" }), draw({}));
+      assert.notEqual(draw({ tv: "off" }), draw({}));
+      assert.equal(draw({ tv: "unavailable" }), draw({ tv: "off" }));
+      assert.match(draw({ tv: "playing" }), /class="progress"/);
+      assert.equal(/scale\(\.44\)/.test(draw({ tv: "off" })), narrow);
+    }
+  }
+});
+
 test("the dishwasher, washing machine and dryer follow their state and their door", () => {
   for (const [value, state] of [
     ["run", "run"], ["on", "run"], ["Running", "run"], ["pause", "pause"], ["delayedstart", "delayed"], ["delayed_start", "delayed"],

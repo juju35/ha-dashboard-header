@@ -327,6 +327,7 @@ dashboard_header:
 | `bedroom` | `lights` | The bedside lamps are lit. |
 | | `shutter` | The roller shutter: a cover position (100 = open) or `open` / `closed`. |
 | | `sleep` | "zZ" rise over the bed when on. |
+| | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
 | `nursery` | `night_light` | The night light glows on the dresser. |
 | | `sleep` | "zZ" rise over the crib. |
 | | `music` | The mobile sways over the crib. |
@@ -334,6 +335,7 @@ dashboard_header:
 | `teen_room` | `lights` | The ceiling light is on. |
 | | `pc` | The screen and the PC's LEDs light up. |
 | | `led` | The LED strip along the ceiling in this color (a palette name or CSS color; violet when simply on). |
+| | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
 | `garage` | `door` | The sectional door raised to its position (`open`, `closed`, `opening` / `closing` pulsing, or a cover position). |
 | | `car` | The car inside (default), or its empty spot when off. |
 | | `light` | The ceiling light is on. |
@@ -488,6 +490,8 @@ With its door `open` (or on), the machine is drawn open, even when it is off.
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room.png" alt="Combined living and dining room" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room-dark.png" alt="Combined living and dining room, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused.png" alt="Living & dining: TV paused" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused-dark.png" alt="Living & dining: TV paused, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle.png" alt="Living & dining: TV on its home screen" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle-dark.png" alt="Living & dining: TV on its home screen, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv.png" alt="Bedroom with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-tv-dark.png" alt="Bedroom with its TV, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv.png" alt="Teen room with its TV" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/teen-tv-dark.png" alt="Teen room with its TV, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open.png" alt="Living & dining: finished dishwasher, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open-dark.png" alt="Living & dining: finished dishwasher, door open, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-washer-open.png" alt="Bathroom: washing machine off, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-washer-open-dark.png" alt="Bathroom: washing machine off, door open, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/laundry-open.png" alt="Laundry: washing machine and dryer open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/laundry-open-dark.png" alt="Laundry: washing machine and dryer open, dark" width="420"> |
