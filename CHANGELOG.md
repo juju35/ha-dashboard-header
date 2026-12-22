@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0 - 2026-12-22
+
+### Features
+- Open the windows of the rooms with their sensors (`window`), and show the real weather (`weather`) and day or night (`sun`) behind the panes.
+- Add an optional fan, air purifier and air conditioner to the rooms (`fan`, `purifier`, `aircon`), animated while they run.
+- Add an optional Christmas tree to the living rooms (`christmas_tree`).
+
 ## 2.2.0 - 2026-12-22
 
 ### Features

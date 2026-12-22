@@ -485,23 +485,98 @@
     `<rect x="0" y="72" width="1600" height="14" fill="url(#dh-${fill === c.floor2 ? "floor2" : fill === c.wood ? "wood" : fill === c.asphalt ? "asphalt" : "floor"})"/>` +
     '<path d="M0 72.5H1600" stroke="#fff" opacity=".35"/>' +
     (fill === c.asphalt ? "" : `<path d="M0 80H1600 ${Array.from({ length: 24 }, (_, i) => `M${70 * i} 72v8m35 0v6`).join(" ")}" stroke="#3b241b" opacity=".14" stroke-width=".8"/>`);
-  // A window on the wall: day or night outside (the theme), a roller shutter down to its closed share.
-  const roomWindow = (c, mode, x, y, w, h, shut = 0) => {
-    const night = mode === "dark";
-    const out = night ? "#16223a" : "#bcdcf5";
+  // What is behind the panes: `weather` (a weather entity's state) and `sun` (sun.sun: day or night whatever the theme).
+  // Without them, a clear sky, by day or by night as the theme.
+  const outsideOf = (st, mode) => {
+    const w = String(st.weather ?? "").toLowerCase();
+    const sun = String(st.sun ?? "").toLowerCase();
+    const night = /below/.test(sun) || (!/above/.test(sun) && (mode === "dark" || w === "clear-night"));
+    const sky =
+      /lightning|thunder|orage/.test(w) ? "storm"
+      : /snow|hail|neige|gr[eê]le/.test(w) ? "snow"
+      : /rain|pouring|pluie|averse/.test(w) ? "rain"
+      : /fog|mist|brouillard|brume/.test(w) ? "fog"
+      : /partly|windy|exceptional/.test(w) ? "partly"
+      : /cloud|overcast|nuage|couvert/.test(w) ? "cloudy"
+      : "clear";
+    return { night, sky };
+  };
+  const windowSky = (x, y, w, h, { night, sky }) => {
+    const grey = !/clear|partly/.test(sky);
+    const back = night ? (grey ? "#222d40" : "#16223a") : grey ? "#a7b7c7" : "#bcdcf5";
+    const cloud = (cx, cy, k) =>
+      `<path transform="translate(${cx} ${cy}) scale(${k})" d="M-9 4a4 4 0 0 1 .6 -7.9a6 6 0 0 1 11.2 -1.2a4.6 4.6 0 0 1 6.4 4.6a2.4 2.4 0 0 1 -.6 4.5Z" fill="${night ? "#5b6a84" : grey ? "#eef2f6" : "#ffffff"}"/>`;
+    const at = (fx, fy) => [x + w * fx, y + h * fy];
+    const [sx, sy] = at(0.72, night ? 0.26 : 0.3);
+    const falls = (n, one) => Array.from({ length: n }, (_, i) => one(x + ((i + 0.6) * w) / n, y + h * (i % 2 ? 0.34 : 0.5))).join("");
+    return (
+      `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${back}"/>` +
+      (grey ? "" : night
+        ? `<circle cx="${x + w * 0.3}" cy="${y + h * 0.3}" r="0.9" fill="#ffffff"/><circle cx="${x + w * 0.7}" cy="${y + h * 0.5}" r="0.8" fill="#ffffff"/><circle cx="${sx}" cy="${sy}" r="3.2" fill="#f3eed2"/>`
+        : `<circle cx="${sx}" cy="${sy}" r="3.6" fill="#ffd65a"/>`) +
+      (sky === "partly" ? cloud(...at(0.5, 0.42), 0.8) : "") +
+      (grey && sky !== "fog" ? cloud(...at(0.34, 0.3), 0.95) + cloud(...at(0.7, 0.22), 0.8) : "") +
+      (sky === "fog" ? `<path d="M${x + 5} ${y + h * 0.3}H${x + w - 8}M${x + 9} ${y + h * 0.45}H${x + w - 4}M${x + 4} ${y + h * 0.62}H${x + w - 9}M${x + 8} ${y + h * 0.78}H${x + w - 5}" stroke="${night ? "#7d8aa0" : "#f4f7fa"}" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>` : "") +
+      (sky === "rain" || sky === "storm" ? `<g class="rain" stroke="${night ? "#8fc3ee" : "#2f7fc4"}" stroke-width="1.3" stroke-linecap="round">${falls(6, (fx, fy) => `<path d="M${fx.toFixed(1)} ${fy.toFixed(1)}l-1.4 5"/>`)}</g>` : "") +
+      (sky === "snow" ? `<g class="snowfall" fill="#ffffff">${falls(7, (fx, fy) => `<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="1.3"/>`)}</g>` : "") +
+      (sky === "storm" ? `<path class="blink" d="M${x + w * 0.52} ${y + h * 0.34}l-5 9h4l-3 8l8 -11h-4l3 -6Z" fill="#ffd23f"/>` : "")
+    );
+  };
+  // A window on the wall, what is outside behind its panes, a roller shutter down to its closed share; its two sashes
+  // swung into the room when open.
+  const roomWindow = (c, mode, x, y, w, h, shut = 0, { open = false, outside } = {}) => {
     const sh = Math.round((h - 4) * Math.max(0, Math.min(1, shut)));
     let slats = "";
     for (let yy = y + 2 + 4; yy < y + 2 + sh; yy += 4) slats += `<path d="M${x + 2} ${yy} H${x + w - 2}" stroke="${c.line}" stroke-width="0.6" opacity="0.6"/>`;
+    const sash = (hinge, edge) =>
+      `<path d="M${hinge} ${y + 1}L${edge} ${y - 3}V${y + h + 2}L${hinge} ${y + h - 1}Z" fill="#cfe8fa" fill-opacity=".45" stroke="url(#dh-appl)" stroke-width="2.4" stroke-linejoin="round"/><path d="M${hinge} ${y + 1}L${edge} ${y - 3}V${y + h + 2}L${hinge} ${y + h - 1}Z M${hinge} ${y + h / 2}L${edge} ${y + h / 2}" fill="none" stroke="${c.line}" stroke-width=".9" stroke-linejoin="round"/>`;
     return (
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/>` +
-      `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${out}"/><path d="M${x+4} ${y+12}l8 -8 M${x+5} ${y+16}l11 -11" stroke="#fff" opacity=".38"/>` +
-      (night
-        ? `<circle cx="${x + w * 0.3}" cy="${y + h * 0.3}" r="0.9" fill="#ffffff"/><circle cx="${x + w * 0.7}" cy="${y + h * 0.5}" r="0.8" fill="#ffffff"/><circle cx="${x + w * 0.72}" cy="${y + h * 0.26}" r="3.2" fill="#f3eed2"/>`
-        : `<circle cx="${x + w * 0.72}" cy="${y + h * 0.3}" r="3.6" fill="#ffd65a"/>`) +
-      `<path d="M${x + w / 2} ${y + 2} V${y + h - 2} M${x + 2} ${y + h / 2} H${x + w - 2}" stroke="${c.appl}" stroke-width="1.6"/>` +
+      `<clipPath id="win-panes"><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}"/></clipPath><g clip-path="url(#win-panes)">${windowSky(x, y, w, h, outside || outsideOf({}, mode))}</g>` +
+      (open ? "" : `<path d="M${x + 4} ${y + 12}l8 -8 M${x + 5} ${y + 16}l11 -11" stroke="#fff" opacity=".38"/><path d="M${x + w / 2} ${y + 2} V${y + h - 2} M${x + 2} ${y + h / 2} H${x + w - 2}" stroke="${c.appl}" stroke-width="1.6"/>`) +
       (sh > 0 ? `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${sh}" fill="url(#dh-floor2)"/>${slats}` : "") +
-      `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="3" rx="1" fill="url(#dh-line)"/>`
+      `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="3" rx="1" fill="url(#dh-line)"/>` +
+      (open ? sash(x + 1, x - 9) + sash(x + w - 1, x + w + 9) : "")
     );
+  };
+  const windowState = (st, mode) => ({ open: truthy(st.window), outside: outsideOf(st, mode) });
+
+  // ---- Air: a standing fan, an air purifier, a wall air conditioner. Optional: drawn when their key is given. ----
+  const given = (v) => v != null && v !== "";
+  const standingFan = (c, p, on, x) =>
+    `<g transform="translate(${x} 0)"><path d="M14 44V76" stroke="${c.line}" stroke-width="2.6"/><path d="M4 78Q4 74 14 74T24 78Z" fill="url(#dh-line)"/><rect x="11.5" y="52" width="5" height="7" rx="1.5" fill="url(#dh-white)" stroke="${c.line}" stroke-width=".6"/><circle cx="14" cy="55.5" r="1" fill="${on ? p.green : c.line}"/>` +
+    `<circle cx="14" cy="32" r="13.5" fill="url(#dh-white)" fill-opacity=".55" stroke="${c.line}" stroke-width="1.4"/>` +
+    `<g class="${on ? "spin" : ""}"><circle cx="14" cy="32" r="11.5" fill="none"/>${[0, 120, 240].map((a) => `<path d="M14 32C10 27 10 22 14 20.6C19 21 19.5 27 14 32Z" fill="${on ? p.cyan : c.line}" opacity=".8" transform="rotate(${a} 14 32)"/>`).join("")}</g>` +
+    `<circle cx="14" cy="32" r="8" fill="none" stroke="${c.line}" stroke-width=".7" opacity=".7"/><path d="M14 18.5V45.5M.5 32H27.5M4.5 22.5L23.5 41.5M23.5 22.5L4.5 41.5" stroke="${c.line}" stroke-width=".5" opacity=".6"/><circle cx="14" cy="32" r="2.6" fill="url(#dh-line)"/></g>`;
+  const purifier = (c, p, on, x) =>
+    `<g transform="translate(${x} 0)">` +
+    (on ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="1.8" stroke-linecap="round"><path d="M5 34q-3 -4 0 -8t0 -7"/><path d="M11 33q-3 -4 0 -8t0 -7"/><path d="M17 34q-3 -4 0 -8t0 -7"/></g>` : "") +
+    `<rect x="0" y="38" width="22" height="40" rx="6" fill="url(#dh-white)" stroke="${c.line}"/><ellipse cx="11" cy="40.5" rx="8" ry="2.2" fill="url(#dh-rack)"/>` +
+    `<circle cx="11" cy="49" r="3.6" fill="url(#dh-rack)"/><circle class="${on ? "pulse" : ""}" cx="11" cy="49" r="2" fill="${on ? p.green : c.line}"/>` +
+    `<path d="M4 58h14M4 62h14M4 66h14M4 70h14" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.2 2.6"/></g>`;
+  const airConditioner = (c, p, value, x, y = 7) => {
+    const s = String(value ?? "").toLowerCase();
+    const on = truthy(value) || /cool|heat|dry|fan|auto|running/.test(s);
+    const color = !on ? c.line : /^heat(ing)?$/.test(s) ? p.red : /dry/.test(s) ? p.amber : p.blue;
+    return (
+      `<g transform="translate(${x} ${y})">` +
+      (on ? `<g class="ac-air" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round"><path d="M10 16q-3 3 0 6t0 6"/><path d="M23 16q-3 3 0 6t0 6"/><path d="M36 16q-3 3 0 6t0 6"/></g>` : "") +
+      `<rect width="46" height="14" rx="4" fill="url(#dh-white)" stroke="${c.line}"/><path d="M4 5H42" stroke="${c.line}" stroke-width=".7" opacity=".6"/>` +
+      `<rect x="4" y="${on ? 10.5 : 11}" width="38" height="${on ? 3 : 1.4}" rx=".7" fill="${on ? "url(#dh-rack)" : c.line}"/><circle cx="40" cy="7.6" r="1.1" fill="${color}"/></g>`
+    );
+  };
+  // The optional things standing on the floor, laid out from the scene's left edge outwards.
+  const floorRow = (c, p, st, edge, first = []) => {
+    const items = [...first];
+    if (given(st.purifier)) items.push([22, (x) => purifier(c, p, truthy(st.purifier), x)]);
+    if (given(st.fan)) items.push([28, (x) => standingFan(c, p, truthy(st.fan), x)]);
+    let left = edge;
+    let svg = "";
+    for (const [width, draw] of items) {
+      left -= width + 10;
+      svg += draw(left);
+    }
+    return { svg, left };
   };
   // A ceiling light hanging from the top edge: a cone of warm light when on.
   const ceilingLamp = (c, x, on, len = 14) =>
@@ -880,18 +955,40 @@
     tvPicture(p, state, 7, 25, `<path d="M7 46 Q26 34 42 42 T65 38 V55 H7Z" fill="${p.green}" opacity="0.5"/><circle cx="52" cy="33" r="3.2" fill="${p.amber}"/>`) +
     `<rect x="0" y="62" width="72" height="14" rx="2" fill="url(#dh-wood)"/><path d="M36 62 V76" stroke="${c.wall}" stroke-width="1"/><circle cx="28" cy="69" r="1" fill="url(#dh-line)"/><circle cx="44" cy="69" r="1" fill="url(#dh-line)"/>` +
     `<path d="M5 65h21m-16 8h19m16 -8h21m-20 8h16 M11 37l9 -9m-6 13 13 -13" stroke="${c.paper}" fill="none" opacity=".44"/><circle cx="62" cy="56.5" r=".8" fill="${state ? p.green : p.red}"/></g>`;
-  // Phones: the furniture drawn smaller, from `left` on, clear of the title.
-  const shrunk = (small, left, svg) => (small ? `<g transform="translate(1060 48) scale(.44) translate(${-left} 0)">${svg}</g>` : svg);
+  // Phones: the furniture from `left` to `right` drawn smaller, clear of the title.
+  const shrunk = (small, left, right, svg) => {
+    if (!small) return svg;
+    const scale = Math.min(0.44, Math.floor(19000 / (right - left)) / 100);
+    return `<g transform="translate(1060 ${Math.round(88 - 90 * scale)}) scale(${scale}) translate(${-left} 0)">${svg}</g>`;
+  };
+  // A decorated fir tree, its lights twinkling when on.
+  const christmasTree = (c, p, on, x) => {
+    const balls = [[-7, 66, p.red], [6, 68, p.amber], [0, 58, p.blue], [-5, 50, p.amber], [6, 52, p.red], [1, 43, p.violet], [-3, 36, p.red], [4, 35, p.amber]];
+    const lights = [[-12, 69], [0, 70], [12, 69], [-8, 58], [8, 58], [-2, 51], [-6, 42], [6, 43], [0, 33]];
+    return (
+      `<g transform="translate(${x} 0)">` +
+      (on ? `<ellipse cx="0" cy="50" rx="26" ry="32" fill="${c.lampOn}" opacity=".16"/>` : "") +
+      `<rect x="-3" y="70" width="6" height="7" fill="url(#dh-wood)"/><path d="M-7 76H7L5.5 82H-5.5Z" fill="url(#dh-clay)"/>` +
+      `<path d="M0 44L-17 72H17Z M0 32L-13 57H13Z M0 20L-9 42H9Z" fill="${c.stars ? "#1f5a34" : "#2f7d46"}"/><path d="M0 20L9 42H5L11 57H7L17 72H4Z" fill="#000" opacity=".12"/>` +
+      `<path d="M-13 66Q0 72 14 66M-9 53Q0 58 10 53M-6 39Q0 43 7 39" fill="none" stroke="${p.amber}" stroke-width="1" opacity=".75"/>` +
+      balls.map(([bx, by, color]) => `<circle cx="${bx}" cy="${by}" r="1.9" fill="${color}"/>`).join("") +
+      `<g class="${on ? "fairy" : ""}">${lights.map(([lx, ly]) => `<circle cx="${lx}" cy="${ly}" r="${on ? 1.5 : 1}" fill="${on ? "#fff3b0" : c.line}"/>`).join("")}</g>` +
+      `<path d="M0 12l2 4.4 4.8 .6-3.5 3.2 .9 4.7L0 22.6l-4.2 2.3 .9-4.7L-6.8 17l4.8 -.6Z" fill="${on ? "#ffd23f" : p.amber}"/></g>`
+    );
+  };
 
   const lounge = (c, st, p, mode, dining, narrow = false) => {
     const on = truthy(st.lights);
     const tv = tvState(st.tv);
     const dishwasher = dining ? applianceOf(st, "dishwasher") : null;
+    const row = floorRow(c, p, st, dishwasher ? 834 : (dining ? 890 : 960) - (truthy(st.window) ? 8 : 0));
     return (
       floorStrip(c) +
-      (narrow ? `<g transform="${dishwasher ? "translate(1060 52) scale(.4) translate(-834 0)" : "translate(1060 48) scale(.44) translate(-890 0)"}">` : "") +
+      shrunk(narrow, dining ? row.left : Math.min(row.left, 890), 1310,
       `<rect x="1060" y="76" width="130" height="4" rx="2" fill="${p.red}" opacity="0.35"/>` +
-      roomWindow(c, mode, dining ? 890 : 960, 18, 40, 42, closedShare(st.shutter)) +
+      roomWindow(c, mode, dining ? 890 : 960, 18, 40, 42, closedShare(st.shutter), windowState(st, mode)) +
+      row.svg +
+      (given(st.aircon) ? airConditioner(c, p, st.aircon, 1140) : "") +
       (dining ? (dishwasher ? appliance(c, p, "dishwasher", dishwasher, 834) : "") + diningCorner(c, on) :
       (on ? `<circle cx="1026" cy="26" r="18" fill="${c.lampOn}" opacity="0.22"/>` : "") +
       `<path d="M1026 30 V76 M1018 78 H1034" stroke="${c.line}" stroke-width="2"/><path d="M1016 30 L1020 18 H1032 L1036 30Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><path d="M1024 19l-2 10 M1028 19l2 10" stroke="${c.wall}" opacity=".65"/>`) +
@@ -906,9 +1003,8 @@
       `<path d="M1048 70 v6 M1150 70 v6" stroke="${c.wood}" stroke-width="2.4"/>` +
       `<rect x="1164" y="64" width="34" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1168 68 V76 M1194 68 V76" stroke="${c.wood}" stroke-width="2"/><rect x="1176" y="60" width="8" height="4" rx="1" fill="url(#dh-clay)"/>` +
       tvSet(c, p, mode, tv, 1210) +
-      plant(c, 1298, 78) +
-      `<path d="M1166 65h9m8 1h12 M1294 73l2 -2 2 2 2 -2 2 2" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/>` +
-      (narrow ? "</g>" : "") +
+      (given(st.christmas_tree) ? christmasTree(c, p, truthy(st.christmas_tree), 1302) : plant(c, 1298, 78)) +
+      `<path d="M1166 65h9m8 1h12${given(st.christmas_tree) ? "" : " M1294 73l2 -2 2 2 2 -2 2 2"}" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/>`) +
       ground(c.wood)
     );
   };
@@ -1217,7 +1313,7 @@
         return (
           `<rect x="0" y="40" width="1600" height="32" fill="url(#dh-tile)"/>${tiles}<path d="M0 54 H1600" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
           floorStrip(c, c.floor2) +
-          (small ? '<g transform="translate(1060 48) scale(.44) translate(-866 0)">' : "") +
+          shrunk(small, 866, 1290,
           ceilingLamp(c, 1140, truthy(st.light), 6) +
           (washer ? appliance(c, p, "washer", washer, dryer ? 866 : 916) : "") +
           (dryer ? appliance(c, p, "dryer", dryer, 916) : "") +
@@ -1233,8 +1329,7 @@
           `<rect x="1156" y="58" width="48" height="5" rx="2" fill="url(#dh-bath)" stroke="${c.line}"/><path d="M1180 58 V53 H1186" fill="none" stroke="${c.line}" stroke-width="2"/>` +
           `<rect x="1160" y="63" width="40" height="15" rx="2" fill="url(#dh-wood)"/><path d="M1180 63 V78" stroke="${c.wall2}" stroke-width="1"/>` +
           `<path d="M1226 40 H1256" stroke="${c.line}" stroke-width="2"/><rect x="1230" y="40" width="22" height="26" rx="2" fill="url(#dh-towel)"/><path d="M1230 60 H1252" stroke="#ffffff" stroke-width="1.5" opacity="0.6"/>` +
-          plant(c, 1278) +
-          (small ? "</g>" : "") +
+          plant(c, 1278)) +
           ground(c.floorBar)
         );
       },
@@ -1268,17 +1363,18 @@
       icon: "mdi:bed-king",
       accent: "violet",
       bg: "wall",
-      keys: ["lights", "shutter", "sleep", "tv"],
+      keys: ["lights", "shutter", "sleep", "tv", "window", "weather", "sun", "fan", "purifier", "aircon"],
       // A double bed between two bedside lamps, a picture above it, the window and its roller shutter; a TV at the left
       // when `tv` is given.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
         const on = truthy(st.lights);
-        const hasTv = st.tv != null && st.tv !== "";
+        const row = floorRow(c, p, st, 956, given(st.tv) ? [[72, (x) => tvSet(c, p, mode, tvState(st.tv), x)]] : []);
         return (
           floorStrip(c) +
-          shrunk(narrow && hasTv, 874,
-          (hasTv ? tvSet(c, p, mode, tvState(st.tv), 874) : "") +
-          roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter)) +
+          shrunk(narrow && row.svg !== "", row.left, 1270,
+          row.svg +
+          (given(st.aircon) ? airConditioner(c, p, st.aircon, 1042) : "") +
+          roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter), windowState(st, mode)) +
           `<rect x="1022" y="58" width="26" height="18" rx="2" fill="url(#dh-wood)"/><path d="M1022 66 H1048" stroke="${c.wall}" stroke-width="1"/>` +
           tableLamp(c, 1035, 56, on) +
           frame(c, 1112, 18, 46, 26, mode === "dark" ? "#33405c" : "#cfe0d0") +
@@ -1295,14 +1391,19 @@
       icon: "mdi:teddy-bear",
       accent: "violet",
       band: (mode) => ROOM[mode].babyWall,
-      keys: ["night_light", "sleep", "music"],
+      keys: ["night_light", "sleep", "music", "window", "weather", "sun", "fan", "purifier", "aircon"],
       // A crib with its mobile (turning while the music plays), a night light on the dresser, a teddy bear.
-      draw: (c, st, p) => {
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const glow = truthy(st.night_light);
         let bars = "";
         for (let x = 1076; x <= 1176; x += 8) bars += `<path d="M${x} 52 V74" stroke="${c.white}" stroke-width="2.4"/>`;
+        const row = floorRow(c, p, st, given(st.window) ? 922 : 980);
         return (
           floorStrip(c) +
+          shrunk(narrow && (row.svg !== "" || given(st.window)), row.left, 1290,
+          row.svg +
+          (given(st.window) ? roomWindow(c, mode, 934, 20, 34, 36, 0, windowState(st, mode)) : "") +
+          (given(st.aircon) ? airConditioner(c, p, st.aircon, 1168) : "") +
           `<g fill="url(#dh-baby)" opacity="0.9"><path d="M990 26 l2 5 5 0.5 -4 3 1.5 5 -4.5 -3 -4.5 3 1.5 -5 -4 -3 5 -0.5z"/><path d="M1020 44 l1.5 3.5 3.5 0.4 -2.8 2 1 3.5 -3.2 -2 -3.2 2 1 -3.5 -2.8 -2 3.5 -0.4z"/><circle cx="1240" cy="20" r="3"/></g>` +
           `<path d="M1126 0 V10" stroke="${c.line}" stroke-width="1"/>` +
           `<g class="${truthy(st.music) ? "sway" : ""}"><path d="M1106 12 H1146 M1106 12 V24 M1126 12 V28 M1146 12 V22" stroke="${c.line}" stroke-width="1" fill="none"/>` +
@@ -1316,7 +1417,7 @@
           `<path d="M1222 54 Q1222 38 1230 38 Q1238 38 1238 54Z" fill="${glow ? c.lampOn : c.lamp}"/>` +
           `<g fill="url(#dh-wood)"><circle cx="1278" cy="70" r="7"/><circle cx="1278" cy="58" r="5.5"/><circle cx="1273.5" cy="53.5" r="2.2"/><circle cx="1282.5" cy="53.5" r="2.2"/></g>` +
           `<circle cx="1278" cy="70" r="3.5" fill="url(#dh-baby)"/>` +
-          (truthy(st.sleep) ? sleepZ(1150, 46, p.violet) : "") +
+          (truthy(st.sleep) ? sleepZ(1150, 46, p.violet) : "")) +
           ground(c.wood)
         );
       },
@@ -1325,14 +1426,18 @@
       icon: "mdi:toy-brick",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "sleep", "shutter"],
+      keys: ["lights", "sleep", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon"],
       // A rocket poster, toy blocks and a toy box, a single bed with a bright duvet, a star lamp.
-      draw: (c, st, p, mode) => {
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const r = ROOM[mode];
         const on = truthy(st.lights);
+        const row = floorRow(c, p, st, truthy(st.window) ? 954 : 960);
         return (
           floorStrip(c) +
-          roomWindow(c, mode, 960, 22, 34, 34, closedShare(st.shutter)) +
+          shrunk(narrow && row.svg !== "", row.left, 1296,
+          row.svg +
+          (given(st.aircon) ? airConditioner(c, p, st.aircon, 1090) : "") +
+          roomWindow(c, mode, 960, 22, 34, 34, closedShare(st.shutter), windowState(st, mode)) +
           frame(c, 1022, 16, 30, 38, mode === "dark" ? "#16223a" : "#dfeefc") +
           `<path d="M1037 22 Q1043 30 1043 40 H1031 Q1031 30 1037 22Z" fill="url(#dh-kid2)"/><circle cx="1037" cy="32" r="2.2" fill="url(#dh-glassWin)"/>` +
           `<path d="M1031 40 l-3 6 h4 Z M1043 40 l3 6 h-4 Z" fill="url(#dh-kid3)"/><path d="M1035 42 l2 6 l2 -6z" fill="${p.amber}"/>` +
@@ -1342,7 +1447,7 @@
           bed(c, 1150, 116, r.kid, { pillows: 1 }) +
           (on ? `<circle cx="1284" cy="44" r="12" fill="${c.lampOn}" opacity="0.25"/>` : "") +
           `<path d="M1284 36 l2.4 5 5.4 0.6 -4 3.6 1.2 5.3 -5 -2.8 -5 2.8 1.2 -5.3 -4 -3.6 5.4 -0.6z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>` +
-          (truthy(st.sleep) ? sleepZ(1180, 46, p.amber) : "") +
+          (truthy(st.sleep) ? sleepZ(1180, 46, p.amber) : "")) +
           ground(c.wood)
         );
       },
@@ -1351,19 +1456,20 @@
       icon: "mdi:gamepad-variant",
       accent: "violet",
       bg: "wall2",
-      keys: ["lights", "pc", "led", "tv"],
+      keys: ["lights", "pc", "led", "tv", "fan", "purifier", "aircon"],
       // A desk with a gaming PC (screen lit when on), its chair, a LED strip along the ceiling in its color, a bed; a
       // TV at the left when `tv` is given.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
         const r = ROOM[mode];
         const pc = truthy(st.pc);
         const ledColor = lightColor(st.led, mode, p.violet);
-        const hasTv = st.tv != null && st.tv !== "";
+        const row = floorRow(c, p, st, 974, given(st.tv) ? [[72, (x) => tvSet(c, p, mode, tvState(st.tv), x)]] : []);
         return (
           floorStrip(c, c.floor2) +
           (ledColor ? `<rect x="0" y="0" width="1600" height="22" fill="${esc(ledColor)}" opacity="0.12"/><rect x="0" y="2" width="1600" height="3" fill="${esc(ledColor)}"/>` : `<rect x="0" y="2" width="1600" height="3" fill="url(#dh-line)" opacity="0.5"/>`) +
-          shrunk(narrow && hasTv, 892,
-          (hasTv ? tvSet(c, p, mode, tvState(st.tv), 892) : "") +
+          shrunk(narrow && row.svg !== "", row.left, 1290,
+          row.svg +
+          (given(st.aircon) ? airConditioner(c, p, st.aircon, 1132, 10) : "") +
           ceilingLamp(c, 1220, truthy(st.lights), 8) +
           frame(c, 982, 18, 28, 38, mode === "dark" ? "#2e2347" : "#efe7fb") +
           `<path d="M988 50 L996 24 L1004 50 M990 44 H1002" fill="none" stroke="${r.teen}" stroke-width="2"/>` +
@@ -1452,10 +1558,10 @@
       icon: "mdi:desk",
       accent: "blue",
       bg: "wall",
-      keys: ["pc", "lamp", "busy"],
+      keys: ["pc", "lamp", "busy", "fan", "purifier", "aircon"],
       // A bookcase, a desk with two screens (lit when the computer is on), its lamp and chair, a plant, an "on air"
       // light over the desk during a call.
-      draw: (c, st, p, mode) => {
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const pc = truthy(st.pc);
         const busy = truthy(st.busy);
         const screen = pc ? (mode === "dark" ? "#1d3550" : "#d6e6fb") : c.unit;
@@ -1463,8 +1569,12 @@
         let shelf = "";
         for (const [row, y] of [[0, 24], [1, 44], [2, 64]])
           for (let i = 0; i < 5; i++) shelf += `<rect x="${978 + i * 8 + (row % 2) * 2}" y="${y - (i % 2 ? 12 : 14)}" width="6" height="${i % 2 ? 12 : 14}" fill="${books[(i + row * 2) % books.length]}" opacity="0.8"/>`;
+        const row = floorRow(c, p, st, 972);
         return (
           floorStrip(c) +
+          shrunk(narrow && row.svg !== "", row.left, 1282,
+          row.svg +
+          (given(st.aircon) ? airConditioner(c, p, st.aircon, 1038) : "") +
           `<rect x="972" y="8" width="52" height="70" rx="2" fill="url(#dh-wood)"/>` +
           [24, 44, 64].map((y) => `<rect x="974" y="${y}" width="48" height="2" fill="${c.wall}"/>`).join("") +
           shelf +
@@ -1481,7 +1591,7 @@
           tableLamp(c, 1194, 62, truthy(st.lamp)) +
           `<rect x="1108" y="59" width="32" height="3" rx="1.5" fill="url(#dh-line)"/>` +
           `<path d="M1218 42 Q1218 36 1226 36 H1232 Q1238 36 1238 42 V62 H1218Z" fill="url(#dh-rack)"/><rect x="1214" y="62" width="28" height="5" rx="2" fill="url(#dh-rack)"/><path d="M1228 67 V76 M1218 78 H1238" stroke="${c.line}" stroke-width="2.4"/>` +
-          plant(c, 1270, 78) +
+          plant(c, 1270, 78)) +
           ground(c.wood)
         );
       },
@@ -1722,14 +1832,14 @@
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter"],
-      draw: (c, st, p, mode) => lounge(c, st, p, mode, false),
+      keys: ["lights", "tv", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon", "christmas_tree"],
+      draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, false, narrow && ["fan", "purifier"].some((k) => given(st[k]))),
     },
     living_dining_room: {
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door"],
+      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door", "window", "weather", "sun", "fan", "purifier", "aircon", "christmas_tree"],
       draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, true, narrow),
     },
     kitchen: {
@@ -1786,16 +1896,20 @@
       icon: "mdi:table-chair",
       accent: "green",
       bg: "wall",
-      keys: ["lights", "shutter"],
+      keys: ["lights", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon"],
       // The window and its roller shutter, a sideboard with a vase, the table and its chairs under the pendant lamp,
       // a mirror on the wall.
-      draw: (c, st, p, mode) => {
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const on = truthy(st.lights);
         const chair = (x, flip) =>
           `<path d="M${x} 78 V46" stroke="${c.wood}" stroke-width="3"/><path d="M${x} 62 H${x + (flip ? -16 : 16)} V78" fill="none" stroke="${c.wood}" stroke-width="3"/>`;
+        const row = floorRow(c, p, st, truthy(st.window) ? 954 : 960);
         return (
           floorStrip(c) +
-          roomWindow(c, mode, 960, 18, 40, 42, closedShare(st.shutter)) +
+          shrunk(narrow && row.svg !== "", row.left, 1282,
+          row.svg +
+          (given(st.aircon) ? airConditioner(c, p, st.aircon, 1086) : "") +
+          roomWindow(c, mode, 960, 18, 40, 42, closedShare(st.shutter), windowState(st, mode)) +
           `<rect x="1016" y="52" width="56" height="26" rx="2" fill="url(#dh-wood)"/><path d="M1016 64 H1072 M1044 52 V78" stroke="${c.wall}" stroke-width="1"/>` +
           `<path d="M1030 52 Q1024 42 1030 36 H1036 Q1042 42 1036 52Z" fill="${p.blue}" opacity="0.7"/><path d="M1033 36 V28" stroke="${c.tree}" stroke-width="1.4"/><circle cx="1033" cy="27" r="3" fill="${p.red}" opacity="0.8"/>` +
           `<ellipse cx="1060" cy="34" rx="10" ry="14" fill="url(#dh-glassWin)" stroke="${c.wood}" stroke-width="2.5"/>` +
@@ -1807,7 +1921,7 @@
           `<path d="M1168 56 V46" stroke="${c.white}" stroke-width="2.4"/>` +
           (on ? `<circle cx="1168" cy="44" r="4" fill="${c.lampOn}" opacity="0.5"/>` : "") +
           `<path d="M1166.5 46 Q1168 42 1169.5 46Z" fill="${on ? p.amber : c.line}"/>` +
-          plant(c, 1270, 78) +
+          plant(c, 1270, 78)) +
           ground(c.wood)
         );
       },
@@ -1887,15 +2001,19 @@
       icon: "mdi:bed-queen",
       accent: "blue",
       bg: "wall",
-      keys: ["lights", "shutter", "occupied", "sleep"],
+      keys: ["lights", "shutter", "occupied", "sleep", "window", "weather", "sun", "fan", "purifier", "aircon"],
       // The window and its shutter, a wardrobe, a made bed with a folded towel (a suitcase beside it when a guest is
       // staying), a bedside lamp.
-      draw: (c, st, p, mode) => {
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const r = ROOM[mode];
         const guest = truthy(st.occupied);
+        const row = floorRow(c, p, st, truthy(st.window) ? 954 : 960);
         return (
           floorStrip(c) +
-          roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter)) +
+          shrunk(narrow && row.svg !== "", row.left, 1292,
+          row.svg +
+          (given(st.aircon) ? airConditioner(c, p, st.aircon, 1086) : "") +
+          roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter), windowState(st, mode)) +
           `<rect x="1018" y="12" width="44" height="66" rx="2" fill="url(#dh-wood)"/><path d="M1040 12 V78" stroke="${c.wall}" stroke-width="1"/><path d="M1036 42 V50 M1044 42 V50" stroke="${c.line}" stroke-width="1.6"/>` +
           `<rect x="1080" y="58" width="24" height="18" rx="2" fill="url(#dh-wood)"/>` +
           tableLamp(c, 1092, 56, truthy(st.lights)) +
@@ -1906,7 +2024,7 @@
           (guest
             ? `<rect x="1262" y="48" width="30" height="28" rx="4" fill="${p.red}" opacity="0.85"/><path d="M1270 48 V42 H1284 V48" fill="none" stroke="${c.line}" stroke-width="2"/><path d="M1262 58 H1292" stroke="${c.white}" stroke-width="1.2" opacity="0.6"/><circle cx="1268" cy="78" r="1.8" fill="url(#dh-line)"/><circle cx="1286" cy="78" r="1.8" fill="url(#dh-line)"/>`
             : plant(c, 1278, 78)) +
-          (truthy(st.sleep) ? sleepZ(1150, 46, p.blue) : "") +
+          (truthy(st.sleep) ? sleepZ(1150, 46, p.blue) : "")) +
           ground(c.wood)
         );
       },
@@ -2934,6 +3052,13 @@
     @keyframes dh-drift { 0% { translate: 0 0; } 100% { translate: 6px 0; } }
     @keyframes dh-twinkle { 0% { opacity: 0.8; } 100% { opacity: 0.2; } }
     @keyframes dh-progress { 0% { transform: scaleX(0.3); } 100% { transform: scaleX(1); } }
+    .ac-air path { animation: dh-air 1.8s ease-out infinite; }
+    .ac-air path:nth-child(2) { animation-delay: -0.6s; } .ac-air path:nth-child(3) { animation-delay: -1.2s; }
+    .snowfall circle { animation: dh-snow 3.6s linear infinite; }
+    .snowfall circle:nth-child(3n + 1) { animation-delay: -1.2s; } .snowfall circle:nth-child(3n + 2) { animation-delay: -2.4s; }
+    .fairy circle { animation: dh-pulse 1.8s ease-in-out infinite; } .fairy circle:nth-child(2n) { animation-delay: -0.9s; }
+    @keyframes dh-air { 0% { opacity: 0; transform: translateY(-4px); } 35% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(6px); } }
+    @keyframes dh-snow { 0% { opacity: 0; transform: translate(0, -12px); } 20%, 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-3px, 18px); } }
     /* Appliances, with the animations of ha-smart-appliance-card (origins in the machine's own 80 × 94 box). */
     .ap * { transform-box: view-box; }
     .ap-shake { transform-origin: 40px 92px; }
@@ -2971,7 +3096,7 @@
     @keyframes ap-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
     @keyframes ap-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
     @media (prefers-reduced-motion: reduce) { .ap *, .ap .ap-sparkles path { animation: none !important; } .ap-run .ap-floor { opacity: 0.55; } }
-    @media (prefers-reduced-motion: reduce) { .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy circle, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
   `;
 
   if (!customElements.get(TAG)) customElements.define(TAG, DashboardHeaderBanner);
