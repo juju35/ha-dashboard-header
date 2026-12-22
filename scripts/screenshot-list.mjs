@@ -219,6 +219,7 @@ export const gifs = [
   ...twins("bedroom-snow", "bedroom", { header: { status: { text: "Snow", color: "blue" }, scene_state: { weather: "snowy", sun: "above_horizon", shutter: "100" } } }),
   ...twins("living-storm", "living_room", { header: { status: { text: "Storm", color: "violet" }, scene_state: { weather: "lightning-rainy", shutter: "100" } } }),
   ...twins("air-cooling", "living_dining_room", { header: { status: { text: "Cooling", color: "blue" }, scene_state: { fan: "on", purifier: "on", aircon: "cool", tv: "off" } } }),
+  ...twins("portasplit-cooling", "living_dining_room", { header: { status: { text: "Cooling", color: "blue" }, scene_state: { aircon: "cool", aircon_model: "portasplit", weather: "sunny", shutter: "100" } } }),
   ...twins("air-heating", "bedroom", { header: { status: { text: "Heating", color: "red" }, scene_state: { aircon: "heat" } } }),
   ...twins("christmas-tree", "living_room", { header: { status: { text: "Merry Christmas", color: "green" }, scene_state: { christmas_tree: "on", weather: "snowy", shutter: "100" } } }),
   ...twins("tv-playing", "living_dining_room", { header: { status: { text: "Playing", color: "blue" }, scene_state: { tv: "playing" } } }),
