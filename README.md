@@ -32,7 +32,7 @@
 - **Subviews**: the header follows into subviews, with a back button (Home Assistant's own, `back_path` included), the subview's title and icon, and the dashboard's title as a breadcrumb.
 - **App panels too**: add-on pages of the sidebar (Terminal & SSH, File editor…) can get a banner above the app.
 - **Energy panel**: a layout per tab — grid, gas and water today; the Linky in its Tempo color with solar panels and battery; live power running to the house.
-- Phones: the scene moves under the buttons, the status becomes a dot, tabs scroll.
+- Phones: a room keeps its main pieces and shows what is going on in it, the status becomes a dot, tabs scroll; an optional taller band (`phone_height: tall`) puts the scene under the title and the buttons.
 - Designed for the [ha-neutral](https://github.com/juju35/ha-neutral) theme, works with any theme.
 
 ## Prerequisites
@@ -175,6 +175,7 @@ views:
 |---|---|---|
 | `scene` | `maison` | The illustration: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur`, a room (`living_room`, `living_dining_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`), `entrance`, `entryway`, `garden`, `pool`, `loggia`, `veranda`, a page by kind (`heating`, `lighting`, `weather`, `todo`, `updates`, `people`), or `none` (band without a picture). English and French aliases accepted. |
 | `mode` | `illustrated` | `illustrated` (90 px band and text tabs), `compact` (64 px bar, pill tabs) or `auto` (compact where Home Assistant lays the page out for a phone, illustrated elsewhere; follows rotation and resizing). |
+| `phone_height` | `normal` | Height of the illustrated band on phones: `normal` (90 px) or `tall` (118 px: the scene is larger, under the title and the buttons). Computers and tablets are not changed. |
 | `compact_below` | — | With `mode: auto`: switch to compact under this window width, in px (e.g. `600`), instead of Home Assistant's phone layout. |
 | `collapse_on_scroll` | `true` | Illustrated mode: fold to the compact bar once the page scrolls, unfold at the top. |
 | `title` | dashboard title | Text, entity id or template. |
@@ -628,6 +629,19 @@ at the left of the room and a plain one over the sofa (give it a `side` to put i
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-dark.png" alt="Phone, illustrated, dark" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/compact-phone-dark.png" alt="Phone, compact, dark" width="260"> |
 
 ### Subviews
+
+On a phone a room is drawn with two or three pieces of furniture, plus what is going on in it: an open window, a running
+machine, a TV or a fan that is on, a light. Five things at most. `phone_height: tall` gives the scene more room:
+
+```yaml
+dashboard_header:
+  phone_height: tall
+```
+
+| Normal, quiet | Normal, busy | Tall, quiet | Tall, busy |
+|:---:|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-room.png" alt="Phone, quiet room" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-room-busy.png" alt="Phone, busy room" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-tall.png" alt="Phone, tall band, quiet room" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-tall-busy.png" alt="Phone, tall band, busy room" width="260"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-room-dark.png" alt="Phone, quiet room, dark" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-room-busy-dark.png" alt="Phone, busy room, dark" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-tall-dark.png" alt="Phone, tall band, quiet room, dark" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-tall-busy-dark.png" alt="Phone, tall band, busy room, dark" width="260"> |
 
 Illustrated on a computer, and `mode: auto` on a phone:
 

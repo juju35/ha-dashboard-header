@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0 - 2026-12-22
+
+### Features
+- Draw fewer things on phones: a room keeps two or three pieces of furniture, plus what is going on in it (an open window, a running machine, a TV, a fan or a light that is on), five at most.
+- Add `phone_height: tall`, a taller band on phones (118 px instead of 90) with a larger scene under the title and the buttons.
+
 ## 2.3.1 - 2026-12-22
 
 ### Fixes
