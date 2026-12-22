@@ -1074,6 +1074,10 @@
     );
   };
 
+  // The optional keys shared by the rooms.
+  const WINDOW_KEYS = ["window", "window_type", "railing", "weather", "sun"];
+  const AIR_KEYS = ["fan", "purifier", "aircon", "aircon_model"];
+
   const SCENES = {
     maison: {
       icon: "mdi:home-assistant",
@@ -1428,7 +1432,7 @@
       icon: "mdi:bed-king",
       accent: "violet",
       bg: "wall",
-      keys: ["lights", "shutter", "sleep", "tv", "window", "window_type", "railing", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "shutter", "sleep", "tv", ...WINDOW_KEYS, ...AIR_KEYS],
       // A double bed between two bedside lamps, a picture above it, the window and its roller shutter; a TV at the left
       // when `tv` is given.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -1456,7 +1460,7 @@
       icon: "mdi:teddy-bear",
       accent: "violet",
       band: (mode) => ROOM[mode].babyWall,
-      keys: ["night_light", "sleep", "music", "shutter", "window", "window_type", "railing", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["night_light", "sleep", "music", "shutter", ...WINDOW_KEYS, ...AIR_KEYS],
       // A crib with its mobile (turning while the music plays), a night light on the dresser, a teddy bear, the window and its
       // roller shutter.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -1492,7 +1496,7 @@
       icon: "mdi:toy-brick",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "sleep", "shutter", "window", "window_type", "railing", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "sleep", "shutter", ...WINDOW_KEYS, ...AIR_KEYS],
       // A rocket poster, toy blocks and a toy box, a single bed with a bright duvet, a star lamp.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
         const r = ROOM[mode];
@@ -1522,7 +1526,7 @@
       icon: "mdi:gamepad-variant",
       accent: "violet",
       bg: "wall2",
-      keys: ["lights", "pc", "led", "tv", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "pc", "led", "tv", ...AIR_KEYS],
       // A desk with a gaming PC (screen lit when on), its chair, a LED strip along the ceiling in its color, a bed; a
       // TV at the left when `tv` is given.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -1624,7 +1628,7 @@
       icon: "mdi:desk",
       accent: "blue",
       bg: "wall",
-      keys: ["pc", "lamp", "busy", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["pc", "lamp", "busy", ...AIR_KEYS],
       // A bookcase, a desk with two screens (lit when the computer is on), its lamp and chair, a plant, an "on air"
       // light over the desk during a call.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -1898,14 +1902,14 @@
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "window", "window_type", "railing", "weather", "sun", "fan", "purifier", "aircon", "aircon_model", "christmas_tree"],
+      keys: ["lights", "tv", "shutter", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
       draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, false, narrow && (["fan", "purifier"].some((k) => given(st[k])) || isPortaSplit(st))),
     },
     living_dining_room: {
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door", "window", "window_type", "railing", "weather", "sun", "fan", "purifier", "aircon", "aircon_model", "christmas_tree"],
+      keys: ["lights", "tv", "shutter", "dishwasher", "dishwasher_door", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
       draw: (c, st, p, mode, _hass, _val, narrow) => lounge(c, st, p, mode, true, narrow),
     },
     kitchen: {
@@ -1962,7 +1966,7 @@
       icon: "mdi:table-chair",
       accent: "green",
       bg: "wall",
-      keys: ["lights", "shutter", "window", "window_type", "railing", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "shutter", ...WINDOW_KEYS, ...AIR_KEYS],
       // The window and its roller shutter, a sideboard with a vase, the table and its chairs under the pendant lamp,
       // a mirror on the wall.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
@@ -2067,7 +2071,7 @@
       icon: "mdi:bed-queen",
       accent: "blue",
       bg: "wall",
-      keys: ["lights", "shutter", "occupied", "sleep", "window", "window_type", "railing", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      keys: ["lights", "shutter", "occupied", "sleep", ...WINDOW_KEYS, ...AIR_KEYS],
       // The window and its shutter, a wardrobe, a made bed with a folded towel (a suitcase beside it when a guest is
       // staying), a bedside lamp.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
