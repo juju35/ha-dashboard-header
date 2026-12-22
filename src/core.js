@@ -131,6 +131,7 @@
       const nums = seen.map(Number);
       if (nums.every(Number.isFinite)) return nums.reduce((a, b) => a + b, 0);
     }
+    if (key === "tv") return ["playing", "paused", "on", "idle"].map((state) => seen.find((v) => tvState(v) === state)).find((v) => v != null) ?? seen[0];
     return seen.find((v) => truthy(v) || (APPLIANCE_KEYS.has(key) && applianceState(v)) || ACTIVE.test(String(v).toLowerCase())) ?? seen[0];
   };
 
@@ -848,9 +849,32 @@
     );
   };
 
+  // ---- Television ----
+  // What a TV or its player does: `playing` (and buffering), `paused`, `idle` (its home screen), or simply `on`; null when
+  // it is off, on standby or unknown.
+  const tvState = (v) => {
+    const s = String(v ?? "").trim().toLowerCase();
+    if (/^(playing|buffering)$/.test(s)) return "playing";
+    if (/^(paused|pause)$/.test(s)) return "paused";
+    if (s === "idle") return "idle";
+    return truthy(v) ? "on" : null;
+  };
+  // The picture on a 58 × 30 screen: the programme (`art`), with a progress bar running while it plays, dimmed under a
+  // pause sign while paused; the tiles of the home screen when idle.
+  const tvPicture = (p, state, x, y, art) => {
+    if (!state) return "";
+    if (state === "on") return `<g class="pulse">${art}</g>`;
+    if (state === "idle")
+      return `<g transform="translate(${x} ${y})">${[p.red, p.blue, p.green, p.amber, p.violet, p.cyan].map((color, i) => `<rect x="${7 + (i % 3) * 15.5}" y="${5 + Math.floor(i / 3) * 11}" width="13" height="8.5" rx="1.6" fill="${color}" opacity=".85"/>`).join("")}</g>`;
+    const bar = `<rect x="4" y="25" width="50" height="2" rx="1" fill="#fff" opacity=".45"/>`;
+    return state === "playing"
+      ? `<g class="pulse">${art}</g><g transform="translate(${x} ${y})">${bar}<rect class="progress" x="4" y="25" width="50" height="2" rx="1" fill="${p.red}"/></g>`
+      : `<g opacity=".5">${art}</g><g transform="translate(${x} ${y})">${bar}<rect x="4" y="25" width="24" height="2" rx="1" fill="${p.red}"/><circle cx="29" cy="13" r="8" fill="#10151d" opacity=".78"/><path d="M26.4 9.5V16.5M31.6 9.5V16.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`;
+  };
+
   const lounge = (c, st, p, mode, dining, narrow = false) => {
     const on = truthy(st.lights);
-    const tv = truthy(st.tv);
+    const tv = tvState(st.tv);
     const dishwasher = dining ? applianceOf(st, "dishwasher") : null;
     return (
       floorStrip(c) +
@@ -872,7 +896,7 @@
       `<rect x="1164" y="64" width="34" height="4" rx="1" fill="url(#dh-wood)"/><path d="M1168 68 V76 M1194 68 V76" stroke="${c.wood}" stroke-width="2"/><rect x="1176" y="60" width="8" height="4" rx="1" fill="url(#dh-clay)"/>` +
       (tv ? `<ellipse cx="1246" cy="38" rx="38" ry="16" fill="${p.blue}" opacity="0.14"/>` : "") +
       `<rect x="1214" y="22" width="64" height="36" rx="2" fill="url(#dh-rack)"/><rect x="1217" y="25" width="58" height="30" fill="${tv ? (mode === "dark" ? "#1d3550" : "#d6e6fb") : c.unit}"/>` +
-      (tv ? `<g class="pulse"><path d="M1217 46 Q1236 34 1252 42 T1275 38 V55 H1217Z" fill="${p.green}" opacity="0.5"/><circle cx="1262" cy="33" r="3.2" fill="${p.amber}"/></g>` : "") +
+      tvPicture(p, tv, 1217, 25, `<path d="M1217 46 Q1236 34 1252 42 T1275 38 V55 H1217Z" fill="${p.green}" opacity="0.5"/><circle cx="1262" cy="33" r="3.2" fill="${p.amber}"/>`) +
       `<rect x="1210" y="62" width="72" height="14" rx="2" fill="url(#dh-wood)"/><path d="M1246 62 V76" stroke="${c.wall}" stroke-width="1"/><circle cx="1238" cy="69" r="1" fill="url(#dh-line)"/><circle cx="1254" cy="69" r="1" fill="url(#dh-line)"/>` +
       plant(c, 1298, 78) +
       `<path d="M1215 65h21m-16 8h19m16 -8h21m-20 8h16 M1166 65h9m8 1h12 M1294 73l2 -2 2 2 2 -2 2 2 M1221 37l9 -9m-6 13 13 -13" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/><circle cx="1272" cy="56.5" r=".8" fill="${tv ? p.green : p.red}"/>` +
@@ -1647,7 +1671,7 @@
       // console between two bean bags.
       draw: (c, st, p, mode) => {
         const on = truthy(st.lights);
-        const tv = truthy(st.tv);
+        const tv = tvState(st.tv);
         const arcade = truthy(st.arcade);
         const neon = lightColor(st.neon, mode, p.violet);
         const screenOn = mode === "dark" ? "#18344a" : "#cfe9f5";
@@ -1671,7 +1695,7 @@
           `<path d="M1066 30 L1088 52" stroke="${c.wood}" stroke-width="1.8" stroke-linecap="round"/>` +
           (tv ? `<ellipse cx="1254" cy="40" rx="40" ry="18" fill="${p.blue}" opacity="0.14"/>` : "") +
           `<rect x="1222" y="24" width="64" height="36" rx="2" fill="url(#dh-rack)"/><rect x="1225" y="27" width="58" height="30" fill="${tv ? screenOn : c.unit}"/>` +
-          (tv ? `<g class="pulse"><path d="M1232 50 l10 -10 8 6 12 -12 10 8" fill="none" stroke="${p.violet}" stroke-width="1.8"/><circle cx="1272" cy="34" r="3" fill="${p.amber}"/></g>` : "") +
+          tvPicture(p, tv, 1225, 27, `<path d="M1232 50 l10 -10 8 6 12 -12 10 8" fill="none" stroke="${p.violet}" stroke-width="1.8"/><circle cx="1272" cy="34" r="3" fill="${p.amber}"/>`) +
           `<rect x="1230" y="66" width="48" height="8" rx="2" fill="url(#dh-wood)"/><rect x="1244" y="62" width="20" height="4" rx="1.5" fill="url(#dh-white)"/><circle cx="1260" cy="64" r="1" fill="${tv ? p.blue : c.line}"/>` +
           `<path d="M1206 78 Q1204 62 1216 62 Q1226 62 1226 78Z" fill="url(#dh-kid3)"/><path d="M1290 78 Q1288 62 1300 62 Q1310 62 1310 78Z" fill="url(#dh-kid2)"/>` +
           ground(c.floorBar)
@@ -3167,6 +3191,6 @@
   });
   queue();
 
-  window.dashboardHeader = { VERSION, SCENES, applianceState, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, runAction, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, combine, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
+  window.dashboardHeader = { VERSION, SCENES, applianceState, tvState, currentViewIndex, vehicleList, peopleList, PALETTE, STRINGS, resolveConfig, resolveSubviewConfig, runAction, effectiveMode, resolvePanelConfig, energyLayout, amount, numOf, collectPanels, panelConfigs, visibleViews, truthy, combine, colorOf, tempoColor, binColor, sceneName, isTemplate, sync, watchStates, watchBus, relayout, state };
   console.info(`%c DASHBOARD-HEADER %c ${VERSION} `, "color:#fff;background:#2459bd;font-weight:700", "color:#2459bd;background:#fff");
 })();

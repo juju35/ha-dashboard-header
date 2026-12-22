@@ -362,15 +362,15 @@ dashboard_header:
 | | `cleaner` | The robot cleaner crosses the bottom of the pool. |
 | | `cover` | The cover rolled over the water to its closed share (`open`, `closed`, or a cover position, 100 = open). |
 | `game_room` | `lights` | The long lamp over the pool table is lit. |
-| | `tv` | The TV screen lights up. |
+| | `tv` | The TV screen lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
 | | `arcade` | The arcade cabinet's screen lights up. |
 | | `neon` | The "PLAY" neon sign in this color (a palette name or CSS color; violet when simply on). |
 | `living_dining_room` (`séjour`, `sejour`) | `lights` | The pendant above the dining table lights up. Use `salon` or `living_room` to keep the previous lounge-only scene. |
-| | `tv` | The television in the seating area lights up. |
+| | `tv` | The television in the seating area lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
 | | `shutter` | The roller shutter by the dining table. |
 | | `dishwasher`, `dishwasher_door` | The dishwasher beside the window, see [Appliances](#appliances). |
 | `living_room` | `lights` | The floor lamp is lit. |
-| | `tv` | The TV lights up. |
+| | `tv` | The TV lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. |
 | | `shutter` | The window's roller shutter. |
 | `kitchen` | `lights` | The lights under the wall cabinets are on. |
 | | `cooking` | The hob is on, steam rises over the pan. |
@@ -486,6 +486,8 @@ With its door `open` (or on), the machine is drawn open, even when it is off.
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-game_room.png" alt="Game room scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-game_room-dark.png" alt="Game room scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_room.png" alt="Living room scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_room-dark.png" alt="Living room scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room.png" alt="Combined living and dining room" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-living_dining_room-dark.png" alt="Combined living and dining room, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused.png" alt="Living & dining: TV paused" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-paused-dark.png" alt="Living & dining: TV paused, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle.png" alt="Living & dining: TV on its home screen" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-idle-dark.png" alt="Living & dining: TV on its home screen, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open.png" alt="Living & dining: finished dishwasher, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-open-dark.png" alt="Living & dining: finished dishwasher, door open, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-washer-open.png" alt="Bathroom: washing machine off, door open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-washer-open-dark.png" alt="Bathroom: washing machine off, door open, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/laundry-open.png" alt="Laundry: washing machine and dryer open" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/laundry-open-dark.png" alt="Laundry: washing machine and dryer open, dark" width="420"> |
@@ -565,6 +567,7 @@ Each animated state of the scenes (still when the system asks for reduced motion
 | Live power: grid and solar to the house | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-now.gif" alt="Energy now" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-now-dark.gif" alt="Energy now, dark" width="380"> |
 | Rain, terrace lamp on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain.gif" alt="Rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain-dark.gif" alt="Rain, dark" width="380"> |
 | Bathroom: steam, extractor fan | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam.gif" alt="Bathroom: steam, extractor fan" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam-dark.gif" alt="Bathroom: steam, extractor fan, dark" width="380"> |
+| Living & dining: TV playing | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-playing.gif" alt="Living & dining: TV playing" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-playing-dark.gif" alt="Living & dining: TV playing, dark" width="380"> |
 | Living & dining: dishwasher running | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-running.gif" alt="Living & dining: dishwasher running" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-running-dark.gif" alt="Living & dining: dishwasher running, dark" width="380"> |
 | Living & dining: dishwasher paused | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-paused.gif" alt="Living & dining: dishwasher paused" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-paused-dark.gif" alt="Living & dining: dishwasher paused, dark" width="380"> |
 | Living & dining: dishwasher finished | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-finished.gif" alt="Living & dining: dishwasher finished" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/dishwasher-finished-dark.gif" alt="Living & dining: dishwasher finished, dark" width="380"> |

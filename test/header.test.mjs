@@ -666,6 +666,21 @@ test("the combined living and dining room keeps the TV, lighting and shutter con
   }
 });
 
+test("the TV shows whether it plays, is paused, idle, on or off", () => {
+  for (const [value, state] of [["playing", "playing"], ["buffering", "playing"], ["paused", "paused"], ["idle", "idle"], ["on", "on"], ["True", "on"], ["off", null], ["standby", null], ["unavailable", null], [undefined, null]])
+    assert.equal(dh.tvState(value), state, String(value));
+  assert.equal(dh.combine("tv", ["on", "paused"]), "paused");
+  assert.equal(dh.combine("tv", ["off", "idle"]), "idle");
+  assert.equal(dh.combine("tv", ["off", "standby"]), "off");
+  for (const scene of ["living_room", "living_dining_room", "game_room"]) {
+    const draw = (tv) => dh.SCENES[scene].draw(sky("dark"), { tv }, dh.PALETTE.dark, "dark");
+    assert.match(draw("playing"), /class="pulse"[\s\S]*class="progress"/);
+    assert.doesNotMatch(draw("paused"), /class="(pulse|progress)"/);
+    assert.equal(new Set(["playing", "paused", "idle", "on", "off"].map(draw)).size, 5);
+    assert.equal(draw("standby"), draw("off"));
+  }
+});
+
 test("the dishwasher, washing machine and dryer follow their state and their door", () => {
   for (const [value, state] of [
     ["run", "run"], ["on", "run"], ["Running", "run"], ["pause", "pause"], ["delayedstart", "delayed"], ["delayed_start", "delayed"],
