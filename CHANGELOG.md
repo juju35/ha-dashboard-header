@@ -4,7 +4,7 @@
 
 ### Features
 - Open the windows of the rooms with their sensors (`window`), and show the real weather (`weather`) and day or night (`sun`) behind the panes.
-- Draw a French window in place of the window with `window_type`: `french_window` (two leaves) or `french_window_single` (one leaf), with a railing outside or on the garden (`railing: false`).
+- Draw a French window in place of the window with `window_type`: `french_window` (two leaves) or `french_window_single` (one leaf), with a railing outside or on the garden (`railing: false`); `window_single` draws a window with a single sash.
 - Give the living rooms several windows, each with its own sensor, type, railing, shutter and place (`windows`).
 - Choose the order of the kitchen, the dining table and the lounge in `living_dining_room` (`zones`), with an open kitchen (`cooking`, `oven`, `hood` and the dishwasher).
 - Add a ceiling light to the lounge of `living_dining_room`, and light each part of the room on its own (`dining_lights`, `lounge_lights`, `kitchen_lights`), with an optional floor lamp beside the sofa (`floor_lamp`).

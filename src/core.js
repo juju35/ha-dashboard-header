@@ -553,10 +553,11 @@
       (open ? (single ? sash(x + 1, x - 14) : sash(x + 1, x - 9) + sash(x + w - 1, x + w + 9)) : "")
     );
   };
-  // `window_type: french_window` (also patio_door, door, porte-fenêtre…), two leaves unless it says single (or simple).
+  // `window_type: french_window` (also patio_door, door, porte-fenêtre…), glazed down to the floor. Two leaves, one when it says
+  // single (or simple), for a window too: `window_single`.
   const isFrenchWindow = (st) => /french|patio|door|porte/i.test(String(st.window_type ?? ""));
-  const isSingleDoor = (st) => isFrenchWindow(st) && /single|simple/i.test(String(st.window_type));
-  const windowState = (st, mode, p) => ({ door: isFrenchWindow(st), single: isSingleDoor(st), rail: !/^(false|off|no|none|0)$/i.test(String(st.railing ?? "")), open: truthy(st.window), outside: outsideOf(st, mode), unit: isPortaSplit(st) ? airState(p, st.aircon) : null });
+  const isSingleLeaf = (st) => /single|simple/i.test(String(st.window_type ?? ""));
+  const windowState = (st, mode, p) => ({ door: isFrenchWindow(st), single: isSingleLeaf(st), rail: !/^(false|off|no|none|0)$/i.test(String(st.railing ?? "")), open: truthy(st.window), outside: outsideOf(st, mode), unit: isPortaSplit(st) ? airState(p, st.aircon) : null });
 
   // ---- Air: a standing fan, an air purifier, a wall air conditioner. Optional: drawn when their key is given. ----
   const given = (v) => v != null && v !== "";
@@ -606,7 +607,7 @@
     `<g class="${on ? "spin" : ""}" fill="#8b97a4"><circle cx="11.5" cy="10" r="6.5" fill="none"/>${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a} 11.5 10)" d="M11.5 10C13 6.7 15.5 5.7 17 7C16.5 9 14 10 11.5 10Z"/>`).join("")}</g><circle cx="11.5" cy="10" r="4" fill="none" stroke="#c3cad2" stroke-width=".4"/></g>`;
   // The optional things standing on the floor, laid out from the scene's left edge outwards.
   const floorRow = (c, p, st, edge, first = [], win = null) => {
-    const items = isPortaSplit(st) ? [[24, (x) => portaSplit(c, p, st.aircon, x, win && isSingleDoor(st) ? { ...win, x: win.x + 5 } : win)], ...first] : [...first];
+    const items = isPortaSplit(st) ? [[24, (x) => portaSplit(c, p, st.aircon, x, win && isSingleLeaf(st) ? { ...win, x: win.x + 5 } : win)], ...first] : [...first];
     if (given(st.purifier)) items.push([22, (x) => purifier(c, p, truthy(st.purifier), x)]);
     if (given(st.fan)) items.push([28, (x) => standingFan(c, p, truthy(st.fan), x)]);
     let left = edge;

@@ -493,7 +493,7 @@ views:
 | Key | Scenes | Shows |
 |---|---|---|
 | `window` | `living_room`, `living_dining_room`, `bedroom`, `nursery`, `kids_room`, `guest_room`, `dining_room` | The window's sashes swung open when on or `open`. |
-| `window_type` | same | `french_window` draws a double French window, glazed down to the floor, in place of the window; `french_window_single` one with a single leaf (`patio_door`, `porte-fenêtre` and `porte-fenêtre simple` work too). It opens with `window` and takes the same shutter and weather. |
+| `window_type` | same | `french_window` draws a double French window, glazed down to the floor, in place of the window; `french_window_single` one with a single leaf (`patio_door`, `porte-fenêtre` and `porte-fenêtre simple` work too). `window_single` draws a plain window with a single sash. It opens with `window` and takes the same shutter and weather. |
 | `windows` | `living_room`, `living_dining_room` | Several windows, each with its own sensor, see [Several windows](#several-windows-and-the-order-of-the-room). |
 | `railing` | same as `window` | A French window has a railing outside, as on a balcony; `false` opens it on a terrace and a garden instead. |
 | `weather` | same as `window` | The weather behind the panes, from a weather entity: sun, clouds, rain, snow, fog, lightning. |
