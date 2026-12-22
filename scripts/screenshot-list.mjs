@@ -202,12 +202,12 @@ export const shots = [
 //   alarm-triggered   — the alarm shield and an open lock flash
 //   system-warning    — one LED of the server rack blinks
 //   energy-power      — the meter's bolt pulses on a red Tempo day
-//   window-rain, bedroom-snow, living-storm — the weather behind the windows
-//   air-*, christmas-tree — the optional air appliances and tree
 //   tv-playing        — the picture moves and a progress bar runs on the TV
 //   dishwasher-*, bathroom-laundry* — an appliance in each of its states
 //   rain              — rain falls from the cloud, the terrace lamp is lit
 //   energy-now        — power runs from the grid and the solar panels to the house (Energy panel, `now` layout)
+//   window-rain, bedroom-snow, living-storm — the weather behind the windows
+//   air-*, portasplit-cooling, christmas-tree — the optional air appliances and tree
 export const gifs = [
   ...twins("vacuum-cleaning", "equipements", { header: { scene_state: { vacuum: "cleaning", appliance: "on" } } }),
   ...twins("alarm-triggered", "securite", { header: { status: { text: "Alarm!", color: "red" }, scene_state: { alarm: "triggered", lock: "open" } } }),
