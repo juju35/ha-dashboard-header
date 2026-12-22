@@ -1102,7 +1102,7 @@
   const floorLamp = (c, on) =>
     (on ? glow(WARM, 1026, 24, 36, 30, 0.75 * warmth(c)) : "") +
     `<path d="M1026 30 V76 M1018 78 H1034" stroke="${c.line}" stroke-width="2"/><path d="M1016 30 L1020 18 H1032 L1036 30Z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/><path d="M1024 19l-2 10 M1028 19l2 10" stroke="${c.wall}" opacity=".65"/>`;
-  // The windows of a living room (`windows`): sensors, or { entity, type, railing, shutter, zone } objects, left to
+  // The windows of a living room (`windows`): sensors, or { entity, type, railing, shutter, zone, side } objects, left to
   // right; what an entry leaves out comes from the scene's own keys. At most four.
   const windowList = (st, hass, val) => {
     if (!given(st.windows)) return null;
@@ -1116,6 +1116,7 @@
         railing: read(o.railing) ?? st.railing,
         shutter: read(o.shutter) ?? st.shutter,
         zone: zoneOf(o.zone),
+        side: /right|droite/i.test(String(o.side ?? "")) ? "right" : /left|gauche/i.test(String(o.side ?? "")) ? "left" : null,
       };
     });
   };
@@ -1151,14 +1152,14 @@
     (given(st.christmas_tree) ? christmasTree(c, p, truthy(st.christmas_tree), 1302) : plant(c, 1298, 78)) +
     `<path d="M1166 65h9m8 1h12${given(st.christmas_tree) ? "" : " M1294 73l2 -2 2 2 2 -2 2 2"}" stroke="${c.paper}" fill="none" opacity=".44"/><path d="M1064 78h120" stroke="${c.wall}" stroke-width="2" stroke-dasharray="3 3"/><path d="M1168 67h12" stroke="${c.wood}" opacity=".35"/>`;
 
-  // The living rooms, laid out from the right edge: the zones, each with its windows at its left (a plain window given to
-  // the lounge goes over the sofa, in place of the picture), then the dishwasher and what stands on the floor.
+  // The living rooms, laid out from the right edge: the zones, each with its windows at its left, or at its right with
+  // `side` (a plain window given to the lounge without a side goes over the sofa, in place of the picture), then the dishwasher and what stands on the floor.
   const lounge = (c, st, p, mode, zones, narrow = false, hass = undefined, val = undefined) => {
     const on = truthy(st.lights);
     const dining = zones.includes("dining");
     const listed = windowList(st, hass, val);
     const windows = (listed || [{ ...st, zone: zones[0] }]).map((w) => ({ ...w, zone: zones.includes(w.zone) ? w.zone : isFrenchWindow(w) ? zones[0] : "lounge" }));
-    const over = listed ? windows.find((w) => w.zone === "lounge" && !isFrenchWindow(w)) : null;
+    const over = listed ? windows.find((w) => w.zone === "lounge" && !w.side && !isFrenchWindow(w)) : null;
     const box = { lounge: [dining ? 1042 : 1008, 1318], dining: [938, 1034], kitchen: [985, 1168] };
     let edge = 1326;
     let win = null;
@@ -1166,7 +1167,15 @@
     // (what hangs from the ceiling, drawn up to it when the room is drawn smaller)
     let hung = "";
     const walls = [];
+    const hang = (zone, right) => {
+      for (const w of windows.filter((one) => one.zone === zone && one !== over && (one.side === "right") === right).reverse()) {
+        edge -= win ? 60 : 48;
+        win = { ...w, x: edge, y: 18 };
+        walls.push(win);
+      }
+    };
     for (const zone of [...zones].reverse()) {
+      hang(zone, true);
       const [left, right] = box[zone];
       const dx = edge - (win ? 14 : 8) - right;
       edge = left + dx;
@@ -1174,11 +1183,7 @@
       if (zone === "dining") hung += `<path d="M${986 + dx} -30V1" stroke="${c.line}" stroke-width="1.2"/>`;
       if (zone === "kitchen") hung += `<rect x="${1086 + dx}" y="-30" width="28" height="31" fill="url(#dh-line)"/>`;
       svg += moved(dx, zone === "kitchen" ? kitchenCorner(c, p, st) : zone === "dining" ? diningCorner(c, on) : (dining ? "" : floorLamp(c, on)) + loungeCorner(c, st, p, mode, tvState(st.tv), over));
-      for (const w of windows.filter((one) => one.zone === zone && one !== over).reverse()) {
-        edge -= win ? 60 : 48;
-        win = { ...w, x: edge, y: 18 };
-        walls.push(win);
-      }
+      hang(zone, false);
     }
     const dishwasher = dining && !zones.includes("kitchen") ? applianceOf(st, "dishwasher") : null;
     if (dishwasher) edge -= 56;

@@ -521,9 +521,10 @@ scene_state:
     - entity: binary_sensor.living_room_window   # a plain window of the lounge goes over the sofa
 ```
 
-An entry takes `entity` (or a template), `type`, `railing`, `shutter` and `zone`; what it leaves out comes from
-`window_type`, `railing` and `shutter`. A window stands at the left of its zone; without a `zone`, a French window goes
-at the left of the room and a plain one over the sofa. The zones have French names too (`cuisine`, `salle à manger`,
+An entry takes `entity` (or a template), `type`, `railing`, `shutter`, `zone` and `side`; what it leaves out comes from
+`window_type`, `railing` and `shutter`. A window stands at the left of its zone, or at its right with
+`side: right`; without a `zone`, a French window goes
+at the left of the room and a plain one over the sofa (give it a `side` to put it on the wall instead). The zones have French names too (`cuisine`, `salle à manger`,
 `salon`), and the lounge is always drawn. On a wide screen a long room is drawn slightly smaller, clear of the title.
 
 ## Screenshots

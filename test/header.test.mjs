@@ -752,6 +752,9 @@ test("the living rooms take several windows, each with its own sensor", () => {
     assert.notEqual(draw([door("binary_sensor.b"), door("binary_sensor.a")]), draw([door("binary_sensor.a"), door("binary_sensor.b")]));
     assert.notEqual(draw([door("binary_sensor.a", { railing: false }), door("binary_sensor.a")]), closed);
     assert.equal(draw(["binary_sensor.a", "binary_sensor.a"], { window_type: "french_window" }), closed);
+    assert.notEqual(draw([door("binary_sensor.a", { zone: "lounge", side: "right" })]), draw([door("binary_sensor.a", { zone: "lounge" })]));
+    assert.notEqual(draw([{ entity: "binary_sensor.a", side: "right" }]), draw(["binary_sensor.a"]));
+    assert.equal(draw([{ entity: "binary_sensor.a", side: "droite" }]), draw([{ entity: "binary_sensor.a", side: "right" }]));
     const ids = [...draw([door("binary_sensor.a"), door("binary_sensor.b"), "binary_sensor.a"], { zones: ["kitchen", "dining", "lounge"], lights: "on", dishwasher: "run" }).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, "duplicate id");
   }
