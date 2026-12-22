@@ -5,7 +5,9 @@
 ### Features
 - Open the windows of the rooms with their sensors (`window`), and show the real weather (`weather`) and day or night (`sun`) behind the panes.
 - Add an optional fan, air purifier and air conditioner to the rooms (`fan`, `purifier`, `aircon`), animated while they run.
+- Draw the Midea PortaSplit with `aircon_model: portasplit`, its hose going out by the window and its outdoor unit behind the panes.
 - Add an optional Christmas tree to the living rooms (`christmas_tree`).
+- Redraw every light: lamps, screens, neon and LED strips now fade with the distance instead of a flat halo, stronger in the dark theme.
 
 ## 2.2.0 - 2026-12-22
 

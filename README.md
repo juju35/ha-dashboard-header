@@ -479,6 +479,7 @@ views:
         fan: fan.living_room
         purifier: fan.air_purifier
         aircon: climate.living_room
+        aircon_model: portasplit   # optional: a wall unit without it
         christmas_tree: light.christmas_tree
 ```
 
@@ -490,6 +491,7 @@ views:
 | `fan` | same, plus `teen_room` and `office` | A standing fan, its blades turning when on. |
 | `purifier` | same, plus `teen_room` and `office` | An air purifier, clean air rising from it when on. |
 | `aircon` | same, plus `teen_room` and `office` | A wall air conditioner: blue air when cooling (or simply on), red when heating, amber when drying. |
+| `aircon_model` | as `aircon` | `portasplit` draws the Midea PortaSplit in place of the wall unit: its console on casters, its hose going out by the window (by the wall in a room without one) and its outdoor unit behind the panes. |
 | `christmas_tree` | `living_room`, `living_dining_room` | A decorated tree in place of the plant, its lights twinkling when on. |
 
 ## Screenshots
@@ -609,6 +611,7 @@ Each animated state of the scenes (still when the system asks for reduced motion
 | Bedroom: snow behind the window | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-snow.gif" alt="Bedroom: snow behind the window" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bedroom-snow-dark.gif" alt="Bedroom: snow behind the window, dark" width="380"> |
 | Living room: storm behind the window | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-storm.gif" alt="Living room: storm behind the window" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/living-storm-dark.gif" alt="Living room: storm behind the window, dark" width="380"> |
 | Living & dining: fan, purifier and air conditioner cooling | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-cooling.gif" alt="Living & dining: fan, purifier and air conditioner cooling" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-cooling-dark.gif" alt="Living & dining: fan, purifier and air conditioner cooling, dark" width="380"> |
+| Living & dining: Midea PortaSplit cooling | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/portasplit-cooling.gif" alt="Living & dining: Midea PortaSplit cooling" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/portasplit-cooling-dark.gif" alt="Living & dining: Midea PortaSplit cooling, dark" width="380"> |
 | Bedroom: air conditioner heating | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-heating.gif" alt="Bedroom: air conditioner heating" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/air-heating-dark.gif" alt="Bedroom: air conditioner heating, dark" width="380"> |
 | Living room: Christmas tree | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/christmas-tree.gif" alt="Living room: Christmas tree" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/christmas-tree-dark.gif" alt="Living room: Christmas tree, dark" width="380"> |
 | Living & dining: TV playing | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-playing.gif" alt="Living & dining: TV playing" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/tv-playing-dark.gif" alt="Living & dining: TV playing, dark" width="380"> |

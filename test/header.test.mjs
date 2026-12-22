@@ -274,7 +274,7 @@ test("pages by kind: heating, lighting, weather and to-do follow their state", (
   assert.equal(lit(draw("lighting", { lights: "on" })), 4);
   for (const v of ["unknown", "unavailable", "light.missing_group"]) assert.equal(lit(draw("lighting", { lights: v })), 0, `lights ${v}`);
   // A missing LED strip entity draws no strip (not a black one).
-  assert.doesNotMatch(draw("lighting", { led: "light.missing_strip" }), /light\.missing_strip|opacity="0\.16"/);
+  assert.doesNotMatch(draw("lighting", { led: "light.missing_strip" }), /light\.missing_strip|shelf-wash/);
   assert.equal((draw("lighting", { plugs: "2" }).match(new RegExp(`fill="${p.green}"`, "g")) || []).length, 2);
   // Weather: rain, snow, a flash, wind.
   assert.match(draw("weather", { condition: "rainy" }), /class="rain" stroke="#/);
@@ -710,6 +710,30 @@ test("the fan, purifier, air conditioner and tree only show when given, and move
   for (const scene of ["living_room", "living_dining_room"]) {
     assert.match(draw(scene, { christmas_tree: "on" }), /class="fairy"/);
     assert.doesNotMatch(draw(scene, { christmas_tree: "off" }), /class="fairy"/);
+  }
+});
+
+test("the PortaSplit replaces the wall unit, its outdoor unit behind the window", () => {
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "teen_room", "guest_room", "dining_room", "office"]) {
+    const draw = (state, narrow) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
+    for (const name of ["portasplit", "PortaSplit", "porta split"]) assert.notEqual(draw({ aircon: "off", aircon_model: name }), draw({ aircon: "off" }), `${scene} ${name}`);
+    assert.equal(draw({ aircon_model: "portasplit" }), draw({}));
+    assert.doesNotMatch(draw({ aircon: "cool", aircon_model: "portasplit" }), /class="ac-air"/);
+    assert.match(draw({ aircon: "cool", aircon_model: "portasplit" }), /class="steam"/);
+    assert.doesNotMatch(draw({ aircon: "off", aircon_model: "portasplit" }), /class="(steam|spin)"/);
+    assert.match(draw({ aircon: "off", aircon_model: "portasplit" }, true), /scale\(0\.\d+\)/);
+  }
+});
+
+test("lights fade out: no paint is referenced without being defined, none defined twice", () => {
+  const on = { lights: "on", light: "on", lamp: "on", night_light: "on", tv: "on", pc: "on", led: "cyan", neon: "cyan", arcade: "on", projector: "on", aircon: "cool", aircon_model: "portasplit", window: "open", fan: "on", purifier: "on", dishwasher: "run", washer: "run", dryer: "run", christmas_tree: "on", plugs: "3" };
+  for (const [name, scene] of Object.entries(dh.SCENES)) {
+    for (const mode of ["light", "dark"]) {
+      const svg = scene.draw(sky(mode), on, dh.PALETTE[mode], mode);
+      const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(new Set(ids).size, ids.length, `${name}: duplicate id`);
+      for (const [, id] of svg.matchAll(/url\(#((?:glow|cone|under|led|shelf|beam|win|ap)[^)]*)\)/g)) assert.ok(ids.includes(id), `${name} missing ${id}`);
+    }
   }
 });
 
