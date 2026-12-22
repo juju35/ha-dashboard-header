@@ -197,6 +197,10 @@ export const shots = [
   ...twins("compact-phone", "maison", { width: 390, narrow: true, header: { mode: "compact" } }),
   ...twins("collapsed", "maison", { scroll: 200 }),
   ...twins("phone", "maison", { width: 390, narrow: true }),
+  ...twins("phone-room", "living_dining_room", { width: 390, narrow: true, header: { scene_state: { tv: "off", lights: "off", shutter: "100", weather: "sunny" } } }),
+  ...twins("phone-room-busy", "living_dining_room", { width: 390, narrow: true, header: { status: { text: "Window open", color: "amber" }, scene_state: { tv: "playing", lights: "on", shutter: "100", weather: "sunny", dishwasher: "run", window: "open", window_type: "french_window" } } }),
+  ...twins("phone-tall", "living_dining_room", { width: 390, narrow: true, header: { phone_height: "tall", scene_state: { tv: "off", lights: "off", shutter: "100", weather: "sunny" } } }),
+  ...twins("phone-tall-busy", "living_dining_room", { width: 390, narrow: true, header: { phone_height: "tall", status: { text: "Window open", color: "amber" }, scene_state: { tv: "playing", lights: "on", shutter: "100", weather: "sunny", dishwasher: "run", window: "open", window_type: "french_window" } } }),
   // A subview (back button, the subview's title and icon, the dashboard's title as subtitle, no tabs): illustrated on
   // a desktop, and with `mode: auto` on a phone (compact).
   ...twins("subview", "maison", { views: SUBVIEW, view: 3 }),

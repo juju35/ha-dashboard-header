@@ -826,6 +826,39 @@ test("the parts of the living and dining room follow the order of zones", () => 
   assert.equal(room({ floor_lamp: "on" }), room({ lights: "on" }));
 });
 
+test("phones: a room keeps its main pieces and shows what is going on in it, five parts at most", () => {
+  const paint = (scene, state, tall = false) => dh.SCENES[scene].draw(sky("light"), { ...state, tall }, dh.PALETTE.light, "light", undefined, undefined, true);
+  const parts = (svg) => (svg.match(/<g transform="translate\([^)]*\) scale\(0\.\d+\)">/g) || []).length;
+  const calm = { bathroom: 2, bedroom: 2, nursery: 3, kids_room: 2, guest_room: 3, teen_room: 2, dining_room: 2, office: 2, living_room: 4, living_dining_room: 3 };
+  const busy = { window: "open", fan: "on", purifier: "on", aircon: "cool", tv: "on", washer: "run", dryer: "run", dishwasher: "run", light: "on", lights: "on", pc: "on", floor_lamp: "on" };
+  for (const [scene, count] of Object.entries(calm)) {
+    assert.equal(parts(paint(scene, { window: "closed", fan: "off", purifier: "off", aircon: "off" })), count, scene);
+    assert.ok(parts(paint(scene, busy)) <= 5, scene);
+    assert.ok(parts(paint(scene, busy)) > count || count === 4, scene);
+    assert.notEqual(paint(scene, {}, true), paint(scene, {}), scene);
+  }
+  const lamps = { zones: ["kitchen", "dining", "lounge"] };
+  assert.equal(parts(paint("living_dining_room", { ...lamps, oven: "on", dishwasher: "run" })), 5);
+  assert.equal(parts(paint("living_dining_room", { windows: [{ entity: "open" }, { entity: "off" }] })), 4);
+  // The sofa and the TV stay, however much is going on.
+  assert.match(paint("living_dining_room", { ...busy, tv: "playing" }), /class="progress"/);
+});
+
+test("phone_height: a taller band on phones only", () => {
+  const cfg = (phone_height, view = {}) => dh.resolveConfig({ dashboard_header: { phone_height } }, { dashboard_header: view });
+  assert.equal(cfg("tall").tall, true);
+  for (const v of ["normal", undefined, "", 118]) assert.equal(cfg(v).tall, false, String(v));
+  assert.equal(cfg("tall", { phone_height: "normal" }).tall, false);
+  const height = (narrow, mode, phone_height = "tall") => {
+    const banner = Object.assign(Object.create(dh.Banner.prototype), { _root: { narrow }, _cfg: { ...cfg(phone_height), mode, subview: true } });
+    return [banner.expandedHeight(), banner.barHeight()];
+  };
+  assert.deepEqual(height(true, "illustrated"), [118, 70]);
+  assert.deepEqual(height(true, "illustrated", "normal"), [90, 86]);
+  assert.deepEqual(height(false, "illustrated"), [90, 86]);
+  assert.deepEqual(height(true, "compact"), [64, 64]);
+});
+
 test("the PortaSplit replaces the wall unit, its outdoor unit behind the window", () => {
   for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "teen_room", "guest_room", "dining_room", "office"]) {
     const draw = (state, narrow) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
@@ -855,10 +888,11 @@ test("the bedrooms have a TV only when it is given", () => {
     for (const narrow of [false, true]) {
       const draw = (state) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
       assert.equal(draw({ tv: "" }), draw({}));
-      assert.notEqual(draw({ tv: "off" }), draw({}));
+      // (on a phone, only while it is on)
+      assert.equal(draw({ tv: "off" }) === draw({}), narrow);
       assert.equal(draw({ tv: "unavailable" }), draw({ tv: "off" }));
       assert.match(draw({ tv: "playing" }), /class="progress"/);
-      assert.equal(/scale\(0\.44\)/.test(draw({ tv: "off" })), narrow);
+      assert.equal(/scale\(0\.\d+\)/.test(draw({ tv: "off" })), narrow);
     }
   }
 });
