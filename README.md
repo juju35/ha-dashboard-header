@@ -368,13 +368,16 @@ dashboard_header:
 | | `tv` | The TV screen lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `arcade` | The arcade cabinet's screen lights up. |
 | | `neon` | The "PLAY" neon sign in this color (a palette name or CSS color; violet when simply on). |
-| `living_dining_room` (`séjour`, `sejour`) | `lights` | The pendant above the dining table lights up. Use `salon` or `living_room` to keep the previous lounge-only scene. |
+| `living_dining_room` (`séjour`, `sejour`) | `lights` | The pendants above the dining table and in the lounge light up (and the lights under the kitchen cabinets). Use `salon` or `living_room` to keep the previous lounge-only scene. |
 | | `tv` | The television in the seating area lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The roller shutter by the dining table. |
 | | `dishwasher`, `dishwasher_door` | The dishwasher beside the window (in the kitchen when there is one), see [Appliances](#appliances). |
+| | `dining_lights`, `lounge_lights`, `kitchen_lights` | The lights of one part of the room, in place of `lights`. |
+| | `floor_lamp` | A floor lamp beside the sofa, drawn when given, lit when on. |
 | | `zones` | The parts of the room, left to right: `kitchen`, `dining`, `lounge`, see [Several windows and the order of the room](#several-windows-and-the-order-of-the-room). |
 | | `cooking`, `oven`, `hood` | With a `kitchen` zone: as in the `kitchen` scene. |
 | `living_room` | `lights` | The floor lamp is lit. |
+| | `floor_lamp` | The floor lamp on its own sensor, in place of `lights`. |
 | | `tv` | The TV lights up: a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | | `shutter` | The window's roller shutter. |
 | `kitchen` | `lights` | The lights under the wall cabinets are on. |

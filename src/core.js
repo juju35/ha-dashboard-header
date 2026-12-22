@@ -1154,13 +1154,16 @@
 
   // The living rooms, laid out from the right edge: the zones, each with its windows at its left, or at its right with
   // `side` (a plain window given to the lounge without a side goes over the sofa, in place of the picture), then the dishwasher and what stands on the floor.
-  const lounge = (c, st, p, mode, zones, narrow = false, hass = undefined, val = undefined) => {
-    const on = truthy(st.lights);
+  const lounge = (c, st, p, mode, zones, narrow = false, hass = undefined, val = undefined, pendant = false) => {
+    const lit = (key) => truthy(given(st[key]) ? st[key] : st.lights);
+    const on = lit("dining_lights");
     const dining = zones.includes("dining");
+    // (the lounge-only room always has its floor lamp, the living & dining room when it is given)
+    const lamp = !dining || given(st.floor_lamp);
     const listed = windowList(st, hass, val);
     const windows = (listed || [{ ...st, zone: zones[0] }]).map((w) => ({ ...w, zone: zones.includes(w.zone) ? w.zone : isFrenchWindow(w) ? zones[0] : "lounge" }));
     const over = listed ? windows.find((w) => w.zone === "lounge" && !w.side && !isFrenchWindow(w)) : null;
-    const box = { lounge: [dining ? 1042 : 1008, 1318], dining: [938, 1034], kitchen: [985, 1168] };
+    const box = { lounge: [lamp ? 1008 : 1042, 1318], dining: [938, 1034], kitchen: [985, 1168] };
     let edge = 1326;
     let win = null;
     let svg = "";
@@ -1180,9 +1183,9 @@
       const dx = edge - (win ? 14 : 8) - right;
       edge = left + dx;
       win = null;
-      if (zone === "dining") hung += `<path d="M${986 + dx} -30V1" stroke="${c.line}" stroke-width="1.2"/>`;
+      if (zone === "dining" || (zone === "lounge" && pendant)) hung += `<path d="M${(zone === "dining" ? 986 : 1196) + dx} -30V1" stroke="${c.line}" stroke-width="1.2"/>`;
       if (zone === "kitchen") hung += `<rect x="${1086 + dx}" y="-30" width="28" height="31" fill="url(#dh-line)"/>`;
-      svg += moved(dx, zone === "kitchen" ? kitchenCorner(c, p, st) : zone === "dining" ? diningCorner(c, on) : (dining ? "" : floorLamp(c, on)) + loungeCorner(c, st, p, mode, tvState(st.tv), over));
+      svg += moved(dx, zone === "kitchen" ? kitchenCorner(c, p, { ...st, lights: lit("kitchen_lights") }) : zone === "dining" ? diningCorner(c, on) : (lamp ? floorLamp(c, given(st.floor_lamp) ? truthy(st.floor_lamp) : lit("lounge_lights")) : "") + loungeCorner(c, st, p, mode, tvState(st.tv), over) + (pendant ? ceilingLamp(c, 1196, lit("lounge_lights"), 10) : ""));
       hang(zone, false);
     }
     const dishwasher = dining && !zones.includes("kitchen") ? applianceOf(st, "dishwasher") : null;
@@ -2031,15 +2034,15 @@
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
+      keys: ["lights", "floor_lamp", "tv", "shutter", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
       draw: (c, st, p, mode, hass, val, narrow) => lounge(c, st, p, mode, ["lounge"], narrow && (["fan", "purifier", "windows"].some((k) => given(st[k])) || isPortaSplit(st)), hass, val),
     },
     living_dining_room: {
       icon: "mdi:sofa",
       accent: "amber",
       bg: "wall",
-      keys: ["lights", "tv", "shutter", "zones", "cooking", "oven", "hood", "dishwasher", "dishwasher_door", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
-      draw: (c, st, p, mode, hass, val, narrow) => lounge(c, st, p, mode, zoneList(st.zones), narrow, hass, val),
+      keys: ["lights", "dining_lights", "lounge_lights", "kitchen_lights", "floor_lamp", "tv", "shutter", "zones", "cooking", "oven", "hood", "dishwasher", "dishwasher_door", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
+      draw: (c, st, p, mode, hass, val, narrow) => lounge(c, st, p, mode, zoneList(st.zones), narrow, hass, val, true),
     },
     kitchen: {
       icon: "mdi:stove",

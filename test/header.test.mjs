@@ -771,6 +771,16 @@ test("the parts of the living and dining room follow the order of zones", () => 
   assert.equal(new Set(orders).size, 6);
   for (const state of [{ cooking: "on" }, { oven: "on" }, { hood: "on" }, { dishwasher: "run" }]) assert.notEqual(draw(["kitchen", "lounge"], state), draw(["kitchen", "lounge"]));
   assert.equal(draw(undefined, { oven: "on" }), draw(undefined));
+  const all = ["kitchen", "dining", "lounge"];
+  const keys = ["kitchen_lights", "dining_lights", "lounge_lights"];
+  assert.equal(new Set(keys.map((k) => draw(all, { [k]: "on" }))).size, 3);
+  assert.equal(draw(all, Object.fromEntries(keys.map((k) => [k, "on"]))), draw(all, { lights: "on" }));
+  assert.notEqual(draw(all, { lights: "on", lounge_lights: "off" }), draw(all, { lights: "on" }));
+  assert.equal(draw(all, { floor_lamp: "" }), draw(all));
+  assert.notEqual(draw(all, { floor_lamp: "off" }), draw(all));
+  assert.notEqual(draw(all, { floor_lamp: "on" }), draw(all, { floor_lamp: "off" }));
+  const room = (state) => dh.SCENES.living_room.draw(sky("light"), state, dh.PALETTE.light, "light");
+  assert.equal(room({ floor_lamp: "on" }), room({ lights: "on" }));
 });
 
 test("the PortaSplit replaces the wall unit, its outdoor unit behind the window", () => {

@@ -7,6 +7,7 @@
 - Draw a French window in place of the window with `window_type`: `french_window` (two leaves) or `french_window_single` (one leaf), with a railing outside or on the garden (`railing: false`).
 - Give the living rooms several windows, each with its own sensor, type, railing, shutter and place (`windows`).
 - Choose the order of the kitchen, the dining table and the lounge in `living_dining_room` (`zones`), with an open kitchen (`cooking`, `oven`, `hood` and the dishwasher).
+- Add a ceiling light to the lounge of `living_dining_room`, and light each part of the room on its own (`dining_lights`, `lounge_lights`, `kitchen_lights`), with an optional floor lamp beside the sofa (`floor_lamp`).
 - Give the `nursery` scene a window with its roller shutter (`shutter`), as the other bedrooms.
 - Add an optional fan, air purifier and air conditioner to the rooms (`fan`, `purifier`, `aircon`), animated while they run.
 - Draw the Midea PortaSplit with `aircon_model: portasplit`, its hose going out by the window and its outdoor unit behind the panes.
