@@ -661,6 +661,35 @@
     `<g class="zzz" fill="${color}" font-family="inherit" font-weight="700"><text x="${x}" y="${y}" font-size="8">z</text>` +
     `<text x="${x + 7}" y="${y - 7}" font-size="10">z</text><text x="${x + 16}" y="${y - 16}" font-size="12">Z</text></g>`;
   // An extractor fan in its grille, spinning when on.
+  // The bathtub of ha-room-card's lights card, its shower running over the foam (drawn in that card's frame, 80 = floor).
+  const bathtub = (mode) => {
+    const k = (day, dark) => (mode === "dark" ? dark : day);
+    const foam = [[258, 49, 6], [268, 47, 7], [279, 49, 6], [288, 50, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
+    return (
+      `<g transform="translate(748 -10) scale(1.15)">` +
+      `<path d="M224 54h76v10q0 13 -12 13h-52q-12 0 -12 -13Z" fill="${k("#fff", "#aeb8c6")}" stroke="#c3ccd6"/>` +
+      `<rect x="220" y="51" width="84" height="5" fill="${k("#fff", "#c4cdd8")}" rx="2.5" stroke="#c3ccd6" stroke-width="0.8"/>` +
+      `<path d="M232 77v3M292 77v3" stroke="#8b98a8" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M232 51V26q0 -5 6 -5h6" stroke="#8b98a8" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M240 21h10l2 5h-14Z" fill="#8b98a8"/>` +
+      `<path d="M241 29v14M245 30v15M249 29v14" stroke="#7cc4ee" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2.5 3"/>` +
+      `<g fill="#fff" opacity="0.92" stroke="#cfe6f2" stroke-width="0.6">${foam}</g></g>`
+    );
+  };
+  // The toilet of ha-room-card's lights card, with its paper roll and its brush.
+  const toiletSeat = (mode) => {
+    const k = (day, dark) => (mode === "dark" ? dark : day);
+    const china = k("#fff", "#c4cdd8");
+    return (
+      `<g transform="translate(817 -11) scale(1.15)">` +
+      `<rect x="240" y="28" width="28" height="24" fill="${china}" rx="3" stroke="#b9c5d1"/><rect x="250" y="25" width="8" height="3" fill="#8b98a8" rx="1"/>` +
+      `<path d="M234 54h40q1 14 -12 18l2 8h-20l2 -8q-13 -4 -12 -18Z" fill="${china}" stroke="#b9c5d1"/>` +
+      `<rect x="232" y="51" width="44" height="4.5" fill="${k("#eef2f5", "#aeb8c6")}" rx="2.2" stroke="#b9c5d1" stroke-width="0.8"/>` +
+      `<rect x="290" y="48" width="5" height="5" fill="#8b98a8" rx="1"/><circle cx="298" cy="54" r="7" fill="#fff" stroke="#c3ccd6"/><circle cx="298" cy="54" r="2.2" fill="#c99a68"/>` +
+      `<rect x="296" y="58" width="9" height="12" fill="#fff" stroke="#c3ccd6" stroke-width="0.7"/>` +
+      `<rect x="310" y="60" width="10" height="20" fill="${k("#dfe5ea", "#8b98a8")}" rx="3"/><path d="M315 60V44" stroke="#a57a4e" stroke-width="2" stroke-linecap="round"/></g>`
+    );
+  };
   const extractor = (c, x, y, on) =>
     `<circle cx="${x}" cy="${y}" r="9" fill="url(#dh-appl)" stroke="${c.line}"/>` +
     `<g class="${on ? "spin" : ""}"><path d="M${x} ${y} L${x} ${y - 7} A7 7 0 0 1 ${x + 5} ${y - 5}Z M${x} ${y} L${x + 7} ${y} A7 7 0 0 1 ${x + 5} ${y + 5}Z M${x} ${y} L${x} ${y + 7} A7 7 0 0 1 ${x - 5} ${y + 5}Z M${x} ${y} L${x - 7} ${y} A7 7 0 0 1 ${x - 5} ${y - 5}Z" fill="url(#dh-line)"/></g>`;
@@ -1570,18 +1599,16 @@
       // A bathtub (steam rising when the air is humid), the sink under its mirror, a towel, the extractor fan; the
       // washing machine and the dryer at the left while they are on (a single one next to the bathtub).
       phone: true,
-      draw: (c, st, p, _mode, _hass, _val, narrow) => {
+      draw: (c, st, p, mode, _hass, _val, narrow) => {
         const washer = applianceOf(st, "washer");
         const dryer = applianceOf(st, "dryer");
         let tiles = "";
         for (let x = 0; x <= 1600; x += 14) tiles += `<path d="M${x} 40 V72" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
         const tub =
           (humid(st.humidity)
-            ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1030 50 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1050 48 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1070 50 q-5 -6 0 -12 q5 -6 0 -12"/></g>`
+            ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1048 42 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1066 40 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1084 42 q-5 -6 0 -12 q5 -6 0 -12"/></g>`
             : "") +
-          `<path d="M1006 52 V44 Q1006 40 1012 40 H1018" fill="none" stroke="${c.line}" stroke-width="2"/>` +
-          `<path d="M1000 54 H1100 V66 Q1100 76 1088 76 H1012 Q1000 76 1000 66Z" fill="url(#dh-bath)" stroke="${c.line}"/>` +
-          `<path d="M1012 76 l-3 6 M1088 76 l3 6" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>`;
+          bathtub(mode);
         const sink =
           `<ellipse cx="1180" cy="34" rx="16" ry="20" fill="url(#dh-glassWin)" stroke="${c.line}" stroke-width="1.5"/>` +
           `<path d="M1172 26 l8 -6 M1172 34 l12 -10" stroke="#ffffff" stroke-width="1.4" opacity="0.6"/>` +
@@ -1625,11 +1652,8 @@
           ceilingLamp(c, 1110, truthy(st.light), 6) +
           roomWindow(c, mode, 1020, 18, 26, 22) +
           extractor(c, 1210, 18, truthy(st.fan)) +
-          `<rect x="1092" y="38" width="26" height="22" rx="3" fill="url(#dh-bath)" stroke="${c.line}"/><rect x="1100" y="34" width="10" height="4" rx="1.5" fill="url(#dh-line)"/>` +
-          `<path d="M1086 60 H1140 Q1140 70 1126 72 L1124 80 H1104 L1102 72 Q1086 70 1086 60Z" fill="url(#dh-bath)" stroke="${c.line}"/>` +
-          `<rect x="1084" y="58" width="58" height="3" rx="1.5" fill="url(#dh-line)"/>` +
-          `<path d="M1160 54 H1172" stroke="${c.line}" stroke-width="2"/><circle cx="1166" cy="58" r="6" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.8"/><path d="M1166 64 V70" stroke="${c.white}" stroke-width="5"/>` +
-          plant(c, 1194) +
+          toiletSeat(mode) +
+          plant(c, 1205) +
           `<rect x="1226" y="20" width="44" height="58" rx="2" fill="url(#dh-teal)"/><circle cx="1262" cy="52" r="2" fill="url(#dh-line)"/>` +
           `<rect x="1236" y="28" width="24" height="10" rx="5" fill="url(#dh-rack)"/><circle class="${busy ? "pulse" : ""}" cx="1248" cy="33" r="3" fill="${busy ? p.red : p.green}"/>` +
           ground(c.floorBar)

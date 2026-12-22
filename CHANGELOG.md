@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.2 - 2026-12-22
+
+### Fixes
+- `bathroom` and `toilet` scenes: draw the bathtub (shower, foam) and the toilet (paper roll, brush) of ha-room-card's lights card.
+
 ## 2.4.1 - 2026-12-22
 
 ### Fixes
