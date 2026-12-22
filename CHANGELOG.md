@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.1 - 2026-12-22
+
+### Fixes
+- Show the header on the first load even when Home Assistant builds the dashboard after the module has run, or rebuilds it: it no longer takes a change of tab to appear.
+
 ## 2.3.0 - 2026-12-22
 
 ### Features
