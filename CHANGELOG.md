@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0 - 2026-12-22
+
+### Features
+- Show the dishwasher in the `living_dining_room` scene (`dishwasher`), and the washing machine and the dryer in the `bathroom` scene (`washer`, `dryer`), while they are on. They are animated by state as in ha-smart-appliance-card: running, paused, delayed start, finished, action required and error.
+- Use the same drawings and states for the washing machine and the dryer of the `laundry` scene and the built-in dishwasher of the `kitchen` scene.
+- Redraw the `kitchen` scene with full-height units, so that the oven and the dishwasher keep their real proportions.
+- Follow what the TV does (`tv`) in the `living_room`, `living_dining_room` and `game_room` scenes: playing, paused (no longer shown as off), on its home screen or simply on.
+- Add an optional TV to the `bedroom` and `teen_room` scenes, drawn when `tv` is given.
+- Read `run` as an active state in every scene.
+- Draw these appliances open with `dishwasher_door`, `washer_door` and `dryer_door`, even when they are off.
+
 ## 2.1.0 - 2026-12-21
 
 ### Features
