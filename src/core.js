@@ -1439,17 +1439,18 @@
       icon: "mdi:teddy-bear",
       accent: "violet",
       band: (mode) => ROOM[mode].babyWall,
-      keys: ["night_light", "sleep", "music", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
-      // A crib with its mobile (turning while the music plays), a night light on the dresser, a teddy bear.
+      keys: ["night_light", "sleep", "music", "shutter", "window", "weather", "sun", "fan", "purifier", "aircon", "aircon_model"],
+      // A crib with its mobile (turning while the music plays), a night light on the dresser, a teddy bear, the window and its
+      // roller shutter.
       draw: (c, st, p, mode, _hass, _val, narrow) => {
         const lit = truthy(st.night_light);
         let bars = "";
         for (let x = 1076; x <= 1176; x += 8) bars += `<path d="M${x} 52 V74" stroke="${c.white}" stroke-width="2.4"/>`;
-        const row = floorRow(c, p, st, given(st.window) ? 922 : 980, [], given(st.window) ? { x: 934, y: 20 } : null);
+        const row = floorRow(c, p, st, 922, [], { x: 934, y: 20 });
         return (
           floorStrip(c) +
-          shrunk(narrow && (row.svg !== "" || given(st.window)), row.left, 1290,
-          (given(st.window) ? roomWindow(c, mode, 934, 20, 34, 36, 0, windowState(st, mode, p)) : "") +
+          shrunk(narrow, Math.min(row.left, 928), 1290,
+          roomWindow(c, mode, 934, 20, 34, 36, closedShare(st.shutter), windowState(st, mode, p)) +
           row.svg +
           (given(st.aircon) && !isPortaSplit(st) ? airConditioner(c, p, st.aircon, 1168) : "") +
           `<g fill="url(#dh-baby)" opacity="0.9"><path d="M990 26 l2 5 5 0.5 -4 3 1.5 5 -4.5 -3 -4.5 3 1.5 -5 -4 -3 5 -0.5z"/><path d="M1020 44 l1.5 3.5 3.5 0.4 -2.8 2 1 3.5 -3.2 -2 -3.2 2 1 -3.5 -2.8 -2 3.5 -0.4z"/><circle cx="1240" cy="20" r="3"/></g>` +

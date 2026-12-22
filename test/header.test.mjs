@@ -692,7 +692,10 @@ test("windows open with their sensor and show the weather, by day or by night", 
     assert.match(draw({ sun: "below_horizon" }), /#16223a/);
     assert.match(draw({ sun: "above_horizon" }, "dark"), /#bcdcf5/);
   }
-  assert.doesNotMatch(dh.SCENES.nursery.draw(sky("light"), { weather: "rainy" }, dh.PALETTE.light, "light"), /class="rain"/);
+  // The nursery has its window like the other rooms, with a roller shutter.
+  const nursery = (state) => dh.SCENES.nursery.draw(sky("light"), state, dh.PALETTE.light, "light");
+  assert.match(nursery({ weather: "rainy" }), /class="rain"/);
+  assert.notEqual(nursery({ shutter: "0" }), nursery({ shutter: "100" }));
 });
 
 test("the fan, purifier, air conditioner and tree only show when given, and move when on", () => {

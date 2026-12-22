@@ -329,6 +329,7 @@ dashboard_header:
 | | `sleep` | "zZ" rise over the bed when on. |
 | | `tv` | Optional: a TV on its cabinet, only drawn when this key is given; a progress bar runs while `playing`, a pause sign while `paused`, the home screen's tiles when `idle`, a plain picture when just `on`. Any entity will do: a media player, a switch, a smart plug… |
 | `nursery` | `night_light` | The night light glows on the dresser. |
+| | `shutter` | The window's roller shutter. |
 | | `sleep` | "zZ" rise over the crib. |
 | | `music` | The mobile sways over the crib. |
 | `kids_room` | `lights`, `sleep`, `shutter` | Ceiling light and star lamp, "zZ" over the bed, the roller shutter. |
@@ -485,7 +486,7 @@ views:
 
 | Key | Scenes | Shows |
 |---|---|---|
-| `window` | `living_room`, `living_dining_room`, `bedroom`, `nursery`, `kids_room`, `guest_room`, `dining_room` | The window's sashes swung open when on or `open`. The nursery has a window only when this key is given. |
+| `window` | `living_room`, `living_dining_room`, `bedroom`, `nursery`, `kids_room`, `guest_room`, `dining_room` | The window's sashes swung open when on or `open`. |
 | `weather` | same | The weather behind the panes, from a weather entity: sun, clouds, rain, snow, fog, lightning. |
 | `sun` | same | `sun.sun`: day or night behind the panes, whatever the theme. Without it, the theme decides. |
 | `fan` | same, plus `teen_room` and `office` | A standing fan, its blades turning when on. |
