@@ -844,6 +844,17 @@ test("phones: a room keeps its main pieces and shows what is going on in it, fiv
   assert.match(paint("living_dining_room", { ...busy, tv: "playing" }), /class="progress"/);
 });
 
+test("phones: the scene ends before the strip reserved at the right of the screen", () => {
+  const inset = (value) => {
+    const { Banner } = load({ extra: { getComputedStyle: () => ({ getPropertyValue: (name) => (name === "--safe-area-inset-right" ? value : "") }) } });
+    return Object.create(Banner.prototype).insetRight();
+  };
+  assert.equal(inset("84px"), 84);
+  assert.equal(inset(" 58.6px"), 59);
+  for (const v of ["", "0px", "auto", "-4px"]) assert.equal(inset(v), 0, v);
+  assert.equal(Object.create(dh.Banner.prototype).insetRight(), 0);
+});
+
 test("phone_height: a taller band on phones only", () => {
   const cfg = (phone_height, view = {}) => dh.resolveConfig({ dashboard_header: { phone_height } }, { dashboard_header: view });
   assert.equal(cfg("tall").tall, true);

@@ -1048,7 +1048,7 @@
       .join("");
   };
   // In a tall band, a scene without a drawing of its own for phones is drawn smaller, clear of the buttons.
-  const lowered = (tall, svg) => (tall ? `<g transform="translate(312.5 22.5) scale(.75)">${svg}</g>` : svg);
+  const lowered = (tall, svg) => (tall ? `<g transform="translate(262 22.5) scale(.75)">${svg}</g>` : svg);
   // The parts of a room's open windows, and of the air appliances that run.
   const openWindows = (c, st, p, mode, windows = [st]) =>
     windows
@@ -3074,6 +3074,13 @@
       return (this.tall ? TALL : BAND) + (tabs ? TABS : 0);
     }
 
+    // The strip kept free at the right of the screen (a camera, a rounded edge), as Home Assistant's toolbar and cards
+    // do: on phones the scene ends before it.
+    insetRight() {
+      if (typeof getComputedStyle !== "function") return 0;
+      return Math.max(0, Math.round(Number.parseFloat(getComputedStyle(this).getPropertyValue("--safe-area-inset-right")) || 0));
+    }
+
     // Height of the bar the native toolbar is laid over.
     barHeight() {
       return this._cfg.mode === "compact" || this._collapsed ? COMPACT : this.tall ? 70 : BAND - 4;
@@ -3219,7 +3226,7 @@
           // On a phone the pills get their own scrolling row under the bar.
           (showTabs && narrow ? `<nav class="pills row" aria-label="${esc(views)}">${tabHtml}</nav>` : "")
         : `<div class="bar band" style="background:${esc(bandBg)}">` +
-          (scene ? `<svg class="scene" viewBox="0 ${this.tall ? BAND - TALL : 0} ${narrow ? 1250 : 1600} ${this.tall ? TALL : BAND}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${lowered(this.tall && !scene.phone, scene.draw(c, st, p, mode, hass, (x) => this.value(x), narrow))}</svg>` : "") +
+          (scene ? `<svg class="scene" viewBox="0 ${this.tall ? BAND - TALL : 0} ${narrow ? 1250 + this.insetRight() : 1600} ${this.tall ? TALL : BAND}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${lowered(this.tall && !scene.phone, scene.draw(c, st, p, mode, hass, (x) => this.value(x), narrow))}</svg>` : "") +
           `${identity}${pill}</div>` +
           (showTabs ? `<nav class="tabs" aria-label="${esc(views)}">${tabHtml}</nav>` : "");
 
@@ -3303,7 +3310,8 @@
     :host { display: block; }
     .dh { font-family: inherit; color: var(--primary-text-color); }
     .bar { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box;
-      padding: 0 calc(var(--right, 16px)) 0 16px; }
+      padding: 0 calc(var(--right, 16px) + var(--safe-area-inset-right, 0px)) 0 16px; }
+    .narrow .bar { padding-left: calc(16px + var(--safe-area-inset-left, 0px)); }
     .band { height: ${BAND}px; overflow: hidden; padding-bottom: 4px; color: var(--text); }
     .tall .band { height: ${TALL}px; padding-bottom: ${TALL - 70}px; }
     .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -3332,6 +3340,12 @@
     .dot { width: 8px; height: 8px; border-radius: 50%; }
     .tabs { display: flex; gap: 2px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; background: var(--card-background-color, #fff);
       border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); }
+    /* Phones: the tab row scrolls clear of the screen's reserved edges (a see-through border: no tab goes under it,
+       the row's background and its bottom line do). */
+    .narrow .tabs, .narrow .pills.row { border-inline: 0 solid transparent; border-left-width: var(--safe-area-inset-left, 0px);
+      border-right-width: var(--safe-area-inset-right, 0px); border-bottom-color: transparent;
+      background: linear-gradient(var(--divider-color, rgba(0,0,0,.12)), var(--divider-color, rgba(0,0,0,.12))) bottom / 100% 1px no-repeat border-box,
+        var(--card-background-color, #fff); }
     .tabs::-webkit-scrollbar, .pills::-webkit-scrollbar { display: none; }
     .tab { flex: none; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; cursor: pointer; }
     .tabs .tab { min-height: ${TABS - 1}px; padding: 0 14px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color);

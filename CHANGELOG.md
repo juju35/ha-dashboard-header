@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1 - 2026-12-22
+
+### Fixes
+- Phones: keep the title, the status, the scene and the tabs clear of the strip reserved at the edge of the screen (a camera, a status capsule), as Home Assistant's own toolbar does.
+- Phones, `phone_height: tall`: the scenes drawn smaller are no longer cut at the right.
+
 ## 2.4.0 - 2026-12-22
 
 ### Features
