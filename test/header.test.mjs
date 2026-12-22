@@ -681,6 +681,38 @@ test("the TV shows whether it plays, is paused, idle, on or off", () => {
   }
 });
 
+test("windows open with their sensor and show the weather, by day or by night", () => {
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "guest_room", "dining_room"]) {
+    const draw = (state, mode = "light") => dh.SCENES[scene].draw(sky(mode), { window: "closed", ...state }, dh.PALETTE[mode], mode);
+    assert.notEqual(draw({ window: "open" }), draw({}), scene);
+    assert.match(draw({ weather: "pouring" }), /class="rain"/);
+    assert.match(draw({ weather: "snowy" }), /class="snowfall"/);
+    assert.match(draw({ weather: "lightning-rainy" }), /class="rain"[\s\S]*class="blink"/);
+    for (const w of ["sunny", "unknown", "unavailable", undefined]) assert.equal(draw({ weather: w }), draw({}), String(w));
+    assert.match(draw({ sun: "below_horizon" }), /#16223a/);
+    assert.match(draw({ sun: "above_horizon" }, "dark"), /#bcdcf5/);
+  }
+  assert.doesNotMatch(dh.SCENES.nursery.draw(sky("light"), { weather: "rainy" }, dh.PALETTE.light, "light"), /class="rain"/);
+});
+
+test("the fan, purifier, air conditioner and tree only show when given, and move when on", () => {
+  const draw = (scene, state, narrow) => dh.SCENES[scene].draw(sky("light"), state, dh.PALETTE.light, "light", undefined, undefined, narrow);
+  for (const scene of ["living_room", "living_dining_room", "bedroom", "nursery", "kids_room", "teen_room", "guest_room", "dining_room", "office"]) {
+    for (const [key, cls] of [["fan", "spin"], ["purifier", "steam"], ["aircon", "ac-air"]]) {
+      assert.equal(draw(scene, { [key]: "" }), draw(scene, {}));
+      assert.notEqual(draw(scene, { [key]: "off" }), draw(scene, {}), `${scene} ${key}`);
+      assert.doesNotMatch(draw(scene, { [key]: "unavailable" }), new RegExp(`class="${cls}"`));
+      assert.match(draw(scene, { [key]: "on" }), new RegExp(`class="${cls}"`));
+    }
+    assert.notEqual(draw(scene, { aircon: "heat" }), draw(scene, { aircon: "cool" }));
+    assert.match(draw(scene, { fan: "on", purifier: "on" }, true), /scale\(0\.\d+\)/);
+  }
+  for (const scene of ["living_room", "living_dining_room"]) {
+    assert.match(draw(scene, { christmas_tree: "on" }), /class="fairy"/);
+    assert.doesNotMatch(draw(scene, { christmas_tree: "off" }), /class="fairy"/);
+  }
+});
+
 test("the bedrooms have a TV only when it is given", () => {
   for (const scene of ["bedroom", "teen_room"]) {
     for (const narrow of [false, true]) {
@@ -689,7 +721,7 @@ test("the bedrooms have a TV only when it is given", () => {
       assert.notEqual(draw({ tv: "off" }), draw({}));
       assert.equal(draw({ tv: "unavailable" }), draw({ tv: "off" }));
       assert.match(draw({ tv: "playing" }), /class="progress"/);
-      assert.equal(/scale\(\.44\)/.test(draw({ tv: "off" })), narrow);
+      assert.equal(/scale\(0\.44\)/.test(draw({ tv: "off" })), narrow);
     }
   }
 });

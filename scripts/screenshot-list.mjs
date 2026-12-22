@@ -202,6 +202,8 @@ export const shots = [
 //   alarm-triggered   — the alarm shield and an open lock flash
 //   system-warning    — one LED of the server rack blinks
 //   energy-power      — the meter's bolt pulses on a red Tempo day
+//   window-rain, bedroom-snow, living-storm — the weather behind the windows
+//   air-*, christmas-tree — the optional air appliances and tree
 //   tv-playing        — the picture moves and a progress bar runs on the TV
 //   dishwasher-*, bathroom-laundry* — an appliance in each of its states
 //   rain              — rain falls from the cloud, the terrace lamp is lit
@@ -213,6 +215,12 @@ export const gifs = [
   ...twins("energy-power", "energie", { header: { status: { text: "Red day", color: "red" }, scene_state: { tempo: "Rouge", power: "on" } } }),
   ...twins("rain", "exterieur", { header: { scene_state: { rain: "on", lamp: "on" } } }),
   ...twins("bathroom-steam", "bathroom", { header: { status: { text: "Humid", color: "cyan" }, scene_state: { light: "on", humidity: "82", fan: "on" } } }),
+  ...twins("window-rain", "living_dining_room", { header: { status: { text: "Window open", color: "amber" }, scene_state: { window: "open", weather: "rainy", tv: "off" } } }),
+  ...twins("bedroom-snow", "bedroom", { header: { status: { text: "Snow", color: "blue" }, scene_state: { weather: "snowy", sun: "above_horizon", shutter: "100" } } }),
+  ...twins("living-storm", "living_room", { header: { status: { text: "Storm", color: "violet" }, scene_state: { weather: "lightning-rainy", shutter: "100" } } }),
+  ...twins("air-cooling", "living_dining_room", { header: { status: { text: "Cooling", color: "blue" }, scene_state: { fan: "on", purifier: "on", aircon: "cool", tv: "off" } } }),
+  ...twins("air-heating", "bedroom", { header: { status: { text: "Heating", color: "red" }, scene_state: { aircon: "heat" } } }),
+  ...twins("christmas-tree", "living_room", { header: { status: { text: "Merry Christmas", color: "green" }, scene_state: { christmas_tree: "on", weather: "snowy", shutter: "100" } } }),
   ...twins("tv-playing", "living_dining_room", { header: { status: { text: "Playing", color: "blue" }, scene_state: { tv: "playing" } } }),
   ...twins("dishwasher-running", "living_dining_room", { header: { status: { text: "Washing", color: "blue" }, scene_state: { dishwasher: "run" } } }),
   ...twins("dishwasher-paused", "living_dining_room", { header: { status: { text: "Paused", color: "amber" }, scene_state: { dishwasher: "pause" } } }),
