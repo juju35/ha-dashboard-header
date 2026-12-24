@@ -482,10 +482,62 @@
     const n = numOf(v);
     return n === null ? truthy(v) : n >= 70;
   };
-  const floorStrip = (c, fill = c.floor) =>
-    `<rect x="0" y="72" width="1600" height="14" fill="url(#dh-${fill === c.floor2 ? "floor2" : fill === c.wood ? "wood" : fill === c.asphalt ? "asphalt" : "floor"})"/>` +
-    '<path d="M0 72.5H1600" stroke="#fff" opacity=".35"/>' +
-    (fill === c.asphalt ? "" : `<path d="M0 80H1600 ${Array.from({ length: 24 }, (_, i) => `M${70 * i} 72v8m35 0v6`).join(" ")}" stroke="#3b241b" opacity=".14" stroke-width=".8"/>`);
+  const floorStrip = () =>
+    '<rect x="0" y="72" width="1600" height="14" fill="url(#dh-floor)"/><path d="M0 72.5H1600" stroke="#fff" opacity=".35"/>' +
+    `<path d="M0 80H1600 ${Array.from({ length: 24 }, (_, i) => `M${70 * i} 72v8m35 0v6`).join(" ")}" stroke="#3b241b" opacity=".14" stroke-width=".8"/>`;
+  // The wall and the floor of each room, the same as in the ha-* cards (their `room_type`).
+  const ROOM_SURFACES = {
+    living_room: ["warm", "parquet"],
+    living_dining_room: ["warm", "parquet"],
+    bedroom: ["lilac", "parquet"],
+    nursery: ["mint", "parquet"],
+    kids_room: ["peach", "parquet"],
+    teen_room: ["ice", "parquet"],
+    guest_room: ["warm", "parquet"],
+    kitchen: ["cool", "tiles"],
+    dining_room: ["peach", "parquet"],
+    bathroom: ["aqua", "tiles"],
+    toilet: ["mint", "tiles"],
+    hallway: ["hall", "parquet"],
+    entryway: ["warm", "tiles"],
+    office: ["ice", "parquet"],
+    laundry: ["cool", "tiles"],
+    garage: ["ice", "concrete"],
+    game_room: ["peach", "parquet"],
+    home_cinema: ["lilac", "parquet"],
+    gym: ["aqua", "concrete"],
+    workshop: ["hall", "concrete"],
+    cellar: ["stone", "concrete"],
+    attic: ["attic", "parquet"],
+  };
+  // By day and by night.
+  const WALL_PAINTS = {
+    warm: ["#f6ecdf", "#2a2521", "stripes"], peach: ["#fdebdc", "#30241f", "stripes"], lilac: ["#ece6fb", "#262040", "stripes"], hall: ["#e6efe8", "#232d2b", "stripes"],
+    cool: ["#e2f0f3", "#1f2c33", "bricks"], aqua: ["#ddf1f4", "#1a2d35", "bricks"], stone: ["#e4e3df", "#26282d", "bricks"],
+    mint: ["#e4f1e7", "#1f2b27"], ice: ["#e6ecfa", "#1e2538"], attic: ["#f4e4c9", "#2c2419", "boards"],
+  };
+  const FLOOR_PAINTS = { parquet: ["#c08a5b", "#59402c"], tiles: ["#b4bec8", "#46505c"], concrete: ["#98a1ab", "#4b535e"] };
+  // The wall goes up to y -60, for a tall band. Its stripes and joints are dashed lines: no pattern, so no id.
+  const wallPaint = (name, night) => {
+    const [day, dark, cover] = WALL_PAINTS[name];
+    let o = `<rect x="0" y="-60" width="1600" height="141" fill="${night ? dark : day}"/>`;
+    if (cover === "stripes") o += `<path d="M4 7H1600" stroke="#fff" stroke-width="134" stroke-dasharray="8 8" opacity="${night ? 0.028 : 0.3}"/>`;
+    if (cover === "bricks") {
+      const rows = (from, x) => Array.from({ length: 8 }, (_, i) => `M${x} ${from + 18 * i}H1600`).join("");
+      o += `<g fill="none" stroke="${night ? "#fff" : "#3f6c80"}" opacity="${night ? 0.06 : 0.15}"><path d="${rows(-54.5, 0)}${rows(-63.5, 0)}" stroke-width=".8"/>` +
+        `<path d="${rows(-59, 3.6)}${rows(-50, 12.6)}" stroke-width="9" stroke-dasharray=".8 17.2"/></g>`;
+    }
+    if (cover === "boards") return o + `<path d="${Array.from({ length: 17 }, (_, i) => `M0 ${8 * i - 56}H1600`).join("")}" stroke="${night ? "#000" : "#a9773a"}" opacity="${night ? 0.3 : 0.26}"/>`;
+    return o + `<rect x="0" y="73.5" width="1600" height="7" fill="${night ? "#59616f" : "#fff"}"/><path d="M0 74H1600M0 79.3H1600" stroke="#5b6778" opacity=".22"/>`;
+  };
+  const floorPaint = (name, night) => {
+    const color = FLOOR_PAINTS[name][night ? 1 : 0];
+    const dark = tint(color, -0.2);
+    const line = (y, w, stroke, dash = "", x = 0) => `<path d="M${x} ${y}H1600" stroke="${stroke}" stroke-width="${w}"${dash && ` stroke-dasharray="${dash}"`}/>`;
+    const edge = name === "concrete" ? 3 : 1.4;
+    return `<rect x="0" y="80" width="1600" height="10" fill="${color}"/>` + line(80 + edge / 2, edge, tint(color, night ? 0.12 : 0.25)) + line(80.4 + edge, 0.8, dark) +
+      (name === "parquet" ? line(83.2, 4.4, dark, ".9 45.1", 8) + line(87.7, 4.6, dark, ".9 45.1", 31) + line(85.6, 0.6, dark) : name === "tiles" ? line(86, 8, dark, ".9 23.1", 12) : line(81.5, 3, dark, ".8 33.2", 20));
+  };
   // What is behind the panes: `weather` (a weather entity's state) and `sun` (sun.sun: day or night whatever the theme).
   // Without them, a clear sky, by day or by night as the theme.
   const outsideOf = (st, mode) => {
@@ -734,10 +786,10 @@
   const frame = (_c, x, y, w, h, inner) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="url(#dh-wood)"/><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" fill="${inner}"/>`;
   // Soft per-mode colors of the room scenes (duvets, toys, towels).
   const ROOM = {
-    light: { duvet: "#b9c4ec", baby: "#f5c9d3", babyWall: "#f6eef0", kid: "#f2c94c", kid2: "#e86f5c", kid3: "#5b9bd5", teen: "#6b5bd6", towel: "#5fb8c9", tile: "#d8e4ea", bath: "#ffffff",
+    light: { duvet: "#b9c4ec", baby: "#f5c9d3", kid: "#f2c94c", kid2: "#e86f5c", kid3: "#5b9bd5", teen: "#6b5bd6", towel: "#5fb8c9", tile: "#d8e4ea", bath: "#ffffff",
       water: "#7ccfe4", glow: "#c4f4ff", cover: "#8fa3b8", felt: "#2f8a58", sofa: "#8fa6c9",
       stone: "#c9ccd2", wine: "#8a2b3a", guest: "#c9dccb", seat: "#7a2e3e", curtain: "#9a3346", cork: "#d8b98a" },
-    dark: { duvet: "#3b4470", baby: "#6a4652", babyWall: "#2a2529", kid: "#9a7f2a", kid2: "#8a4337", kid3: "#2f5a82", teen: "#4a3fa0", towel: "#2d6e7a", tile: "#2a333b", bath: "#c9d0db",
+    dark: { duvet: "#3b4470", baby: "#6a4652", kid: "#9a7f2a", kid2: "#8a4337", kid3: "#2f5a82", teen: "#4a3fa0", towel: "#2d6e7a", tile: "#2a333b", bath: "#c9d0db",
       water: "#1f5f73", glow: "#3fb6d4", cover: "#3a4658", felt: "#1d5a3a", sofa: "#3f4d6a",
       stone: "#323843", wine: "#5e1f2a", guest: "#34483a", seat: "#4e1f2a", curtain: "#5a1f2b", cork: "#4d3d2b" },
   };
@@ -801,7 +853,7 @@
     };
     // (on phones the desk moves left, clear of the right edge of the band)
     return (
-      floorStrip(c) +
+      floorStrip() +
       `<g transform="translate(${narrow ? -40 : 0} 0)">` +
       plant(c, 1010, 78) +
       `<rect x="1074" y="12" width="120" height="58" rx="4" fill="url(#dh-rack)"/><rect x="1078" y="16" width="112" height="48" rx="2" fill="${mode === "dark" ? "#1a2030" : "#f4f7fb"}"/>` +
@@ -1242,7 +1294,6 @@
       const lounged = pendant && lit("lounge_lights");
       const cooking = zones.includes("kitchen") && ["cooking", "oven", "hood"].some((k) => truthy(st[k]));
       return (
-        floorStrip(c) +
         phoneRow(st, [
           cooking && [1071, 1129, `${hobTop(c, p, st)}<rect x="1072" y="40" width="56" height="4" rx="1" fill="url(#dh-wood)"/>${ovenFront(c, p, st)}`],
           dishes && [0, 48, appliance(c, p, "dishwasher", dishes, 0)],
@@ -1253,8 +1304,7 @@
           [1041, 1157, phoneLamp(c, 1099, lounged, 10) + sofa(c), "main"],
           [1209, 1283, tvSet(c, p, mode, tvState(st.tv), 1210), "main"],
           [1284, 1320, corner(c, st, p), "minor"],
-        ]) +
-        ground(c.wood)
+        ])
       );
     }
     const box = { lounge: [lamp ? 1008 : 1042, 1318], dining: [938, 1034], kitchen: [985, 1168] };
@@ -1294,9 +1344,7 @@
       (dishwasher ? appliance(c, p, "dishwasher", dishwasher, edge) : "") +
       svg;
     return (
-      floorStrip(c) +
-      (scale === 1 ? room : `<g transform="translate(${(1310 * (1 - scale)).toFixed(1)} ${(80 * (1 - scale)).toFixed(1)}) scale(${scale})">${hung}${room}</g>`) +
-      ground(c.wood)
+      (scale === 1 ? room : `<g transform="translate(${(1310 * (1 - scale)).toFixed(1)} ${(80 * (1 - scale)).toFixed(1)}) scale(${scale})">${hung}${room}</g>`)
     );
   };
 
@@ -1331,7 +1379,7 @@
         const running = truthy(st.appliance);
         const printerAlert = truthy(st.printer);
         return (
-          floorStrip(c) +
+          floorStrip() +
           '<path d="M1002 75h66m40 8h44m10 -5h31m37 6h54" stroke="#151b30" stroke-width="3" stroke-linecap="round" opacity=".21"/>' +
           `<rect x="1000" y="50" width="70" height="24" rx="5" fill="url(#dh-appl)" stroke="${c.line}"/>` +
           `<rect x="1012" y="40" width="46" height="12" fill="url(#dh-paper)" stroke="${c.line}"/>` +
@@ -1594,7 +1642,6 @@
     bathroom: {
       icon: "mdi:shower",
       accent: "cyan",
-      bg: "wall2",
       keys: ["light", "humidity", "fan", "washer", "washer_door", "dryer", "dryer_door"],
       // A bathtub (steam rising when the air is humid), the sink under its mirror, a towel, the extractor fan; the
       // washing machine and the dryer at the left while they are on (a single one next to the bathtub).
@@ -1602,8 +1649,6 @@
       draw: (c, st, p, mode, _hass, _val, narrow) => {
         const washer = applianceOf(st, "washer");
         const dryer = applianceOf(st, "dryer");
-        let tiles = "";
-        for (let x = 0; x <= 1600; x += 14) tiles += `<path d="M${x} 40 V72" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>`;
         const tub =
           (humid(st.humidity)
             ? `<g class="steam" fill="none" stroke="${p.cyan}" stroke-width="2" stroke-linecap="round" opacity="0.7"><path d="M1048 42 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1066 40 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M1084 42 q-5 -6 0 -12 q5 -6 0 -12"/></g>`
@@ -1614,18 +1659,14 @@
           `<path d="M1172 26 l8 -6 M1172 34 l12 -10" stroke="#ffffff" stroke-width="1.4" opacity="0.6"/>` +
           `<rect x="1156" y="58" width="48" height="5" rx="2" fill="url(#dh-bath)" stroke="${c.line}"/><path d="M1180 58 V53 H1186" fill="none" stroke="${c.line}" stroke-width="2"/>` +
           `<rect x="1160" y="63" width="40" height="15" rx="2" fill="url(#dh-wood)"/><path d="M1180 63 V78" stroke="${c.wall2}" stroke-width="1"/>`;
-        const walls =
-          `<rect x="0" y="40" width="1600" height="32" fill="url(#dh-tile)"/>${tiles}<path d="M0 54 H1600" stroke="${c.line}" stroke-width="0.5" opacity="0.35"/>` +
-          floorStrip(c, c.floor2);
-        if (narrow) return walls + phoneRow(st, [
+        if (narrow) return phoneRow(st, [
           washer && [866, 914, appliance(c, p, "washer", washer, 866)],
           dryer && [916, 964, appliance(c, p, "dryer", dryer, 916)],
           truthy(st.fan) && [968, 992, extractor(c, 980, 40, true)],
           [998, 1102, phoneLamp(c, 1050, truthy(st.light), 6) + tub, "main"],
           [1154, 1206, sink],
-        ]) + ground(c.floorBar);
+        ]);
         return (
-          walls +
           ceilingLamp(c, 1140, truthy(st.light), 6) +
           (washer ? appliance(c, p, "washer", washer, dryer ? 866 : 916) : "") +
           (dryer ? appliance(c, p, "dryer", dryer, 916) : "") +
@@ -1633,37 +1674,31 @@
           tub +
           sink +
           `<path d="M1226 40 H1256" stroke="${c.line}" stroke-width="2"/><rect x="1230" y="40" width="22" height="26" rx="2" fill="url(#dh-towel)"/><path d="M1230 60 H1252" stroke="#ffffff" stroke-width="1.5" opacity="0.6"/>` +
-          plant(c, 1278) +
-          ground(c.floorBar)
+          plant(c, 1278)
         );
       },
     },
     toilet: {
       icon: "mdi:toilet",
       accent: "green",
-      bg: "wall2",
       keys: ["light", "occupied", "fan"],
       // The toilet and its paper roll under a high window, the door with its free / occupied sign.
       draw: (c, st, p, mode) => {
         const busy = truthy(st.occupied);
         return (
-          `<rect x="0" y="48" width="1600" height="24" fill="url(#dh-tile)"/>` +
-          floorStrip(c, c.floor2) +
           ceilingLamp(c, 1110, truthy(st.light), 6) +
           roomWindow(c, mode, 1020, 18, 26, 22) +
           extractor(c, 1210, 18, truthy(st.fan)) +
           toiletSeat(mode) +
           plant(c, 1205) +
           `<rect x="1226" y="20" width="44" height="58" rx="2" fill="url(#dh-teal)"/><circle cx="1262" cy="52" r="2" fill="url(#dh-line)"/>` +
-          `<rect x="1236" y="28" width="24" height="10" rx="5" fill="url(#dh-rack)"/><circle class="${busy ? "pulse" : ""}" cx="1248" cy="33" r="3" fill="${busy ? p.red : p.green}"/>` +
-          ground(c.floorBar)
+          `<rect x="1236" y="28" width="24" height="10" rx="5" fill="url(#dh-rack)"/><circle class="${busy ? "pulse" : ""}" cx="1248" cy="33" r="3" fill="${busy ? p.red : p.green}"/>`
         );
       },
     },
     bedroom: {
       icon: "mdi:bed-king",
       accent: "violet",
-      bg: "wall",
       keys: ["lights", "shutter", "sleep", "tv", ...WINDOW_KEYS, ...AIR_KEYS],
       // A double bed between two bedside lamps, a picture above it, the window and its roller shutter; a TV at the left
       // when `tv` is given.
@@ -1676,15 +1711,14 @@
         const bedside =
           `<rect x="1022" y="58" width="26" height="18" rx="2" fill="url(#dh-wood)"/><path d="M1022 66 H1048" stroke="${c.wall}" stroke-width="1"/>` +
           tableLamp(c, 1035, 56, on);
-        if (narrow) return floorStrip(c) + phoneRow(st, [
+        if (narrow) return phoneRow(st, [
           tvState(st.tv) && [0, 72, tvSet(c, p, mode, tvState(st.tv), 0)],
           ...openWindows(c, st, p, mode),
           ...runningAir(c, st, p),
           [1020, 1050, bedside],
           [1057, 1235, double + sleeping, "main"],
-        ]) + ground(c.wood);
+        ]);
         return (
-          floorStrip(c) +
           wallAir(c, p, st, 1042) +
           roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter), windowState(st, mode, p)) +
           row.svg +
@@ -1694,15 +1728,13 @@
           double +
           `<rect x="1244" y="58" width="26" height="18" rx="2" fill="url(#dh-wood)"/><path d="M1244 66 H1270" stroke="${c.wall}" stroke-width="1"/>` +
           tableLamp(c, 1257, 56, on) +
-          sleeping +
-          ground(c.wood)
+          sleeping
         );
       },
     },
     nursery: {
       icon: "mdi:teddy-bear",
       accent: "violet",
-      band: (mode) => ROOM[mode].babyWall,
       keys: ["night_light", "sleep", "music", "shutter", ...WINDOW_KEYS, ...AIR_KEYS],
       // A crib with its mobile (turning while the music plays), a night light on the dresser, a teddy bear, the window and its
       // roller shutter.
@@ -1729,15 +1761,14 @@
         const bear =
           `<g fill="url(#dh-wood)"><circle cx="1278" cy="70" r="7"/><circle cx="1278" cy="58" r="5.5"/><circle cx="1273.5" cy="53.5" r="2.2"/><circle cx="1282.5" cy="53.5" r="2.2"/></g>` +
           `<circle cx="1278" cy="70" r="3.5" fill="url(#dh-baby)"/>`;
-        if (narrow) return floorStrip(c) + phoneRow(st, [
+        if (narrow) return phoneRow(st, [
           ...openWindows(c, st, p, mode),
           ...runningAir(c, st, p),
           [1067, 1186, (truthy(st.music) ? mobile : "") + crib + sleeping, "main"],
           [1207, 1253, dresser],
           [1270, 1286, bear, "minor"],
-        ]) + ground(c.wood);
+        ]);
         return (
-          floorStrip(c) +
           roomWindow(c, mode, 934, 20, 34, 36, closedShare(st.shutter), windowState(st, mode, p)) +
           row.svg +
           wallAir(c, p, st, 1168) +
@@ -1746,15 +1777,13 @@
           crib +
           dresser +
           bear +
-          sleeping +
-          ground(c.wood)
+          sleeping
         );
       },
     },
     kids_room: {
       icon: "mdi:toy-brick",
       accent: "amber",
-      bg: "wall",
       keys: ["lights", "sleep", "shutter", ...WINDOW_KEYS, ...AIR_KEYS],
       // A rocket poster, toy blocks and a toy box, a single bed with a bright duvet, a star lamp.
       phone: true,
@@ -1767,14 +1796,13 @@
         const toys =
           `<rect x="1068" y="68" width="10" height="10" fill="url(#dh-kid2)"/><rect x="1080" y="68" width="10" height="10" fill="url(#dh-kid3)"/><rect x="1074" y="58" width="10" height="10" fill="url(#dh-kid)"/>` +
           `<rect x="1100" y="58" width="34" height="20" rx="3" fill="url(#dh-kid3)"/><rect x="1098" y="55" width="38" height="5" rx="2" fill="url(#dh-kid)"/>`;
-        if (narrow) return floorStrip(c) + phoneRow(st, [
+        if (narrow) return phoneRow(st, [
           ...openWindows(c, st, p, mode),
           ...runningAir(c, st, p),
           [1068, 1136, toys],
           [1149, 1267, phoneLamp(c, 1208, on, 10) + single + sleeping, "main"],
-        ]) + ground(c.wood);
+        ]);
         return (
-          floorStrip(c) +
           wallAir(c, p, st, 1090) +
           roomWindow(c, mode, 960, 22, 34, 34, closedShare(st.shutter), windowState(st, mode, p)) +
           row.svg +
@@ -1786,15 +1814,13 @@
           single +
           (on ? glow(WARM, 1284, 44, 28, 26, 0.8 * warmth(c)) : "") +
           `<path d="M1284 36 l2.4 5 5.4 0.6 -4 3.6 1.2 5.3 -5 -2.8 -5 2.8 1.2 -5.3 -4 -3.6 5.4 -0.6z" fill="${on ? c.lampOn : "url(#dh-lamp)"}"/>` +
-          sleeping +
-          ground(c.wood)
+          sleeping
         );
       },
     },
     teen_room: {
       icon: "mdi:gamepad-variant",
       accent: "violet",
-      bg: "wall2",
       keys: ["lights", "pc", "led", "tv", ...AIR_KEYS],
       // A desk with a gaming PC (screen lit when on), its chair, a LED strip along the ceiling in its color, a bed; a
       // TV at the left when `tv` is given.
@@ -1817,14 +1843,13 @@
         const single =
           bed(c, 1196, 92, r.teen, { pillows: 1, foot: false }) +
           `<path d="M1260 52 a6 6 0 0 1 12 0" fill="none" stroke="${c.rack}" stroke-width="2"/><rect x="1258" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/><rect x="1270" y="51" width="4" height="6" rx="1.5" fill="url(#dh-rack)"/>`;
-        if (narrow) return floorStrip(c, c.floor2) + (st.tall ? `<g transform="translate(0 -28)">${strip}</g>` : strip) + phoneRow(st, [
+        if (narrow) return (st.tall ? `<g transform="translate(0 -28)">${strip}</g>` : strip) + phoneRow(st, [
           tvState(st.tv) && [0, 72, tvSet(c, p, mode, tvState(st.tv), 0)],
           ...runningAir(c, st, p),
           [1034, 1132, desk, "main"],
           [1195, 1289, phoneLamp(c, 1242, truthy(st.lights), 8) + single, "main"],
-        ]) + ground(c.floorBar);
+        ]);
         return (
-          floorStrip(c, c.floor2) +
           strip +
           row.svg +
           wallAir(c, p, st, 1132, 10) +
@@ -1833,15 +1858,13 @@
           `<path d="M988 50 L996 24 L1004 50 M990 44 H1002" fill="none" stroke="${r.teen}" stroke-width="2"/>` +
           desk +
           `<path d="M1150 40 Q1150 34 1158 34 H1164 Q1170 34 1170 40 V62 H1150Z" fill="url(#dh-teen)"/><rect x="1146" y="62" width="28" height="5" rx="2" fill="url(#dh-teen)"/><path d="M1160 67 V76 M1150 78 H1170" stroke="${c.line}" stroke-width="2.4"/>` +
-          single +
-          ground(c.floorBar)
+          single
         );
       },
     },
     garage: {
       icon: "mdi:garage",
       accent: "gray",
-      bg: "wall2",
       keys: ["door", "car", "light"],
       // A workbench under its tool board, the car inside (or its empty spot), the sectional door raised to its position.
       draw: (c, st, p, mode) => {
@@ -1852,7 +1875,6 @@
         let panels = "";
         for (let y = 80 - doorH + 10; y < 80; y += 10) panels += `<path d="M1214 ${y} H1294" stroke="${c.line}" stroke-width="0.8" opacity="0.7"/>`;
         return (
-          floorStrip(c, c.asphalt) +
           ceilingLamp(c, 1110, truthy(st.light), 4) +
           `<rect x="972" y="20" width="76" height="30" rx="2" fill="url(#dh-wood)" opacity="0.5"/>` +
           `<path d="M984 26 V42 M980 26 H988" stroke="${c.line}" stroke-width="2"/><path d="M1000 24 V44" stroke="${c.line}" stroke-width="2.6"/><path d="M996 24 H1004 V30 H996Z" fill="url(#dh-line)"/>` +
@@ -1867,15 +1889,13 @@
           `<rect x="1212" y="66" width="84" height="14" fill="${c.grass}"/>` +
           (doorH > 0 ? `<rect class="${moving ? "pulse" : ""}" x="1212" y="${80 - doorH}" width="84" height="${doorH}" fill="url(#dh-appl)"/>${panels}` : "") +
           `<rect x="1204" y="12" width="100" height="4" fill="url(#dh-line)"/>` +
-          `<circle class="${moving ? "blink" : ""}" cx="1310" cy="22" r="2.4" fill="${moving ? p.amber : shut >= 1 ? p.green : p.blue}"/>` +
-          ground(c.road)
+          `<circle class="${moving ? "blink" : ""}" cx="1310" cy="22" r="2.4" fill="${moving ? p.amber : shut >= 1 ? p.green : p.blue}"/>`
         );
       },
     },
     hallway: {
       icon: "mdi:coat-rack",
       accent: "amber",
-      bg: "wall",
       keys: ["lights", "motion", "door"],
       // Frames and a console with its lamp and key bowl, a runner on the floor, a coat rack, a room door (ajar
       // when open), a motion sensor in the corner.
@@ -1884,7 +1904,6 @@
         const motion = truthy(st.motion);
         const open = truthy(st.door);
         return (
-          floorStrip(c) +
           `<rect x="980" y="76" width="220" height="5" rx="2" fill="${p.red}" opacity="0.45"/>` +
           ceilingLamp(c, 1010, on, 4) +
           ceilingLamp(c, 1150, on, 4) +
@@ -1900,15 +1919,13 @@
             ? `<rect x="1222" y="20" width="48" height="58" fill="${on ? c.winOn : mode === "dark" ? "#2a2f3a" : "#5d5446"}" opacity="${on ? 0.55 : 1}"/><polygon points="1222,20 1236,24 1236,74 1222,78" fill="url(#dh-teal)"/>`
             : `<rect x="1222" y="20" width="48" height="58" fill="url(#dh-teal)"/><rect x="1228" y="26" width="36" height="20" rx="1" fill="none" stroke="${c.line}" stroke-width="0.8" opacity="0.6"/><rect x="1228" y="52" width="36" height="20" rx="1" fill="none" stroke="${c.line}" stroke-width="0.8" opacity="0.6"/><circle cx="1262" cy="50" r="2" fill="${c.lampOn}"/>`) +
           `<rect x="1292" y="6" width="10" height="8" rx="2" fill="url(#dh-appl)" stroke="${c.line}"/><circle class="${motion ? "blink" : ""}" cx="1297" cy="10" r="2" fill="${motion ? p.red : c.line}"/>` +
-          (motion ? `<path d="M1288 18 a10 10 0 0 1 18 0 M1284 24 a16 16 0 0 1 26 0" fill="none" stroke="${p.red}" stroke-width="1.2" opacity="0.6"/>` : "") +
-          ground(c.wood)
+          (motion ? `<path d="M1288 18 a10 10 0 0 1 18 0 M1284 24 a16 16 0 0 1 26 0" fill="none" stroke="${p.red}" stroke-width="1.2" opacity="0.6"/>` : "")
         );
       },
     },
     office: {
       icon: "mdi:desk",
       accent: "blue",
-      bg: "wall",
       keys: ["pc", "lamp", "busy", ...AIR_KEYS],
       // A bookcase, a desk with two screens (lit when the computer is on), its lamp and chair, a plant, an "on air"
       // light over the desk during a call.
@@ -1937,13 +1954,12 @@
           tableLamp(c, 1194, 62, truthy(st.lamp)) +
           `<rect x="1108" y="59" width="32" height="3" rx="1.5" fill="url(#dh-line)"/>` +
           `<path d="M1218 42 Q1218 36 1226 36 H1232 Q1238 36 1238 42 V62 H1218Z" fill="url(#dh-rack)"/><rect x="1214" y="62" width="28" height="5" rx="2" fill="url(#dh-rack)"/><path d="M1228 67 V76 M1218 78 H1238" stroke="${c.line}" stroke-width="2.4"/>`;
-        if (narrow) return floorStrip(c) + phoneRow(st, [
+        if (narrow) return phoneRow(st, [
           ...runningAir(c, st, p),
           [1058, 1242, (busy ? `<g transform="translate(0 5)">${sign}</g>` : "") + desk, "main"],
           [1258, 1282, plant(c, 1270, 78), "minor"],
-        ]) + ground(c.wood);
+        ]);
         return (
-          floorStrip(c) +
           row.svg +
           wallAir(c, p, st, 1038) +
           `<rect x="972" y="8" width="52" height="70" rx="2" fill="url(#dh-wood)"/>` +
@@ -1951,21 +1967,18 @@
           shelf +
           sign +
           desk +
-          plant(c, 1270, 78) +
-          ground(c.wood)
+          plant(c, 1270, 78)
         );
       },
     },
     laundry: {
       icon: "mdi:washing-machine",
       accent: "cyan",
-      bg: "wall2",
       keys: ["washer", "washer_door", "dryer", "dryer_door"],
       // A shelf of detergent, the washing machine and the dryer (animated by state, open with their door), a laundry basket
       // and a drying rack.
       draw: (c, st, p) => {
         return (
-          floorStrip(c, c.floor2) +
           `<rect x="1016" y="16" width="130" height="3" rx="1" fill="url(#dh-wood)"/>` +
           `<rect x="1026" y="2" width="12" height="14" rx="2" fill="${p.blue}" opacity="0.8"/><rect x="1044" y="5" width="10" height="11" rx="2" fill="${p.green}" opacity="0.8"/><rect x="1060" y="4" width="14" height="12" rx="2" fill="url(#dh-towel)"/>` +
           appliance(c, p, "washer", applianceOf(st, "washer", true), 1021) +
@@ -1973,8 +1986,7 @@
           `<path d="M1162 56 H1206 L1200 78 H1168Z" fill="url(#dh-wood)" opacity="0.8"/><path d="M1166 60 H1202 M1168 66 H1200 M1170 72 H1198" stroke="${c.wall2}" stroke-width="1"/>` +
           `<path d="M1168 56 q6 -8 14 -2 q6 -6 16 0" fill="url(#dh-towel)"/>` +
           `<path d="M1222 78 L1244 34 L1266 78 M1210 78 L1244 34 L1278 78 M1226 44 H1262" stroke="${c.line}" stroke-width="1.8" fill="none"/>` +
-          `<rect x="1230" y="44" width="10" height="16" rx="1" fill="${p.violet}" opacity="0.6"/><rect x="1244" y="44" width="14" height="12" rx="1" fill="${p.amber}" opacity="0.6"/>` +
-          ground(c.floorBar)
+          `<rect x="1230" y="44" width="10" height="16" rx="1" fill="${p.violet}" opacity="0.6"/><rect x="1244" y="44" width="14" height="12" rx="1" fill="${p.amber}" opacity="0.6"/>`
         );
       },
     },
@@ -2066,7 +2078,6 @@
     entryway: {
       icon: "mdi:door-open",
       accent: "green",
-      bg: "wall",
       keys: ["lights", "lock", "alarm", "door"],
       // The front door from inside (its lock LED, open when it is), the alarm keypad beside it, coat hooks, a mirror,
       // the key holder, a shoe bench and an umbrella stand on the doormat.
@@ -2078,7 +2089,6 @@
         const alarmColor = /triggered/.test(alarm) ? p.red : /pending|arming/.test(alarm) ? p.amber : alarm.startsWith("armed") ? p.green : p.gray;
         const open = truthy(st.door);
         return (
-          floorStrip(c) +
           ceilingLamp(c, 1060, on, 4) +
           `<path d="M968 30 H1032" stroke="${c.wood}" stroke-width="3"/>` +
           [976, 994, 1012, 1028].map((x) => `<circle cx="${x}" cy="33" r="1.8" fill="url(#dh-line)"/>`).join("") +
@@ -2099,8 +2109,7 @@
           `<rect x="1242" y="40" width="20" height="26" rx="3" fill="url(#dh-appl)" stroke="${c.line}"/><rect x="1245" y="43" width="14" height="6" rx="1" fill="url(#dh-rack)"/>` +
           `<circle class="${/triggered|pending|arming/.test(alarm) ? "blink" : ""}" cx="1252" cy="46" r="1.8" fill="${alarmColor}"/>` +
           [0, 1, 2].map((row) => [0, 1, 2].map((col) => `<rect x="${1246 + col * 4.5}" y="${52 + row * 4}" width="3" height="2.5" rx="0.6" fill="url(#dh-line)"/>`).join("")).join("") +
-          `<rect x="1270" y="60" width="14" height="18" rx="2" fill="url(#dh-rack)"/><path d="M1274 60 V40 Q1274 36 1278 38 M1280 60 V44" stroke="${p.violet}" stroke-width="2" fill="none"/>` +
-          ground(c.wood)
+          `<rect x="1270" y="60" width="14" height="18" rx="2" fill="url(#dh-rack)"/><path d="M1274 60 V40 Q1274 36 1278 38 M1280 60 V44" stroke="${p.violet}" stroke-width="2" fill="none"/>`
         );
       },
     },
@@ -2151,7 +2160,6 @@
     game_room: {
       icon: "mdi:billiards",
       accent: "violet",
-      bg: "wall2",
       keys: ["lights", "tv", "arcade", "neon"],
       // A neon sign in its color, an arcade cabinet (its screen lit), a pool table under its long lamp, a TV and its
       // console between two bean bags.
@@ -2162,7 +2170,6 @@
         const neon = lightColor(st.neon, mode, p.violet);
         const screenOn = mode === "dark" ? "#18344a" : "#cfe9f5";
         return (
-          floorStrip(c, c.floor2) +
           (neon ? glow(neon, 1008, 21, 54, 24, c.stars ? 0.55 : 0.36) : "") +
           `<text class="${neon ? "pulse" : ""}" x="1008" y="26" font-size="13" font-weight="700" text-anchor="middle" fill="none" stroke="${neon ? esc(neon) : c.line}" stroke-width="1.4" font-family="inherit">PLAY</text>` +
           (arcade ? glow(p.cyan, 1001, 45, 36, 28, c.stars ? 0.48 : 0.1) : "") +
@@ -2183,15 +2190,13 @@
           `<rect x="1222" y="24" width="64" height="36" rx="2" fill="url(#dh-rack)"/><rect x="1225" y="27" width="58" height="30" fill="${tv ? screenOn : c.unit}"/>` +
           tvPicture(p, tv, 1225, 27, `<path d="M1232 50 l10 -10 8 6 12 -12 10 8" fill="none" stroke="${p.violet}" stroke-width="1.8"/><circle cx="1272" cy="34" r="3" fill="${p.amber}"/>`) +
           `<rect x="1230" y="66" width="48" height="8" rx="2" fill="url(#dh-wood)"/><rect x="1244" y="62" width="20" height="4" rx="1.5" fill="url(#dh-white)"/><circle cx="1260" cy="64" r="1" fill="${tv ? p.blue : c.line}"/>` +
-          `<path d="M1206 78 Q1204 62 1216 62 Q1226 62 1226 78Z" fill="url(#dh-kid3)"/><path d="M1290 78 Q1288 62 1300 62 Q1310 62 1310 78Z" fill="url(#dh-kid2)"/>` +
-          ground(c.floorBar)
+          `<path d="M1206 78 Q1204 62 1216 62 Q1226 62 1226 78Z" fill="url(#dh-kid3)"/><path d="M1290 78 Q1288 62 1300 62 Q1310 62 1310 78Z" fill="url(#dh-kid2)"/>`
         );
       },
     },
     living_room: {
       icon: "mdi:sofa",
       accent: "amber",
-      bg: "wall",
       keys: ["lights", "floor_lamp", "tv", "shutter", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
       phone: true,
       draw: (c, st, p, mode, hass, val, narrow) => lounge(c, st, p, mode, ["lounge"], narrow, hass, val),
@@ -2199,7 +2204,6 @@
     living_dining_room: {
       icon: "mdi:sofa",
       accent: "amber",
-      bg: "wall",
       keys: ["lights", "dining_lights", "lounge_lights", "kitchen_lights", "floor_lamp", "tv", "shutter", "zones", "cooking", "oven", "hood", "dishwasher", "dishwasher_door", "windows", ...WINDOW_KEYS, ...AIR_KEYS, "christmas_tree"],
       phone: true,
       draw: (c, st, p, mode, hass, val, narrow) => lounge(c, st, p, mode, zoneList(st.zones), narrow, hass, val, true),
@@ -2207,7 +2211,6 @@
     kitchen: {
       icon: "mdi:stove",
       accent: "red",
-      bg: "wall2",
       keys: ["lights", "cooking", "oven", "hood", "dishwasher", "dishwasher_door"],
       // Wall cabinets with lights under them, the hob (steam over the pan while cooking) under its hood (fan turning),
       // the oven (lit inside when on), the dishwasher (animated by state, open with its door), the sink and the fridge.
@@ -2215,7 +2218,6 @@
         const on = truthy(st.lights);
         const cook = truthy(st.cooking);
         return (
-          floorStrip(c, c.floor2) +
           splashback(c, 960, 290) +
           wallUnit(c, 960, 90) + wallUnit(c, 1150, 100) + underLight(c, on, 964, 82) + underLight(c, on, 1154, 92) +
           hobTop(c, p, st) +
@@ -2227,15 +2229,13 @@
           baseUnit(c, 1126, 40, 2) + baseUnit(c, 1168, 40, 2) + baseUnit(c, 1210, 40) +
           `<rect x="960" y="40" width="292" height="4" rx="1" fill="url(#dh-wood)"/><rect x="1076" y="39" width="48" height="2" fill="${cook ? p.red : c.rack}"/><rect x="1162" y="38" width="30" height="3" rx="1" fill="url(#dh-line)"/>` +
           fridge(c) +
-          appliance(c, p, "dishwasher", applianceOf(st, "dishwasher", true), 1004.4, { y: 43.4, scale: 0.39 }) +
-          ground(c.floorBar)
+          appliance(c, p, "dishwasher", applianceOf(st, "dishwasher", true), 1004.4, { y: 43.4, scale: 0.39 })
         );
       },
     },
     dining_room: {
       icon: "mdi:table-chair",
       accent: "green",
-      bg: "wall",
       keys: ["lights", "shutter", ...WINDOW_KEYS, ...AIR_KEYS],
       // The window and its roller shutter, a sideboard with a vase, the table and its chairs under the pendant lamp,
       // a mirror on the wall.
@@ -2256,14 +2256,13 @@
           `<path d="M1168 56 V46" stroke="${c.white}" stroke-width="2.4"/>` +
           (on ? glow(WARM, 1168, 44, 13, 12, 0.9) : "") +
           `<path d="M1166.5 46 Q1168 42 1169.5 46Z" fill="${on ? p.amber : c.line}"/>`;
-        if (narrow) return floorStrip(c) + phoneRow(st, [
+        if (narrow) return phoneRow(st, [
           ...openWindows(c, st, p, mode),
           ...runningAir(c, st, p),
           [1015, 1073, sideboard, "minor"],
           [1104, 1236, phoneLamp(c, 1170, on, 16) + table, "main"],
-        ]) + ground(c.wood);
+        ]);
         return (
-          floorStrip(c) +
           wallAir(c, p, st, 1086) +
           roomWindow(c, mode, 960, 18, 40, 42, closedShare(st.shutter), windowState(st, mode, p)) +
           row.svg +
@@ -2271,15 +2270,13 @@
           `<ellipse cx="1060" cy="34" rx="10" ry="14" fill="url(#dh-glassWin)" stroke="${c.wood}" stroke-width="2.5"/>` +
           ceilingLamp(c, 1170, on, 16) +
           table +
-          plant(c, 1270, 78) +
-          ground(c.wood)
+          plant(c, 1270, 78)
         );
       },
     },
     cellar: {
       icon: "mdi:bottle-wine",
       accent: "red",
-      bg: "wall2",
       keys: ["lights", "humidity", "water_heater", "leak"],
       // Stone walls under a vault, a bare bulb, wine racks, the water heater (heat rising while it heats), drops on
       // the wall when the air is humid, a puddle and a blinking sensor on a leak.
@@ -2288,15 +2285,10 @@
         const on = truthy(st.lights);
         const heat = truthy(st.water_heater);
         const leak = truthy(st.leak);
-        let stones = "";
-        for (let row = 0; row < 4; row++)
-          for (let x = 960 + (row % 2) * 14; x < 1600; x += 28) stones += `<rect x="${x}" y="${14 + row * 14}" width="26" height="12" rx="3" fill="url(#dh-stone)" opacity="0.55"/>`;
         let rack = "";
         for (let row = 0; row < 4; row++)
           for (let col = 0; col < 6; col++) rack += `<circle cx="${1036 + col * 10}" cy="${36 + row * 10}" r="3.6" fill="${(row + col) % 3 ? r.wine : c.rack}" stroke="${c.wood}" stroke-width="0.8"/>`;
         return (
-          floorStrip(c, c.floor2) +
-          stones +
           `<path d="M960 10 Q1280 -26 1600 10" fill="none" stroke="${c.line}" stroke-width="2" opacity="0.6"/>` +
           `<path d="M1100 0 V18" stroke="${c.line}" stroke-width="1"/>` +
           (on ? glow(WARM, 1100, 24, 62, 48, 0.8 * warmth(c)) : "") +
@@ -2310,15 +2302,13 @@
           `<path d="M1206 20 V8 H1240" fill="none" stroke="${c.line}" stroke-width="2"/>` +
           (leak ? `<ellipse cx="1260" cy="80" rx="26" ry="3" fill="${p.blue}" opacity="0.55"/>` : "") +
           `<rect x="1252" y="74" width="12" height="6" rx="2" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="0.8"/><circle class="${leak ? "blink" : ""}" cx="1258" cy="77" r="1.6" fill="${leak ? p.red : p.green}"/>` +
-          `<rect x="1280" y="58" width="22" height="20" rx="1" fill="url(#dh-wood)" opacity="0.8"/><path d="M1280 66 H1302" stroke="${c.wall2}" stroke-width="1"/>` +
-          ground(c.floorBar)
+          `<rect x="1280" y="58" width="22" height="20" rx="1" fill="url(#dh-wood)" opacity="0.8"/><path d="M1280 66 H1302" stroke="${c.wall2}" stroke-width="1"/>`
         );
       },
     },
     attic: {
       icon: "mdi:home-roof",
       accent: "amber",
-      bg: "wall",
       keys: ["lights", "skylight"],
       // Under the sloping roof: its beams, a roof window with its shutter, a bare bulb, boxes, a trunk and a rocking
       // horse.
@@ -2328,9 +2318,8 @@
         const shut = closedShare(st.skylight);
         const sh = Math.round(24 * shut);
         return (
-          floorStrip(c, c.wood) +
-          `<polygon points="0,0 1110,0 960,72 0,72" fill="${c.roof}" opacity="0.55"/><polygon points="1170,0 1600,0 1600,72 1320,72" fill="${c.roof}" opacity="0.55"/>` +
-          `<path d="M1110 0 L960 72 M1170 0 L1320 72" stroke="${c.wood}" stroke-width="4"/>` +
+          `<polygon points="0,-60 1140,-60 1140,-14 943,80 0,80" fill="${c.roof}" opacity="0.55"/><polygon points="1140,-60 1600,-60 1600,80 1337,80 1140,-14" fill="${c.roof}" opacity="0.55"/>` +
+          `<path d="M943 80L1140 -14L1337 80" fill="none" stroke="${c.wood}" stroke-width="4"/>` +
           `<path d="M1060 24 L1010 48 M1220 24 L1270 48" stroke="${c.wood}" stroke-width="2.4" opacity="0.8"/>` +
           `<polygon points="1236,22 1262,34 1262,62 1236,50" fill="url(#dh-wood)"/>` +
           `<polygon points="1239,26 1259,36 1259,58 1239,48" fill="${night ? "#16223a" : "#bcdcf5"}"/>` +
@@ -2342,15 +2331,13 @@
           `<rect x="1000" y="56" width="30" height="22" fill="url(#dh-clay)" opacity="0.8"/><rect x="1012" y="40" width="24" height="16" fill="url(#dh-clay)"/><path d="M1000 62 H1030 M1012 46 H1036" stroke="${c.wood}" stroke-width="1.2"/>` +
           `<rect x="1060" y="58" width="46" height="20" rx="3" fill="url(#dh-wood)"/><path d="M1060 54 Q1083 46 1106 54 V60 H1060Z" fill="url(#dh-wood)"/><path d="M1060 64 H1106" stroke="${p.amber}" stroke-width="1.4"/><rect x="1080" y="60" width="6" height="7" rx="1" fill="${p.amber}"/>` +
           `<path d="M1176 80 Q1200 72 1224 80" fill="none" stroke="${c.wood}" stroke-width="3"/><path d="M1186 76 L1190 62 M1214 76 L1210 62" stroke="${c.wood}" stroke-width="2.4"/>` +
-          `<path d="M1186 62 H1214 Q1220 62 1222 54 L1226 46 Q1220 44 1216 50 L1212 56 H1190Z" fill="${p.red}" opacity="0.75"/><circle cx="1222" cy="48" r="1.2" fill="url(#dh-rack)"/>` +
-          ground(c.wood)
+          `<path d="M1186 62 H1214 Q1220 62 1222 54 L1226 46 Q1220 44 1216 50 L1212 56 H1190Z" fill="${p.red}" opacity="0.75"/><circle cx="1222" cy="48" r="1.2" fill="url(#dh-rack)"/>`
         );
       },
     },
     guest_room: {
       icon: "mdi:bed-queen",
       accent: "blue",
-      bg: "wall",
       keys: ["lights", "shutter", "occupied", "sleep", ...WINDOW_KEYS, ...AIR_KEYS],
       // The window and its shutter, a wardrobe, a made bed with a folded towel (a suitcase beside it when a guest is
       // staying), a bedside lamp.
@@ -2370,15 +2357,14 @@
           (guest
             ? `<rect x="1262" y="48" width="30" height="28" rx="4" fill="${p.red}" opacity="0.85"/><path d="M1270 48 V42 H1284 V48" fill="none" stroke="${c.line}" stroke-width="2"/><path d="M1262 58 H1292" stroke="${c.white}" stroke-width="1.2" opacity="0.6"/><circle cx="1268" cy="78" r="1.8" fill="url(#dh-line)"/><circle cx="1286" cy="78" r="1.8" fill="url(#dh-line)"/>`
             : plant(c, 1278, 78));
-        if (narrow) return floorStrip(c) + phoneRow(st, [
+        if (narrow) return phoneRow(st, [
           ...openWindows(c, st, p, mode),
           ...runningAir(c, st, p),
           [1078, 1106, bedside],
           [1109, 1250, single + sleeping, "main"],
           [1262, 1293, side, guest ? "" : "minor"],
-        ]) + ground(c.wood);
+        ]);
         return (
-          floorStrip(c) +
           wallAir(c, p, st, 1086) +
           roomWindow(c, mode, 960, 20, 40, 40, closedShare(st.shutter), windowState(st, mode, p)) +
           row.svg +
@@ -2388,15 +2374,13 @@
           `<path d="M1154 40 Q1170 26 1186 40Z" fill="${p.blue}" opacity="0.5"/>` +
           single +
           side +
-          sleeping +
-          ground(c.wood)
+          sleeping
         );
       },
     },
     home_cinema: {
       icon: "mdi:projector-screen",
       accent: "violet",
-      bg: "wall2",
       keys: ["projector", "lights", "sound"],
       // Curtains around the screen (a film on it and the projector's beam when on), wall sconces, speakers sending out
       // sound waves, a row of seats.
@@ -2408,7 +2392,6 @@
         const seat = (x) =>
           `<path d="M${x} 56 Q${x} 50 ${x + 6} 50 H${x + 20} Q${x + 26} 50 ${x + 26} 56 V70 H${x}Z" fill="url(#dh-seat)"/><rect x="${x - 3}" y="64" width="32" height="10" rx="3" fill="url(#dh-seat)"/><rect x="${x + 2}" y="74" width="4" height="4" fill="url(#dh-rack)"/><rect x="${x + 20}" y="74" width="4" height="4" fill="url(#dh-rack)"/>`;
         return (
-          floorStrip(c, c.floor2) +
           `<path d="M1040 4 H1250" stroke="${c.line}" stroke-width="2"/>` +
           `<path d="M1040 4 Q1052 40 1044 72 H1066 V4Z" fill="url(#dh-curtain)"/><path d="M1250 4 Q1238 40 1246 72 H1224 V4Z" fill="url(#dh-curtain)"/>` +
           `<rect x="1068" y="10" width="154" height="44" fill="${proj ? (mode === "dark" ? "#1d3550" : "#e9f2fb") : c.unit}"/>` +
@@ -2422,15 +2405,13 @@
           (sound ? `<g class="pulse" fill="none" stroke="${p.violet}" stroke-width="1.4" stroke-linecap="round"><path d="M1030 56 a8 8 0 0 1 0 12"/><path d="M1034 52 a14 14 0 0 1 0 20"/></g>` : "") +
           seat(1096) +
           seat(1134) +
-          seat(1172) +
-          ground(c.floorBar)
+          seat(1172)
         );
       },
     },
     gym: {
       icon: "mdi:dumbbell",
       accent: "green",
-      bg: "wall2",
       keys: ["treadmill", "fan", "lights"],
       // A wall mirror, a dumbbell rack, a weight bench, the treadmill (its belt running when on) and a standing fan.
       draw: (c, st, p, mode) => {
@@ -2438,8 +2419,6 @@
         const fan = truthy(st.fan);
         const dumbbell = (x, y, w, color) => `<rect x="${x}" y="${y - 1}" width="${w}" height="2" fill="url(#dh-line)"/><rect x="${x - 3}" y="${y - 4}" width="5" height="8" rx="1.5" fill="${color}"/><rect x="${x + w - 2}" y="${y - 4}" width="5" height="8" rx="1.5" fill="${color}"/>`;
         return (
-          floorStrip(c, c.floor2) +
-          `<rect x="0" y="72" width="1600" height="14" fill="${mode === "dark" ? "#22272e" : "#b8bfc8"}" opacity="0.5"/>` +
           ceilingLamp(c, 1060, truthy(st.lights), 4) +
           ceilingLamp(c, 1200, truthy(st.lights), 4) +
           `<rect x="966" y="14" width="56" height="44" rx="2" fill="url(#dh-glassWin)" stroke="${c.line}"/><path d="M976 24 l12 -8 M976 36 l22 -18" stroke="#ffffff" stroke-width="1.4" opacity="0.6"/>` +
@@ -2457,15 +2436,13 @@
           (run ? `<path class="blink" d="M1220 29 H1232" stroke="${p.green}" stroke-width="1.4"/>` : "") +
           `<path d="M1286 48 V78 M1276 78 H1296" stroke="${c.line}" stroke-width="2.4"/>` +
           `<circle cx="1286" cy="38" r="12" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="1.4"/>` +
-          `<g class="${fan ? "spin" : ""}"><path d="M1286 38 L1286 28 A10 10 0 0 1 1294 33Z M1286 38 L1296 40 A10 10 0 0 1 1290 47Z M1286 38 L1280 46 A10 10 0 0 1 1276 37Z" fill="${p.cyan}" opacity="0.8"/></g>` +
-          ground(c.floorBar)
+          `<g class="${fan ? "spin" : ""}"><path d="M1286 38 L1286 28 A10 10 0 0 1 1294 33Z M1286 38 L1296 40 A10 10 0 0 1 1290 47Z M1286 38 L1280 46 A10 10 0 0 1 1276 37Z" fill="${p.cyan}" opacity="0.8"/></g>`
         );
       },
     },
     workshop: {
       icon: "mdi:hammer-wrench",
       accent: "amber",
-      bg: "wall2",
       keys: ["lights", "printer", "saw"],
       // A pegboard of tools, the workbench and its vise, a 3D printer (head moving and a part growing while it prints)
       // and a table saw (blade turning when on), a shop lamp.
@@ -2475,7 +2452,6 @@
         let holes = "";
         for (let x = 974; x < 1074; x += 8) for (let y = 16; y < 52; y += 8) holes += `<circle cx="${x}" cy="${y}" r="0.8" fill="url(#dh-line)" opacity="0.6"/>`;
         return (
-          floorStrip(c, c.asphalt) +
           ceilingLamp(c, 1130, truthy(st.lights), 4) +
           `<rect x="968" y="10" width="110" height="46" rx="2" fill="url(#dh-wood)" opacity="0.55"/>${holes}` +
           `<path d="M984 18 V40 M980 18 H988" stroke="${c.line}" stroke-width="2.4"/><path d="M1000 16 V42" stroke="${c.line}" stroke-width="2.6"/><path d="M996 16 H1004 V22 H996Z" fill="url(#dh-line)"/>` +
@@ -2490,8 +2466,7 @@
           `<g class="${printing ? "sweep" : ""}"><rect x="1160" y="42" width="10" height="8" rx="1" fill="url(#dh-appl)" stroke="${c.line}" stroke-width="0.8"/><path d="M1165 50 V52" stroke="${p.amber}" stroke-width="1.4"/></g>` +
           `<rect x="1226" y="58" width="80" height="6" rx="1" fill="url(#dh-appl)" stroke="${c.line}"/><path d="M1232 64 L1236 78 M1300 64 L1296 78" stroke="${c.line}" stroke-width="2.6"/>` +
           `<g class="${saw ? "spin" : ""}"><circle cx="1266" cy="58" r="8" fill="url(#dh-white)" stroke="${c.line}" stroke-width="0.8"/><path d="M1266 50 l2 3 M1274 58 l-3 2 M1266 66 l-2 -3 M1258 58 l3 -2" stroke="${c.line}" stroke-width="1.6"/></g>` +
-          `<rect x="1226" y="58" width="80" height="2" fill="url(#dh-line)"/><rect x="1284" y="66" width="8" height="6" rx="1" fill="${saw ? p.red : c.line}"/>` +
-          ground(c.road)
+          `<rect x="1226" y="58" width="80" height="2" fill="url(#dh-line)"/><rect x="1284" y="66" width="8" height="6" rx="1" fill="${saw ? p.red : c.line}"/>`
         );
       },
     },
@@ -2597,7 +2572,7 @@
         let fins = "";
         for (let x = 1010; x < 1096; x += 8) fins += `<path d="M${x} 52 V74" stroke="${c.line}" stroke-width="0.8" opacity="0.55"/>`;
         return (
-          floorStrip(c) +
+          floorStrip() +
           roomWindow(c, mode, 1024, 12, 48, 30) +
           (heat
             ? `<g class="steam" fill="none" stroke="${p.red}" stroke-width="2" stroke-linecap="round" opacity="0.6"><path d="M1030 46 q-4 -5 0 -10"/><path d="M1048 46 q-4 -5 0 -10"/><path d="M1066 46 q-4 -5 0 -10"/><path d="M1084 46 q-4 -5 0 -10"/></g>`
@@ -2638,7 +2613,7 @@
             ? `<rect x="${x - 4}" y="58" width="8" height="8" rx="2" fill="url(#dh-rack)"/><path d="M${x} 66 Q${x} 80 ${x + 12} 80" fill="none" stroke="${c.rack}" stroke-width="1.6"/><circle cx="${x + 6}" cy="56.5" r="1.4" fill="${p.green}"/>`
             : "");
         return (
-          floorStrip(c) +
+          floorStrip() +
           ceilingLamp(c, 990, lit >= 1, 12) +
           ceilingLamp(c, 1050, lit >= 2, 22) +
           ceilingLamp(c, 1110, lit >= 3, 12) +
@@ -2738,7 +2713,7 @@
           (ticked ? `<path d="M1119.5 ${y} l2 2 l4 -4.5" fill="none" stroke="${p.green}" stroke-width="1.6" stroke-linecap="round"/>` : "") +
           `<path d="M1129 ${y} H${ticked ? 1146 : 1150}" stroke="${c.line}" stroke-width="1.2" opacity="${ticked ? 0.45 : 0.8}"/>`;
         return (
-          floorStrip(c) +
+          floorStrip() +
           frame(c, 984, 10, 108, 54, r.cork) +
           (done
             ? `<path d="M1022 38 l12 12 l24 -26" fill="none" stroke="${p.green}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -2778,9 +2753,12 @@
     },
   };
   // Keep the same draw contract for the dashboard and the isolated scene previews.
-  for (const scene of Object.values(SCENES)) {
+  for (const [name, scene] of Object.entries(SCENES)) {
     const draw = scene.draw;
-    scene.draw = (c, st, p, mode, ...args) => scenePaint(draw(c, st, p, mode, ...args), mode);
+    const [wall, floor] = ROOM_SURFACES[name] || [];
+    if (wall) scene.band = (mode) => WALL_PAINTS[wall][mode === "dark" ? 1 : 0];
+    const surfaces = (mode) => (wall ? wallPaint(wall, mode === "dark") + floorPaint(floor, mode === "dark") : "");
+    scene.draw = (c, st, p, mode, ...args) => scenePaint(surfaces(mode) + draw(c, st, p, mode, ...args), mode);
   }
   const SCENE_ALIASES = { home: "maison", house: "maison", devices: "equipements", equipment: "equipements", "équipements": "equipements", cars: "voitures", vehicles: "voitures", energy: "energie", "énergie": "energie", system: "systeme", "système": "systeme", security: "securite", "sécurité": "securite", family: "famille", outdoor: "exterieur", "extérieur": "exterieur",
     // The rooms, entrances and garden have English names; their French names (and a few others) are aliases.

@@ -1,6 +1,9 @@
 # Changelog
 
-## 2.4.3 - 2026-12-24
+## 2.5.0 - 2026-12-24
+
+### Features
+- **The same rooms as the ha-* cards**: each room has the wall and the floor its `room_type` has there (striped wallpaper, tiles, bricks, boards, parquet…), by day and by night, instead of the same plain wall for all. The cards take the furniture of these scenes.
 
 ### Fixes
 - `scene`: `terrace` and `patio` show the terrace (`exterieur`), `balcony` the loggia; they showed the house. The room names of the ha-* cards (`room_type`) all work too, `entry` and `games` included.
