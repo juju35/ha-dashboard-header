@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.3 - 2026-12-24
+
+### Fixes
+- `scene`: `terrace` and `patio` show the terrace (`exterieur`), `balcony` the loggia; they showed the house. The room names of the ha-* cards (`room_type`) all work too, `entry` and `games` included.
+
 ## 2.4.2 - 2026-12-22
 
 ### Fixes
