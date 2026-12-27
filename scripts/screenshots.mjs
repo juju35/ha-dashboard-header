@@ -9,6 +9,7 @@ import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
 import { unchanged } from "./pixels.mjs";
 import { DASHBOARDS, gifs, shots, viewsOf } from "./screenshot-list.mjs";
+import { mine } from "./shard.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 mkdirSync(`${root}screenshots`, { recursive: true });
@@ -269,7 +270,7 @@ const browser = await chromium.launch({
   args: ["--disable-partial-raster"],
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
 });
-for (const s of shots) {
+for (const s of shots.filter(mine)) {
   const page = await openPage(browser, s);
   await page.evaluate(`(${animations})().forEach((a) => { a.pause(); a.currentTime = 0; })`);
   await page.screenshot({ path: join(work, `${s.file}.png`), clip: await clipOf(page, s) });
@@ -311,7 +312,7 @@ async function makeGif(s, { fps = 15, seconds = 2.4 } = {}) {
   keep(out, `${s.file}.gif`);
 }
 
-for (const g of gifs) await makeGif(g);
+for (const g of gifs.filter(mine)) await makeGif(g);
 await browser.close();
 rmSync(work, { recursive: true });
 
