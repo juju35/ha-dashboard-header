@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.1 - 2026-12-27
+
+### Fixes
+- When a status or a scene changes, the header is updated in place instead of being written again: hover, focus and animations are kept.
+
 ## 2.5.0 - 2026-12-24
 
 ### Features

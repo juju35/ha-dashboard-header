@@ -3237,36 +3237,36 @@
       // Redrawn only when something shows differently: running animations and the tab row's scroll are kept.
       if (html !== this._html) {
         this._html = html;
-        this.shadowRoot.innerHTML = html;
+        rcMorph(this.shadowRoot, html);
         for (const a of this.shadowRoot.querySelectorAll("a.tab")) {
-          a.addEventListener("click", (ev) => {
+          rcOn(a, "click", (ev) => {
             if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
             ev.preventDefault();
             this._navigate(a.dataset.path);
           });
         }
-        this.shadowRoot.querySelector("button.menu:not(.back)")?.addEventListener("click", () =>
+        rcOn(this.shadowRoot.querySelector("button.menu:not(.back)"), "click", () =>
           this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })),
         );
         // The status pill's tap_action (Enter or Space from the keyboard too).
         const pillEl = this.shadowRoot.querySelector(".pill.action");
         if (pillEl) {
           const run = () => runAction(this, this.hass, this._cfg?.status?.tap_action, this._statusEntity());
-          pillEl.addEventListener("click", run);
+          rcOn(pillEl, "click", run);
           // As a native button: Enter on press (held down, it runs once), Space on release.
-          pillEl.addEventListener("keydown", (ev) => {
+          rcOn(pillEl, "keydown", (ev) => {
             if (ev.key !== "Enter" && ev.key !== " ") return;
             ev.preventDefault();
             if (ev.key === "Enter" && !ev.repeat) run();
           });
-          pillEl.addEventListener("keyup", (ev) => {
+          rcOn(pillEl, "keyup", (ev) => {
             if (ev.key !== " ") return;
             ev.preventDefault();
             run();
           });
         }
         // Back: Home Assistant's own arrow does it (back_path, the history, or the dashboard's first view).
-        this.shadowRoot.querySelector("button.back")?.addEventListener("click", () => this._goBack());
+        rcOn(this.shadowRoot.querySelector("button.back"), "click", () => this._goBack());
         // The current tab in sight in a scrolling tab row (without scrolling the page).
         const nav = this.shadowRoot.querySelector("nav");
         const act = nav?.querySelector(".tab.active");

@@ -30,7 +30,7 @@ export const load = ({ filename, extra = {} } = {}) => {
     },
     console: { info() {}, warn() {} },
     customElements: { get: (t) => registry.get(t), define: (t, c) => registry.set(t, c) },
-    document: { querySelector: () => null, visibilityState: "hidden" },
+    document: { querySelector: () => null, createElement: () => ({}), visibilityState: "hidden" },
     location: { pathname: "/dashboard-home/0", search: "" },
     history: { pushState() {} },
     requestAnimationFrame: () => 0,
