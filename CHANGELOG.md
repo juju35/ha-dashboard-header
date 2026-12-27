@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Cars and garage**: a vehicle without a picture, and the car of the garage, are a new, more detailed green one.
+
 ## 2.5.0 - 2026-12-24
 
 ### Features
