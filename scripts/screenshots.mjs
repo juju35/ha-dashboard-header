@@ -108,10 +108,11 @@ const STAND_INS = `
 const ICONS = ${JSON.stringify(ICONS)};
 const svg = (d, size) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" style="display:block;fill:currentColor"><path d="' + (d || "") + '"/></svg>';
 customElements.define("ha-icon", class extends HTMLElement {
+  static get observedAttributes() { return ["icon"]; }
+  attributeChangedCallback() { if (this.isConnected) this.connectedCallback(); }
   connectedCallback() {
     const size = parseInt(getComputedStyle(this).getPropertyValue("--mdc-icon-size")) || 24;
-    this.style.display = "inline-flex";
-    this.innerHTML = svg(ICONS[this.getAttribute("icon")], size);
+    this.innerHTML = "<style>ha-icon{display:inline-flex}</style>" + svg(ICONS[this.getAttribute("icon")], size);
   }
 });
 class IconButton extends HTMLElement {

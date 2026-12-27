@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.5.1 - 2026-12-27
 
 ### Fixes
 - **Cars and garage**: a vehicle without a picture, and the car of the garage, are a new, more detailed green one.
+- When a status or a scene changes, the header is updated in place instead of being written again: hover, focus and animations are kept.
 
 ## 2.5.0 - 2026-12-24
 
