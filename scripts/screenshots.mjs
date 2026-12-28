@@ -173,6 +173,21 @@ const pageHtml = (theme, width) => `<!doctype html><html lang="en"><head><meta c
          font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; width: ${width}px; min-height: 2400px; }
 </style></head><body></body></html>`;
 
+// The cars of the catalogue (juju35/vehicle-images), from a fixed release: a later one must not change the captures.
+const CATALOGUE = "https://cdn.jsdelivr.net/gh/juju35/vehicle-images@1/";
+const drawings = new Map();
+const catalogueFile = (path) => {
+  if (!drawings.has(path))
+    drawings.set(
+      path,
+      fetch(CATALOGUE.replace("@1/", "@1.0.1/") + path).then(async (r) => {
+        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+        return Buffer.from(await r.arrayBuffer());
+      }),
+    );
+  return drawings.get(path);
+};
+
 async function openPage(browser, s) {
   const page = await browser.newPage({
     deviceScaleFactor: 2,
@@ -188,6 +203,15 @@ async function openPage(browser, s) {
   await page.route("https://pictures.test/**", (route) =>
     route.fulfill({ contentType: "image/webp", body: readFileSync(`${root}scripts/pictures/${new URL(route.request().url()).pathname.slice(1)}`) }),
   );
+  await page.route(`${CATALOGUE}**`, async (route) => {
+    try {
+      const body = await catalogueFile(route.request().url().slice(CATALOGUE.length));
+      await route.fulfill({ body, contentType: "image/svg+xml", headers: { "Access-Control-Allow-Origin": "*" } });
+    } catch (err) {
+      pageErrors.push(`${s.file}: ${err.message}`);
+      await route.abort();
+    }
+  });
   // The animations' clock is held at 0 from the start: nothing moves before it is paused and stepped, so no frame is
   // drawn at a time that depends on how fast the page loaded (the edge of a drifting cloud, drawn a few milliseconds
   // in, otherwise shifted the anti-aliasing of the still captures by a level from run to run).

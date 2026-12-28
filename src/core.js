@@ -368,7 +368,8 @@
   // Where each picture parks on the road (x of its 124 × 66 box, as in ha-vehicle-card), for one to three vehicles.
   const PARKING = { 1: [1150], 2: [1066, 1196], 3: [1000, 1116, 1232] };
   // The vehicles of the cars scene: a list of picture entities (image.*, or any entity with an entity_picture, e.g.
-  // the device tracker), picture URLs, or { picture } objects; or a number of plain cars. At most three.
+  // the device tracker), picture URLs, { picture } objects, or { car, paint } ones (a car of the catalogue); or a
+  // number of plain cars. At most three.
   const vehicleList = (raw, hass, val) => {
     const picture = (v) => {
       if (v && typeof v === "object") return picture(v.picture ?? v.entity ?? v.image);
@@ -380,11 +381,12 @@
     // An object can also tell whether the car is at home ({ home: device_tracker / binary sensor / template value })
     // and whether its tank is low ({ low: … }), for the driveway and station layouts.
     const flag = (v) => readValue(v, hass, val);
+    const text = (v) => (val && isTemplate(v) ? val(v) : v);
     if (Array.isArray(raw))
       return raw.slice(0, 3).map((v) => {
         const o = v && typeof v === "object" ? v : {};
         const home = flag(o.home);
-        return { img: picture(v), away: home !== undefined && !(home === "home" || truthy(home)), low: truthy(flag(o.low)) };
+        return { car: text(o.car), paint: text(o.paint), img: picture(v), away: home !== undefined && !(home === "home" || truthy(home)), low: truthy(flag(o.low)) };
       });
     const n = Math.max(1, Math.min(3, Number.parseInt(raw ?? 2, 10) || 2));
     return Array.from({ length: n }, () => ({ img: null, away: false, low: false }));
@@ -1480,7 +1482,7 @@
       band: (mode) => VC_SKY[mode],
       keys: ["vehicles", "layout", "prices"],
       // ha-vehicle-card's roadside; each car is its own picture (the official photo of ha-renault-picture, the
-      // integration's image entity…) or a drawn car. Three layouts: on the road, on the driveway of
+      // integration's image entity…), a car of the catalogue or a drawn car. Three layouts: on the road, on the driveway of
       // the house (a car away leaves its spot empty), at the station (price totem, the low car at the pump).
       draw: (c, st, p, mode, hass, val) => {
         const v = VC[mode];
@@ -1492,9 +1494,10 @@
             ? "station"
             : "road";
         const car = (k, x, y = 20) =>
-          cars[k].img
+          dhCarImage({ ...cars[k], redraw: st.redraw }, x + 62, y + 63, 120) ??
+          (cars[k].img
             ? `<image href="${esc(cars[k].img)}" x="${x}" y="${y}" width="124" height="66" preserveAspectRatio="xMidYMax meet"/>`
-            : dhCityCar(x + 16, y + 59, 92);
+            : dhCityCar(x + 16, y + 59, 92));
         const sky =
           (night
             ? [[1012, 8], [1044, 18], [1096, 6], [1132, 26], [1166, 8], [1190, 22], [970, 30], [1112, 16], [880, 12], [930, 22]]
@@ -1937,8 +1940,8 @@
     garage: {
       icon: "mdi:garage",
       accent: "gray",
-      keys: ["door", "car", "light"],
-      // A workbench under its tool board, the car inside (or its empty spot), the sectional door raised to its position.
+      keys: ["door", "car", "light", "model", "paint"],
+      // A workbench under its tool board, the car inside (a car of the catalogue with `model`; or its empty spot), the sectional door raised to its position.
       draw: (c, st, p, mode) => {
         const shut = closedShare(st.door);
         const moving = /opening|closing/.test(String(st.door ?? "").toLowerCase());
@@ -1954,7 +1957,7 @@
           `<rect x="968" y="56" width="84" height="5" rx="1" fill="url(#dh-wood)"/><path d="M972 61 V78 M1048 61 V78" stroke="${c.wood}" stroke-width="3"/>` +
           `<rect x="978" y="64" width="20" height="12" rx="1.5" fill="${p.red}" opacity="0.85"/><rect x="1020" y="48" width="14" height="8" rx="1.5" fill="url(#dh-line)"/>` +
           (car
-            ? dhCityCar(1076, 79, 92)
+            ? (dhCarImage({ car: st.model, paint: st.paint, redraw: st.redraw }, 1126, 80, 120) ?? dhCityCar(1076, 79, 92))
             : `<rect x="1084" y="74" width="84" height="5" rx="2" fill="none" stroke="${c.line}" stroke-width="1.2" stroke-dasharray="5 4"/>`) +
           `<rect x="1206" y="14" width="96" height="66" fill="url(#dh-rack)"/>` +
           `<rect x="1212" y="18" width="84" height="62" fill="${mode === "dark" ? "#16223a" : "#bcdcf5"}"/>` +
@@ -3049,6 +3052,8 @@
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
+      this._redraw = () => this.render();
+      dhWatchCars(this.shadowRoot, this._redraw);
       this._tpl = new Map(); // template → { value, unsub }
       this._collapsed = false;
     }
@@ -3246,6 +3251,7 @@
         st[k] = Array.isArray(raw) && !LIST_KEYS.has(k) ? combine(k, raw.map((v) => this.value(v))) : this.value(raw);
       }
       st.tall = this.tall;
+      st.redraw = this._redraw;
       // Units of the entities given (the Energy layouts show values with them).
       st.units = {};
       for (const [k, v] of Object.entries(cfg.sceneState || {}))

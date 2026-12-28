@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 - 2026-12-28
+
+### Features
+- **Your own car in the garage and cars scenes**: one of the 456 cars of the catalogue, in a factory paint or any other colour — `model` and `paint` in the garage, `{ car, paint }` items of `vehicles` in the cars scene. The drawings are served by jsDelivr and loaded only when a car is chosen; without a choice nothing changes.
+
 ## 2.5.1 - 2026-12-27
 
 ### Fixes

@@ -6,6 +6,7 @@
 [![Validate](https://github.com/juju35/ha-dashboard-header/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-dashboard-header/actions/workflows/validate.yml)
 [![Lint](https://github.com/juju35/ha-dashboard-header/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-dashboard-header/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/juju35/ha-dashboard-header)](https://github.com/juju35/ha-dashboard-header/releases/latest)
+[![jsDelivr](https://data.jsdelivr.com/v1/package/gh/juju35/vehicle-images/badge)](https://www.jsdelivr.com/package/gh/juju35/vehicle-images)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-dashboard-header/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 <!-- ha-marketplace:exclude-end -->
@@ -298,7 +299,7 @@ dashboard_header:
 | `equipements` | `vacuum` | The robot leaves its dock and sweeps while `cleaning` / `returning`. |
 | | `appliance` | A programme bar runs on the dishwasher when on. |
 | | `printer` | The printer LED blinks red when on (an alert). |
-| `voitures` | `vehicles` | The cars parked on the road, up to three: a list of picture entities (the `image.*` entity of the car's integration or of [ha-renault-picture](https://github.com/juju35/ha-renault-picture), a device tracker with a picture) or picture URLs, each drawn as the car's own picture as in [ha-vehicle-card](https://github.com/juju35/ha-vehicle-card); or a number of plain cars (default 2). An item can be an object `{ picture, home, low }`: `home` (a device tracker, a binary sensor or a template) says whether the car is at home, `low` whether its tank is low. |
+| `voitures` | `vehicles` | The cars parked on the road, up to three: a list of picture entities (the `image.*` entity of the car's integration or of [ha-renault-picture](https://github.com/juju35/ha-renault-picture), a device tracker with a picture) or picture URLs, each drawn as the car's own picture as in [ha-vehicle-card](https://github.com/juju35/ha-vehicle-card); or a number of plain cars (default 2). An item can be an object `{ picture, home, low }`, or `{ car, paint, home, low }` for a [car of the catalogue](#a-car-of-the-catalogue): `home` (a device tracker, a binary sensor or a template) says whether the car is at home, `low` whether its tank is low. |
 | | `layout` | `road` (default), `driveway` — the cars on the driveway of the house, a car away leaves its spot empty —, or `station` — a price totem, the car with a low tank at the pump. A template can switch it (e.g. `station` when a range drops low). |
 | | `prices` | Station layout: up to two prices for the totem, `{ label: entity / template / value }`, e.g. `{ Diesel: sensor.cheapest_diesel }`. |
 | `energie` | `tempo` | The meter's screen in today's Tempo color (`bleu`/`blue`, `blanc`/`white`, `rouge`/`red`). |
@@ -341,6 +342,7 @@ dashboard_header:
 | `garage` | `door` | The sectional door raised to its position (`open`, `closed`, `opening` / `closing` pulsing, or a cover position). |
 | | `car` | The car inside (default), or its empty spot when off. |
 | | `light` | The ceiling light is on. |
+| | `model`, `paint` | Your car instead of the green one: a [car of the catalogue](#a-car-of-the-catalogue) and, if you like, another paint. |
 | `hallway` | `lights` | The ceiling lights and the console lamp are lit. |
 | | `motion` | The motion sensor blinks red. |
 | | `door` | The room door is ajar when on. |
@@ -430,6 +432,32 @@ dashboard_header:
 | `people` | `people` | A list of up to six people: `person.*` entities (their picture, else their initial on a color of the palette; their state) or objects `{ entity, name, picture, color, state }` whose `state` can be an entity (a device tracker…) or a template. Each avatar floats as a pin over where they are: over the house (lit, with the count) when `home`, over a zone's pin with its name when in a zone (two pins at most: a third zone joins the second one's label), grayed on a cloud when `not_home`, `unknown` or missing. Three avatars at most per place, the rest in a `+N` bubble. |
 
 "On" means `on`, `true`, `open`, `home`, `cleaning`, `running`, `armed_*`, a number above 0…
+
+### A car of the catalogue
+
+The cars scene and the garage can show your own car: one of the 456 cars of [juju35/vehicle-images](https://github.com/juju35/vehicle-images), in a factory paint or any other colour. [Browse the catalogue](https://juju35.github.io/vehicle-images/) for its id and its paints, or [ask for a missing model](https://github.com/juju35/vehicle-images/issues/new?template=model_request.yml).
+
+```yaml
+# The cars scene: up to three, mixed with pictures if you like
+scene: voitures
+scene_state:
+  vehicles:
+    - car: renault-espace
+      home: device_tracker.suv
+    - car: renault-captur
+      paint: "#335688"         # optional: the drawing's own paint by default
+```
+
+```yaml
+# The garage
+scene: garage
+scene_state:
+  door: cover.garage_door
+  car: device_tracker.suv      # whether it is inside
+  model: renault-espace
+```
+
+The drawings are served by [jsDelivr](https://www.jsdelivr.com): the header loads those it shows, the browser then keeps them. Without internet access the green car is drawn instead. A header with no such option never contacts jsDelivr.
 
 ### Appliances
 
@@ -602,6 +630,15 @@ at the left of the room and a plain one over the sofa (give it a `side` to put i
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/cars-driveway.png" alt="Cars on the driveway" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/cars-driveway-dark.png" alt="Cars on the driveway, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/cars-station.png" alt="Cars at the station" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/cars-station-dark.png" alt="Cars at the station, dark" width="420"> |
+
+### Cars of the catalogue
+
+In the cars scene (`vehicles`) and in the garage (`model`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/cars-catalogue.png" alt="Cars of the catalogue" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/cars-catalogue-dark.png" alt="Cars of the catalogue, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/garage-catalogue.png" alt="A car of the catalogue in the garage" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/garage-catalogue-dark.png" alt="A car of the catalogue in the garage, dark" width="420"> |
 
 ### Energy panel layouts
 
