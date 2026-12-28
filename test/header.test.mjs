@@ -161,7 +161,8 @@ test("a car of the catalogue in the cars scene and in the garage, the drawn car 
   assert.equal(garage({ model: "../evil" }), drawn, "only a plain id");
   assert.match(garage({ model: "renault-espace" }), /<image href="https:\/\/cdn\.jsdelivr\.net\/gh\/juju35\/vehicle-images@1\/cars\/renault-espace\.svg"/);
   assert.doesNotMatch(garage({ model: "renault-espace", car: "off" }), /<image /, "away: its empty spot");
-  const road = cat.SCENES.voitures.draw(sky("light"), { redraw, vehicles: [{ car: "renault-espace" }, { car: "tesla-model-3", home: "home" }] }, cat.PALETTE.light, "light");
+  // `car`: the name of `model` in 2.6.0.
+  const road = cat.SCENES.voitures.draw(sky("light"), { redraw, vehicles: [{ model: "renault-espace" }, { car: "tesla-model-3", home: "home" }] }, cat.PALETTE.light, "light");
   assert.equal((road.match(/<image /g) || []).length, 2);
   assert.deepEqual(asked, [], "in their own paint, the browser loads them");
   const painted = { model: "renault-espace", paint: "#1e3f6d" };

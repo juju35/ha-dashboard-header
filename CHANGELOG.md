@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0 - 2026-12-28
+
+### Features
+- **Cars scene**: a car of the catalogue is `model` (and `paint`), as in the garage and in the cards. `car`, its name in 2.6.0, still works.
+
 ## 2.6.0 - 2026-12-28
 
 ### Features
