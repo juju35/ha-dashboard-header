@@ -170,7 +170,7 @@ export const shots = [
   }),
   // Cars of the catalogue, on the road and in the garage.
   ...twins("cars-catalogue", "voitures", {
-    header: { scene_state: { vehicles: [{ car: "renault-espace" }, { car: "renault-captur", paint: "#335688" }] } },
+    header: { scene_state: { vehicles: [{ model: "renault-espace" }, { model: "renault-captur", paint: "#335688" }] } },
   }),
   ...twins("garage-catalogue", "garage", { header: { scene_state: { door: "closed", car: "on", light: "off", model: "renault-espace" } } }),
   // The Energy panel's layouts (scene_state.layout), one per tab.

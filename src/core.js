@@ -368,7 +368,7 @@
   // Where each picture parks on the road (x of its 124 × 66 box, as in ha-vehicle-card), for one to three vehicles.
   const PARKING = { 1: [1150], 2: [1066, 1196], 3: [1000, 1116, 1232] };
   // The vehicles of the cars scene: a list of picture entities (image.*, or any entity with an entity_picture, e.g.
-  // the device tracker), picture URLs, { picture } objects, or { car, paint } ones (a car of the catalogue); or a
+  // the device tracker), picture URLs, { picture } objects, or { model, paint } ones (a car of the catalogue; `car` was its name in 2.6.0); or a
   // number of plain cars. At most three.
   const vehicleList = (raw, hass, val) => {
     const picture = (v) => {
@@ -386,7 +386,7 @@
       return raw.slice(0, 3).map((v) => {
         const o = v && typeof v === "object" ? v : {};
         const home = flag(o.home);
-        return { car: text(o.car), paint: text(o.paint), img: picture(v), away: home !== undefined && !(home === "home" || truthy(home)), low: truthy(flag(o.low)) };
+        return { car: text(o.model ?? o.car), paint: text(o.paint), img: picture(v), away: home !== undefined && !(home === "home" || truthy(home)), low: truthy(flag(o.low)) };
       });
     const n = Math.max(1, Math.min(3, Number.parseInt(raw ?? 2, 10) || 2));
     return Array.from({ length: n }, () => ({ img: null, away: false, low: false }));

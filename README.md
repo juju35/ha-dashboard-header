@@ -299,7 +299,7 @@ dashboard_header:
 | `equipements` | `vacuum` | The robot leaves its dock and sweeps while `cleaning` / `returning`. |
 | | `appliance` | A programme bar runs on the dishwasher when on. |
 | | `printer` | The printer LED blinks red when on (an alert). |
-| `voitures` | `vehicles` | The cars parked on the road, up to three: a list of picture entities (the `image.*` entity of the car's integration or of [ha-renault-picture](https://github.com/juju35/ha-renault-picture), a device tracker with a picture) or picture URLs, each drawn as the car's own picture as in [ha-vehicle-card](https://github.com/juju35/ha-vehicle-card); or a number of plain cars (default 2). An item can be an object `{ picture, home, low }`, or `{ car, paint, home, low }` for a [car of the catalogue](#a-car-of-the-catalogue): `home` (a device tracker, a binary sensor or a template) says whether the car is at home, `low` whether its tank is low. |
+| `voitures` | `vehicles` | The cars parked on the road, up to three: a list of picture entities (the `image.*` entity of the car's integration or of [ha-renault-picture](https://github.com/juju35/ha-renault-picture), a device tracker with a picture) or picture URLs, each drawn as the car's own picture as in [ha-vehicle-card](https://github.com/juju35/ha-vehicle-card); or a number of plain cars (default 2). An item can be an object `{ picture, home, low }`, or `{ model, paint, home, low }` for a [car of the catalogue](#a-car-of-the-catalogue): `home` (a device tracker, a binary sensor or a template) says whether the car is at home, `low` whether its tank is low. |
 | | `layout` | `road` (default), `driveway` — the cars on the driveway of the house, a car away leaves its spot empty —, or `station` — a price totem, the car with a low tank at the pump. A template can switch it (e.g. `station` when a range drops low). |
 | | `prices` | Station layout: up to two prices for the totem, `{ label: entity / template / value }`, e.g. `{ Diesel: sensor.cheapest_diesel }`. |
 | `energie` | `tempo` | The meter's screen in today's Tempo color (`bleu`/`blue`, `blanc`/`white`, `rouge`/`red`). |
@@ -442,9 +442,9 @@ The cars scene and the garage can show your own car: one of the 456 cars of [juj
 scene: voitures
 scene_state:
   vehicles:
-    - car: renault-espace
+    - model: renault-espace
       home: device_tracker.suv
-    - car: renault-captur
+    - model: renault-captur
       paint: "#335688"         # optional: the drawing's own paint by default
 ```
 
