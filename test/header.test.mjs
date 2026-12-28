@@ -135,6 +135,50 @@ test("cars scene: picture entities, URLs and objects, or a number of plain cars 
   assert.equal((svg.match(/<image /g) || []).length, 1);
 });
 
+test("a car of the catalogue in the cars scene and in the garage, the drawn car without one or without internet access", async () => {
+  const later = [];
+  const asked = [];
+  let online = false;
+  const cat = load({
+    extra: {
+      setTimeout: (fn, ms) => later.push({ fn, ms }),
+      fetch: async (url) => {
+        asked.push(url);
+        if (!online) throw new Error("offline");
+        return { ok: true, text: async () => '<svg data-paint="a1a5ab"/>' };
+      },
+      Blob: class {},
+      URL: { createObjectURL: () => "blob:car" },
+    },
+  });
+  later.length = 0;
+  let redrawn = 0;
+  const redraw = () => { redrawn += 1; };
+  const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+  const garage = (st) => cat.SCENES.garage.draw(sky("light"), { door: "open", redraw, ...st }, cat.PALETTE.light, "light");
+  const drawn = garage({});
+  assert.doesNotMatch(drawn, /<image /);
+  assert.equal(garage({ model: "../evil" }), drawn, "only a plain id");
+  assert.match(garage({ model: "renault-espace" }), /<image href="https:\/\/cdn\.jsdelivr\.net\/gh\/juju35\/vehicle-images@1\/cars\/renault-espace\.svg"/);
+  assert.doesNotMatch(garage({ model: "renault-espace", car: "off" }), /<image /, "away: its empty spot");
+  const road = cat.SCENES.voitures.draw(sky("light"), { redraw, vehicles: [{ car: "renault-espace" }, { car: "tesla-model-3", home: "home" }] }, cat.PALETTE.light, "light");
+  assert.equal((road.match(/<image /g) || []).length, 2);
+  assert.deepEqual(asked, [], "in their own paint, the browser loads them");
+  const painted = { model: "renault-espace", paint: "#1e3f6d" };
+  assert.notEqual(garage(painted), drawn, "its place is empty while it loads");
+  garage(painted);
+  await settle();
+  assert.equal(redrawn, 1);
+  assert.equal(garage(painted), drawn, "unreachable: the drawn car");
+  assert.equal(later.at(-1).ms, 2000);
+  online = true;
+  later.pop().fn();
+  assert.equal(garage(painted), drawn, "it stays while the drawing is asked again");
+  await settle();
+  assert.equal(redrawn, 2);
+  assert.match(garage(painted), /<image href="blob:car"/);
+});
+
 test("cars scene layouts: driveway leaves an away car's spot empty, station puts the low car at the pump", () => {
   const hass = { states: { "device_tracker.b": { state: "not_home" } }, locale: { language: "en" } };
   const vehicles = [{ picture: "/a.png", home: "home" }, { picture: "/b.png", home: "device_tracker.b", low: true }];

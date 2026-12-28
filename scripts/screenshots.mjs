@@ -173,6 +173,48 @@ const pageHtml = (theme, width) => `<!doctype html><html lang="en"><head><meta c
          font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; width: ${width}px; min-height: 2400px; }
 </style></head><body></body></html>`;
 
+// The cars of the catalogue (juju35/vehicle-images), from a fixed release: a later one must not change the captures.
+const CATALOGUE = "https://cdn.jsdelivr.net/gh/juju35/vehicle-images@1/";
+const drawings = new Map();
+const catalogueFile = (path) => {
+  if (!drawings.has(path))
+    drawings.set(
+      path,
+      fetch(CATALOGUE.replace("@1/", "@1.0.1/") + path).then(async (r) => {
+        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+        return Buffer.from(await r.arrayBuffer());
+      }),
+    );
+  return drawings.get(path);
+};
+
+// Waits for the cars of the catalogue a configuration asks for (`car`, `model`): in the scene, then loaded. They come from
+// the network, no fixed delay is enough. A car that never comes stops the script: never a capture without it.
+const carsDrawn = async (expected) => {
+  const cars = () => {
+    const found = [];
+    const walk = (root) => {
+      for (const el of root.querySelectorAll("*")) {
+        if (el.localName === "image" && /vehicle-images@|^blob:/.test(el.getAttribute("href"))) found.push(el);
+        if (el.shadowRoot) walk(el.shadowRoot);
+      }
+    };
+    walk(document);
+    return found;
+  };
+  // Counted in frames, about 20 s: the scripts can freeze the page's clock.
+  for (let frame = 0; cars().length < expected; frame += 1) {
+    if (frame > 1200) throw new Error(`${cars().length} of ${expected} cars of the catalogue drawn`);
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  await Promise.all(cars().map((el) => el.decode()));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+};
+const waitForCars = async (page, config) => {
+  const expected = (JSON.stringify(config).match(/"(car|model)":"[a-z0-9]+(-[a-z0-9]+)+"/g) || []).length;
+  if (expected) await page.evaluate(carsDrawn, expected);
+};
+
 async function openPage(browser, s) {
   const page = await browser.newPage({
     deviceScaleFactor: 2,
@@ -188,6 +230,15 @@ async function openPage(browser, s) {
   await page.route("https://pictures.test/**", (route) =>
     route.fulfill({ contentType: "image/webp", body: readFileSync(`${root}scripts/pictures/${new URL(route.request().url()).pathname.slice(1)}`) }),
   );
+  await page.route(`${CATALOGUE}**`, async (route) => {
+    try {
+      const body = await catalogueFile(route.request().url().slice(CATALOGUE.length));
+      await route.fulfill({ body, contentType: "image/svg+xml", headers: { "Access-Control-Allow-Origin": "*" } });
+    } catch (err) {
+      pageErrors.push(`${s.file}: ${err.message}`);
+      await route.abort();
+    }
+  });
   // The animations' clock is held at 0 from the start: nothing moves before it is paused and stepped, so no frame is
   // drawn at a time that depends on how fast the page loaded (the edge of a drifting cloud, drawn a few milliseconds
   // in, otherwise shifted the anti-aliasing of the still captures by a level from run to run).
@@ -212,6 +263,7 @@ async function openPage(browser, s) {
   );
   await page.addScriptTag({ content: bundle });
   if (s.scroll) await page.evaluate((y) => window.scrollTo(0, y), s.scroll);
+  await waitForCars(page, header.scene_state);
   await page.evaluate(settled);
   return page;
 }
