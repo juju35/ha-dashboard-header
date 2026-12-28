@@ -188,6 +188,33 @@ const catalogueFile = (path) => {
   return drawings.get(path);
 };
 
+// Waits for the cars of the catalogue a configuration asks for (`car`, `model`): in the scene, then loaded. They come from
+// the network, no fixed delay is enough. A car that never comes stops the script: never a capture without it.
+const carsDrawn = async (expected) => {
+  const cars = () => {
+    const found = [];
+    const walk = (root) => {
+      for (const el of root.querySelectorAll("*")) {
+        if (el.localName === "image" && /vehicle-images@|^blob:/.test(el.getAttribute("href"))) found.push(el);
+        if (el.shadowRoot) walk(el.shadowRoot);
+      }
+    };
+    walk(document);
+    return found;
+  };
+  // Counted in frames, about 20 s: the scripts can freeze the page's clock.
+  for (let frame = 0; cars().length < expected; frame += 1) {
+    if (frame > 1200) throw new Error(`${cars().length} of ${expected} cars of the catalogue drawn`);
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  await Promise.all(cars().map((el) => el.decode()));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+};
+const waitForCars = async (page, config) => {
+  const expected = (JSON.stringify(config).match(/"(car|model)":"[a-z0-9]+(-[a-z0-9]+)+"/g) || []).length;
+  if (expected) await page.evaluate(carsDrawn, expected);
+};
+
 async function openPage(browser, s) {
   const page = await browser.newPage({
     deviceScaleFactor: 2,
@@ -236,6 +263,7 @@ async function openPage(browser, s) {
   );
   await page.addScriptTag({ content: bundle });
   if (s.scroll) await page.evaluate((y) => window.scrollTo(0, y), s.scroll);
+  await waitForCars(page, header.scene_state);
   await page.evaluate(settled);
   return page;
 }
