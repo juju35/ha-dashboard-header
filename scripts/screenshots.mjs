@@ -23,7 +23,8 @@ const keep = (fresh, name) => {
   copyFileSync(fresh, target);
   console.log(`screenshots/${name}`);
 };
-const bundle = readFileSync(`${root}dist/dashboard-header.js`, "utf8");
+// The pictures of the sports are given beforehand: injected as content, the header has no address to load them from.
+const bundle = `${readFileSync(`${root}dist/dashboard-header.sports.js`, "utf8").replace("export default ", "window.__DH_SPORTS__ = ")}${readFileSync(`${root}dist/dashboard-header.js`, "utf8")}`;
 const pageErrors = [];
 
 // The ha-neutral theme's colors.

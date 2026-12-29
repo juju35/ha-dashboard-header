@@ -72,3 +72,7 @@ export const bundle = (entry = "src/index.js") => {
 
 // The source of src/<name>.js, or of src/<name>/ once split into modules (entry src/<name>/index.js).
 export const sourceOf = (name) => (existsSync(`${root}src/${name}/index.js`) ? bundle(`src/${name}/index.js`) : readFileSync(`${root}src/${name}.js`, "utf8"));
+
+// The pictures of the sports (src/sports.js), a file of their own: its default export takes what they share with the
+// header (the call is in src/core.js) and gives the scenes.
+export const sportsFactory = () => `(dhCarImage, dhCast, helpers) => {\n${moduleCode(`${root}src/sports.js`)}\nreturn dhSports(helpers);\n}`;

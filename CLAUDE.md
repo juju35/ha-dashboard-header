@@ -70,7 +70,9 @@ Not applicable — the header builds on Home Assistant's dashboards, not on an i
 - Translations: one file per language in `i18n/<lang>.js` (`export default { … };`), gathered by the table file next to them and rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.
 - Tests evaluate the bundle (`test/source.mjs`), not a source file.
 
-- Sports scenes: `src/sports.js` (`dhSports`, given core.js's helpers). Their people are drawn by `scripts/sports/build.py`
+- Sports scenes: `src/sports.js` (`dhSports`, given core.js's helpers) is built into a file of its own,
+  `dist/dashboard-header.sports.js`, loaded when a sport is shown (`src/sports-scenes.js`, which also has their icon, accent
+  and keys). A helper it needs goes through the call in core.js. Their people are drawn by `scripts/sports/build.py`
   from `scripts/sports/people.json` into `sports/<scene>.svg`: never edit those files by hand, run the script. jsDelivr serves
   them at the tag of the version (`@__VERSION__`), so a changed drawing needs a bump, and before the release the header of
   `main` draws its plain people (`plainFigure`). jsDelivr refuses a repository over 50 MB: watch `screenshots/`.

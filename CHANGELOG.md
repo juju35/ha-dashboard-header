@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.1 - 2026-12-29
+
+### Performance
+- The header is 40 % lighter (491 → 296 KB): the pictures of the sports are in a file of their own, `dashboard-header.sports.js`, loaded the first time a sport is shown. The Marketplace installs it with the header; for a manual install, copy it next to `dashboard-header.js`.
+
 ## 2.8.0 - 2026-12-29
 
 ### Features
