@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "./load.mjs";
+import { sports } from "./source.mjs";
 
 const SHEETS = new URL("../sports/", import.meta.url);
 const sheet = (scene) => readFileSync(new URL(`${scene}.svg`, SHEETS), "utf8");
@@ -165,4 +166,70 @@ test("sports: names in French, short ones and the leagues'", () => {
   const { dh } = online();
   for (const [name, scene] of [["F1", "motorsport"], ["Formule 1", "motorsport"], ["football", "soccer"], ["Football américain", "american_football"], ["Vélo", "cycling"], ["natation", "swimming"], ["Pétanque", "petanque"], ["beach-volley", "beach_volleyball"], ["NBA", "basketball"]])
     assert.equal(dh.sceneName(name), scene, name);
+});
+
+test("sports: their pictures are asked only for a sport, next to the header, and again after a failure", async () => {
+  const asked = [];
+  const later = [];
+  let there = false;
+  const chunk = await import(`data:text/javascript,${encodeURIComponent(`export default ${sports}`)}`);
+  const dh = load({
+    filename: "https://ha.local/local/community/ha-dashboard-header/dashboard-header.js?hacstag=1",
+    sportsFile: async (url) => {
+      asked.push(url);
+      if (!there) throw new Error("404");
+      return chunk;
+    },
+    extra: { setTimeout: (fn, ms) => later.push({ fn, ms }) },
+  });
+  later.length = 0;
+  let redrawn = 0;
+  const redraw = () => { redrawn += 1; };
+  const draw = (scene) => dh.SCENES[scene].draw(sky, { redraw }, dh.PALETTE.light, "light", undefined, (v) => v);
+  for (const name of Object.keys(dh.SCENES)) if (!SPORTS.includes(name)) draw(name);
+  assert.deepEqual(asked, []);
+  assert.doesNotMatch(draw("golf"), /<path/);
+  draw("soccer");
+  await settle();
+  const url = "https://ha.local/local/community/ha-dashboard-header/dashboard-header.sports.js?v=__VERSION__";
+  assert.deepEqual(asked, [url]);
+  assert.equal(redrawn, 0);
+  there = true;
+  later.find((t) => t.ms === 2000).fn();
+  await settle();
+  assert.deepEqual(asked, [url, `${url}&retry=1`]);
+  assert.equal(redrawn, 1);
+  assert.match(draw("golf"), /<path/);
+});
+
+test("sports: each scene has its picture, and its icon, accent and keys", () => {
+  const { dh } = online();
+  const drawings = dh.sandbox.__DH_SPORTS__(() => "", () => () => "", new Proxy({}, { get: () => () => "" }));
+  assert.deepEqual(Object.keys(drawings).sort(), [...SPORTS].sort());
+  for (const name of SPORTS) {
+    const { icon, accent, keys, bg, band } = dh.SCENES[name];
+    assert.ok(icon && accent && Array.isArray(keys) && (bg || band), name);
+  }
+});
+
+test("sports: a banner that fails to draw stops neither the others nor asks for the file again", async () => {
+  const asked = [];
+  const later = [];
+  const errors = [];
+  const chunk = await import(`data:text/javascript,${encodeURIComponent(`export default ${sports}`)}`);
+  const dh = load({
+    filename: "https://ha.local/local/dashboard-header.js?v=1",
+    sportsFile: async (url) => { asked.push(url); return chunk; },
+    extra: { setTimeout: (fn, ms) => later.push({ fn, ms }), console: { info() {}, warn: (m) => errors.push(m), error: (m) => errors.push(m) } },
+  });
+  later.length = 0;
+  let redrawn = 0;
+  const draw = (redraw) => dh.SCENES.golf.draw(sky, { redraw }, dh.PALETTE.light, "light", undefined, (v) => v);
+  draw(() => { throw new Error("boom"); });
+  draw(() => { redrawn += 1; });
+  await settle();
+  assert.equal(redrawn, 1);
+  assert.equal(asked.length, 1);
+  assert.equal(later.length, 0);
+  assert.deepEqual(errors, ["dashboard-header: a sport could not be drawn"]);
 });

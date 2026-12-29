@@ -1,5 +1,6 @@
 // ── Sports: the scenes of a match, a race, a tournament ─────
-// Same contract as the scenes of core.js, which gives its helpers and wraps the result. The people are drawings of
+// Their pictures, by name (icon, accent, keys… are in sports-scenes.js): a file of its own, dashboard-header.sports.js,
+// loaded the first time one of them is shown. core.js gives its helpers and wraps the result. The people are drawings of
 // sports/<scene>.svg (catalogue.js); everything else is drawn here.
 import { dhCarImage, dhCast } from "./catalogue.js";
 
@@ -350,7 +351,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
 
   const scenes = {
     motorsport: {
-      icon: "mdi:racing-helmet", accent: "red", bg: "sky", keys: ["live", "variant", "lap", "flag", "standings", "car_color", "countdown", "lights", "number", "rival_color"],
       draw: (c, st, p, mode, _h, _v, narrow) => {
         const a = teamColor(st.car_color, "#1f4fc4"), b = teamColor(st.rival_color, "#e8622a");
         const v = /^(grid|pit|race)$/.test(st.variant) ? st.variant : c.live || ranking(st).length ? "race" : "grid";
@@ -418,7 +418,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     soccer: {
-      icon: "mdi:soccer", accent: "green", bg: "sky", keys: ["live", "score", "clock", "home_color", "away_color"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const home = teamColor(st.home_color, "#2459bd"), away = teamColor(st.away_color, "#d8362d"), on = c.live, n = mode === "dark";
         const net = `<g stroke="${n ? "#aeb9ca" : "#ffffff"}" stroke-width=".7" opacity="${n ? .55 : .95}">` + Array.from({ length: 17 }, (_, i) => `<path d="M${1212 + i * 6} 35L${1221 + i * 5.4} 74"/>`).join("") + Array.from({ length: 8 }, (_, i) => `<path d="M${1212 + i * 1.1} ${35 + i * 5.4}H${1309}"/>`).join("") + "</g>";
@@ -443,7 +442,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     tennis: {
-      icon: "mdi:tennis", accent: "amber", bg: "sky", keys: ["live", "home", "away", "home_color", "away_color", "home_sets", "away_sets", "surface"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", surface = (/^(clay|grass|hard)$/.test(st.surface) ? st.surface : "clay");
         const court = { clay: n ? ["#7d3f22", "#8f4a2a"] : ["#cf6b38", "#dc7b46"], grass: n ? ["#1f5a35", "#266a3f"] : ["#58a843", "#68b651"], hard: n ? ["#1f4279", "#264d8b"] : ["#3b76c4", "#4a86d4"] }[surface];
@@ -472,7 +470,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     golf: {
-      icon: "mdi:golf", accent: "green", bg: "sky", keys: ["standings", "cart_color", "flag_color", "hole"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", col = teamColor(st.flag_color, "#d8362d"), leaders = ranking(st);
         return stars(c, [[720, 14, 1.1], [900, 20, 1], [1180, 12, 1.2]]) + sun(c, narrow, 806, 26, 13) + cloudBank(900, 20, .95) + cloudBank(1262, 16, .8) +
@@ -497,8 +494,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     ice_hockey: {
-      icon: "mdi:hockey-sticks", accent: "cyan", keys: ["live", "score", "clock", "home_color", "away_color"],
-      band: (mode) => (mode === "dark" ? "linear-gradient(#141b2a,#1d2a3f)" : "linear-gradient(#d9e6f3,#f0f6fb)"),
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#c8302a"), away = teamColor(st.away_color, "#1f4fa8"), on = c.live;
         const stick = (x, y, r, flip, tape) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${flip} 1)"><path d="M0 0V-66" stroke="#c99a5b" stroke-width="3.2" stroke-linecap="round"/><path d="M.9 -2V-64" stroke="#f0cf97" stroke-width=".8"/><path d="M0 -66v11" stroke="#f4f5f7" stroke-width="3.8" stroke-linecap="round"/><path d="M0 0Q2 6 9 6H24Q28 5 27 1L6 -1Z" fill="${tape}"/><path d="M12 0v6m4 -5.6v5.6m4 -5v5" stroke="#fff" opacity=".35" stroke-width=".8"/></g>`;
@@ -527,7 +522,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     rugby: {
-      icon: "mdi:rugby", accent: "blue", bg: "sky", keys: ["live", "score", "clock", "home_color", "away_color"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#1f4fa8"), away = teamColor(st.away_color, "#2b8f5b"), on = c.live;
         const posts = (x, k, o = 1) => `<g opacity="${o}"><path d="M${x} 84V2M${x + 74 * k} 84V2M${x} ${84 - 32 * k}H${x + 74 * k}" stroke="#24303f" stroke-width="4.4" opacity=".16"/><path d="M${x} 84V1M${x + 74 * k} 84V1" stroke="#fdfdfd" stroke-width="3.2"/><path d="M${x + 1.2} 84V1M${x + 74 * k + 1.2} 84V1" stroke="#aab6c5" stroke-width=".9"/><path d="M${x} ${84 - 32 * k}H${x + 74 * k}" stroke="#fdfdfd" stroke-width="3"/>` +
@@ -553,7 +547,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     american_football: {
-      icon: "mdi:football", accent: "amber", bg: "sky", keys: ["live", "score", "clock", "home_color", "away_color"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#0f3f7a"), away = teamColor(st.away_color, "#b3262e"), on = c.live;
         const helmet = (x, y, k, col, stripe) => `<g transform="translate(${x} ${y}) scale(${k} ${Math.abs(k)})"><path d="M-17 3Q-19 -19 2 -20Q21 -20 21 -2Q21 6 17 11H6Q3 11 2 7L1 3Q-4 1 -9 4L-11 8H-15Q-17 7 -17 3Z" fill="${col}"/><path d="M-17 3Q-19 -19 2 -20Q21 -20 21 -2" fill="none" stroke="${tint(col, 0.5)}" stroke-width="1.2"/><path d="M-11 -14Q-2 -21 9 -18.6Q18 -15 20 -6L16.4 -5Q14 -13 6 -15.4Q-3 -17 -9 -11Z" fill="${stripe}"/><path d="M-10 -10Q-6 -15 0 -16" stroke="#fff" stroke-width="2" opacity=".55" stroke-linecap="round" fill="none"/><circle cx="7" cy="-1" r="3" fill="${tint(col, -0.4)}"/><path d="M4 -1L-17 -1M3 5L-20 7Q-22 0 -19 -4M-19.6 1.6H-9M-13 -1.6L-13 7" stroke="#e6ebf1" stroke-width="2.1" stroke-linecap="round" fill="none"/></g>`;
@@ -583,8 +576,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     basketball: {
-      icon: "mdi:basketball", accent: "amber", keys: ["live", "score", "clock", "home_color", "away_color", "shot_clock"],
-      band: (mode) => (mode === "dark" ? "linear-gradient(#1d1a24,#2a2230)" : "linear-gradient(#fbeedd,#fdf6ec)"),
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#6b3fc0"), away = teamColor(st.away_color, "#d97a12");
         const ball = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(-18)"><circle r="${r}" fill="#e07b2c"/><path d="M${-r * .7} ${-r * .6}Q0 ${-r * 1.1} ${r * .6} ${-r * .7}" stroke="#ffc48a" stroke-width="${r * .16}" fill="none" stroke-linecap="round"/><path d="M0 ${-r}V${r}M${-r} 0H${r}M${-r * .72} ${-r * .7}Q${-r * .1} 0 ${-r * .72} ${r * .7}M${r * .72} ${-r * .7}Q${r * .1} 0 ${r * .72} ${r * .7}" stroke="#3a1d0b" stroke-width="${r * .1}" fill="none"/><circle r="${r}" fill="none" stroke="#7c3a10" stroke-width=".6"/></g>`;
@@ -614,7 +605,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     cycling: {
-      icon: "mdi:bike", accent: "amber", bg: "sky", keys: ["live", "distance", "jersey", "model", "paint"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", col = teamColor(st.jersey, "#f6c915"), black = n ? "#c3ccd8" : "#1b2433", rubber = n ? "#8793a5" : "#15171b";
         const cyclist = (shirt, skin, num, hair = H2, beard = "") => drawing(c, `cyclist-${num}`, { shirt }, () => plainCyclist(shirt, skin));
@@ -691,7 +681,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     sports: {
-      icon: "mdi:trophy", accent: "amber", bg: "wall", keys: ["home_color", "away_color"],
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#2459bd"), away = teamColor(st.away_color, "#d8362d");
         const jersey = (x, col, num, trim) => `<path d="M${x} 8h32" stroke="${c.line}" stroke-width="1.4"/><path d="M${x + 16} 8v-3" stroke="${c.line}" stroke-width="1.4"/><path d="M${x + 8} 8L${x - 5} 15L${x} 27L${x + 6} 24V50H${x + 26}V24L${x + 32} 27L${x + 37} 15L${x + 24} 8Q${x + 16} 15 ${x + 8} 8Z" fill="${col}"/><path d="M${x + 8} 8Q${x + 16} 15 ${x + 24} 8" fill="none" stroke="${trim}" stroke-width="2"/><path d="M${x - 1.6} 24.6L${x + 5.4} 21.6M${x + 33.6} 24.6L${x + 26.6} 21.6" stroke="${trim}" stroke-width="2.4"/><path d="M${x + 24} 12V50h2V24z" fill="#000" opacity=".14"/>${svgText(x + 16, 38, num, trim, 15)}`;
@@ -729,7 +718,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     motorcycle: {
-      icon: "mdi:motorbike", accent: "red", bg: "sky", keys: ["live", "lap", "flag", "standings"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark";
         const ride = (x, k, paint, trim, num, helmet) => `<g transform="translate(${x} 84) scale(${k})">${drawing(c, `moto-${num}`, {}, () => plainMoto(paint, trim, helmet))}</g>`;
@@ -748,7 +736,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     rally: {
-      icon: "mdi:car-sports", accent: "amber", bg: "sky", keys: ["live", "clock", "lap", "car_color", "model", "number", "paint"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", dirt = n ? ["#4a3826", "#5b4630", "#33261a"] : ["#c08d56", "#d4a56c", "#97683a"];
         const dust = (x, y, r, o) => `<radialGradient id="dust-${x}"><stop stop-color="${n ? "#8c7355" : "#ecd2a6"}" stop-opacity="${o}"/><stop offset="1" stop-color="${n ? "#8c7355" : "#ecd2a6"}" stop-opacity="0"/></radialGradient><ellipse cx="${x}" cy="${y}" rx="${r * 1.7}" ry="${r}" fill="url(#dust-${x})"/>`;
@@ -770,7 +757,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     skiing: {
-      icon: "mdi:ski", accent: "blue", bg: "sky", keys: ["score"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", sn = n ? ["#8fa6c4", "#b4c6de", "#6d85a6"] : ["#f4f9ff", "#ffffff", "#cfe0f0"];
         const gate = (x, y, col) => `<path d="M${x} ${y}L${x + 1} ${y - 27}M${x + 14} ${y - 1}L${x + 15} ${y - 28}" stroke="${col}" stroke-width="1.6"/><path d="M${x + 1} ${y - 26}l14 -1v13l-14 1z" fill="${col}"/><path d="M${x + 4} ${y - 20}l8 -.6" stroke="#fff" stroke-width="1.4"/>`;
@@ -797,7 +783,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     sailing: {
-      icon: "mdi:sail-boat", accent: "blue", bg: "sky", keys: ["live", "home_color", "away_color"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", sea = n ? ["#16395c", "#1f4d78", "#0f2944"] : ["#3f9fd0", "#66bbe2", "#2a7fb4"];
         return stars(c, [[700, 14, 1.1], [800, 8, 1], [1080, 10, 1.2]]) + sun(c, narrow, 744, 24, 11) + cloudBank(850, 18, .95) + cloudBank(1070, 12, .8) + cloudBank(1230, 20, .9) +
@@ -817,8 +802,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     swimming: {
-      icon: "mdi:swim", accent: "cyan", keys: ["live", "standings"],
-      band: (mode) => (mode === "dark" ? "linear-gradient(#14263a,#1b3550)" : "linear-gradient(#e3f2f8,#f2fafc)"),
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", w = n ? ["#17607f", "#1f7a9e", "#0f4a66"] : ["#4fc3e0", "#86dcee", "#2ba3c6"];
         const crawl = (x, y, k, cap, skin) => `<g transform="translate(${x} ${y}) scale(${k})">${drawing(c, `crawl-${x}`, { water: w[0] }, () => plainCrawl(cap, skin))}</g>`;
@@ -845,7 +828,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     athletics: {
-      icon: "mdi:run-fast", accent: "red", bg: "sky", keys: ["live", "clock", "lap"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", on = c.live, red = n ? ["#7a3226", "#8a3c2e"] : ["#c9523c", "#d8634b"];
         const hurdle = (x, y) => `<path d="M${x} ${y}h9M${x + 24} ${y}h9M${x + 2} ${y}V${y - 21}M${x + 27} ${y}V${y - 21}" stroke="#39424f" stroke-width="1.6"/><path d="M${x - 1} ${y - 24}h32v6h-32z" fill="#fff" stroke="#39424f" stroke-width=".5"/><path d="M${x + 5} ${y - 24}h7v6h-7zM${x + 19} ${y - 24}h7v6h-7z" fill="#1b2433"/>`;
@@ -867,7 +849,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     handball: {
-      icon: "mdi:handball", accent: "blue", bg: "wall", keys: ["live", "score", "clock", "home_color", "away_color"],
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#1f4fa8"), away = teamColor(st.away_color, "#e8622a"), fl = n ? ["#1d4d5c", "#256073", "#8a5a24"] : ["#3f9fb4", "#57b3c7", "#e8a94a"];
         const ball = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f4c430"/><path d="M${x - r} ${y}q${r} -${r * .8} ${2 * r} 0M${x} ${y - r}q${r * .7} ${r} 0 ${2 * r}" stroke="#2459bd" stroke-width="${r * .28}" fill="none"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#7a5a10" stroke-width=".5"/>`;
@@ -889,7 +870,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     volleyball: {
-      icon: "mdi:volleyball", accent: "amber", bg: "wall", keys: ["live", "score", "clock", "home_color", "away_color"],
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#2459bd"), away = teamColor(st.away_color, "#d8362d"), fl = n ? ["#1d5a55", "#a8602c", "#bd7238"] : ["#36a093", "#ee9a55", "#f6ad6c"];
         const kit = (col, skin, hair, number, extra = {}) => ({ shirt: col, shorts: "#1b2433", socks: "#f4f5f7", trim: "#fff", shoes: "#f4f5f7", skin, hair, number, ...extra });
@@ -920,7 +900,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     judo: {
-      icon: "mdi:karate", accent: "blue", bg: "wall", keys: ["live", "clock", "home", "away", "away_color", "home_sets", "away_sets"],
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", white = "#f4f5f7", blue = teamColor(st.away_color, "#2459bd"), mat = n ? ["#a98a2c", "#8d2f2b", "#1f4a7d"] : ["#f3cf52", "#d8473f", "#3f7fc4"];
         const gi = (col, belt, skin, hair, extra = {}) => ({ shirt: col, shorts: col, trousers: true, sleeves: true, trim: col, shoes: skin, socks: skin, skin, hair, number: `@gi${belt}`, smile: false, ...extra });
@@ -948,7 +927,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     beach_volleyball: {
-      icon: "mdi:volleyball", accent: "amber", bg: "sky", keys: ["live", "home_color", "away_color"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#e8437a"), away = teamColor(st.away_color, "#0aa3c2"), sand = n ? ["#7a6848", "#8c7953", "#5c4d34"] : ["#f3dca6", "#fbe9bf", "#d9bb7c"];
         const kit = (col, skin, hair, extra = {}) => bareSkin(skin, { shorts: col, hair, ...extra });
@@ -972,7 +950,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     boxing: {
-      icon: "mdi:boxing-glove", accent: "red", bg: "wall", keys: ["live", "clock", "lap", "home_color", "away_color"],
       draw: (c, st, p, mode) => {
         const n = mode === "dark", red = teamColor(st.home_color, "#d8362d"), blue = teamColor(st.away_color, "#2459bd");
         const glove = (x, y, col, r = 7.4) => `<g transform="translate(${x} ${y})"><path d="M-${r} 2Q-${r} -${r} 0 -${r}Q${r * 1.1} -${r} ${r * 1.1} 1Q${r} ${r * .8} 0 ${r * .8}Q-${r * .9} ${r * .8} -${r} 2z" fill="${col}" stroke="${tint(col, -.4)}" stroke-width=".9"/><path d="M-${r * .5} -${r * .5}Q0 -${r * .9} ${r * .6} -${r * .5}" stroke="#fff" stroke-width="1.4" fill="none" opacity=".65"/><path d="M-${r * .2} ${r * .6}Q${r * .5} ${r * .1} ${r * .2} -${r * .3}" stroke="${tint(col, -.4)}" stroke-width="1" fill="none"/></g>`;
@@ -997,7 +974,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     baseball: {
-      icon: "mdi:baseball-bat", accent: "red", bg: "sky", keys: ["live", "home_color", "away_color", "home_sets", "away_sets"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#c8302a"), away = teamColor(st.away_color, "#1f3f7a"), on = c.live, dirt = n ? "#6b4a30" : "#c98a56";
         const kit = (col, skin, hair, number, extra = {}) => ({ shirt: "#f4f5f7", shorts: "#f4f5f7", trousers: true, trim: col, skin, hair, number, head: "cap", ...extra });
@@ -1020,7 +996,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     equestrian: {
-      icon: "mdi:horse-human", accent: "green", bg: "sky", keys: ["live", "score", "clock", "jersey"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", col = teamColor(st.jersey, "#c8302a"), sand = n ? ["#75624a", "#8a7558"] : ["#e6cfa0", "#f1dfb8"];
         const wing = (x, y, h) => `<path d="M${x} ${y}V${y - h}" stroke="#f4f5f7" stroke-width="4"/><path d="M${x} ${y - h - 2}l4 3h-8z" fill="${col}"/><path d="M${x - 4} ${y}h8" stroke="#c9d0db" stroke-width="2.4"/>`;
@@ -1045,7 +1020,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     surfing: {
-      icon: "mdi:surfing", accent: "cyan", bg: "sky", keys: ["score"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", sea = n ? ["#123c58", "#1a567a", "#2a7da0", "#0d2b42"] : ["#1f8fb8", "#36b3d2", "#8fe3ea", "#14708f"], sand = n ? "#7a6848" : "#f3dca6";
         const board = (x, y, r, a, b, h = 44) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0Q-7 ${-h * .3} -5.4 ${-h * .7}Q-3 ${-h} 0 ${-h}Q3 ${-h} 5.4 ${-h * .7}Q7 ${-h * .3} 0 0z" fill="${a}" stroke="#fff" stroke-width=".8"/><path d="M0 -2V${-h + 1}" stroke="${b}" stroke-width="1.6"/><path d="M-5.6 ${-h * .56}Q0 ${-h * .5} 5.6 ${-h * .56}" stroke="${b}" stroke-width="3" fill="none"/></g>`;
@@ -1072,7 +1046,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     petanque: {
-      icon: "mdi:billiards-rack", accent: "amber", bg: "sky", keys: ["score"],
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark", dirt = n ? ["#6b5a44", "#7d6a50"] : ["#e2c79a", "#efdab4"];
         const steel = (x, y, r = 4.2) => `<radialGradient id="steel-${Math.round(x)}" cx=".35" cy=".3"><stop stop-color="#fff"/><stop offset=".4" stop-color="#b9c3cf"/><stop offset="1" stop-color="#4a5568"/></radialGradient>${shadow(x + 1, y + r - .4, r * 1.2, 1.1)}<circle cx="${x}" cy="${y}" r="${r}" fill="url(#steel-${Math.round(x)})"/><path d="M${x - r * .9} ${y + .4}q${r * .9} ${r * .5} ${r * 1.8} 0" stroke="#39424f" stroke-width=".5" fill="none"/>`;
@@ -1099,7 +1072,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     darts: {
-      icon: "mdi:bullseye-arrow", accent: "green", bg: "wall", keys: ["home_color", "home_sets", "away_sets"],
       draw: (c, st, _p, mode) => {
         const n = mode === "dark", wd = n ? ["#4a2f1e", "#5a3a26", "#352015"] : ["#9a6238", "#b0743f", "#7a4a28"], wall = n ? "#1f3a33" : "#2f6652";
         const wedge = (r0, r1, i, col) => { const a = (i * 18 - 9) * Math.PI / 180, b = (i * 18 + 9) * Math.PI / 180, q = (r, t) => `${(r * Math.sin(t)).toFixed(2)} ${(-r * Math.cos(t)).toFixed(2)}`; return `<path d="M${q(r0, a)}L${q(r1, a)}A${r1} ${r1} 0 0 1 ${q(r1, b)}L${q(r0, b)}A${r0} ${r0} 0 0 0 ${q(r0, a)}z" fill="${col}"/>`; };
@@ -1127,7 +1099,6 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       },
     },
     esports: {
-      icon: "mdi:controller", accent: "violet", bg: "wall", keys: ["score", "home", "away", "home_color", "away_color"],
       draw: (c, st, p, mode) => {
         const n = mode === "dark", home = teamColor(st.home_color, "#2f8cff"), away = teamColor(st.away_color, "#ff4d6a");
         const desk = (x, col, flip) => `<g transform="translate(${x} 0) scale(${flip} 1)">` + [[18, S1, H2, "short"], [50, S4, H1, "curly"], [82, S2, H4, "ponytail"]].map(([q, skin, hair, style], i) => `<path d="M${q - 13} 76V42q0 -7 8 -7h8q6 0 6 7v34z" fill="#20283a"/><path d="M${q - 13} 48q4 -4 0 -9M${q - 8} 37v36" stroke="${col}" stroke-width="2" fill="none"/>` +

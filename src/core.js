@@ -24,7 +24,8 @@
       return null;
     }
   };
-  const own = typeof fetch === "function" ? ownUrl() : null;
+  const here = ownUrl();
+  const own = typeof fetch === "function" ? here : null;
   if (own && !own.search) {
     fetch(own.href, { cache: "no-cache", credentials: "same-origin" })
       .then((r) => (r.ok ? r.text() : ""))
@@ -2827,7 +2828,15 @@
       draw: peopleDraw,
     },
   };
-  Object.assign(SCENES, dhSports({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given, glow, grass, hills, lightCone, stars, sun, svgText, tint, tree, truthy }));
+  // The sports: their pictures are in a file next to this one, loaded when one of them is shown. Until then the band
+  // keeps its background.
+  const sportsFile = async (attempt) => {
+    if (!here) throw new Error("the address of dashboard-header.js is unknown");
+    return import(new URL(`dashboard-header.sports.js?v=${VERSION}${attempt ? `&retry=${attempt}` : ""}`, here).href);
+  };
+  const sportsDraw = dhSportsPictures(sportsFile, [dhCarImage, dhCast, { cloudBank, colorOf, dhCityCar, esc, floorStrip, given, glow, grass, hills, lightCone, stars, sun, svgText, tint, tree, truthy }]);
+  for (const [name, scene] of Object.entries(DH_SPORTS_SCENES))
+    SCENES[name] = { ...scene, draw: (c, st, ...args) => sportsDraw(name, st.redraw)?.(c, st, ...args) ?? "" };
   // Keep the same draw contract for the dashboard and the isolated scene previews.
   for (const [name, scene] of Object.entries(SCENES)) {
     const draw = scene.draw;

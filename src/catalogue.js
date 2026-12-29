@@ -28,7 +28,7 @@ export const dhCarFile = (car) => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(car ??
 
 // By car and paint: { url } once the drawing is there, else { fails, waiters }.
 export const dhDrawings = new Map();
-const DH_RETRY = [2, 5, 15, 30, 60, 300];
+export const DH_RETRY = [2, 5, 15, 30, 60, 300];
 // Asked again after 2 s, then less and less often.
 const dhRetry = (key, file, hex) => {
   const hit = dhDrawings.get(key);

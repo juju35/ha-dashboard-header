@@ -63,8 +63,8 @@ The Marketplace adds the resource `/local/community/ha-dashboard-header/dashboar
 
 ### Manual
 
-1. Download `dashboard-header.js` from the [latest release](https://github.com/juju35/ha-dashboard-header/releases/latest)
-2. Copy it to `/config/www/`
+1. Download `dashboard-header.js` and `dashboard-header.sports.js` (the pictures of the [sports](#sports)) from the [latest release](https://github.com/juju35/ha-dashboard-header/releases/latest)
+2. Copy them to `/config/www/`
 3. Go to **Settings → Dashboards → ⋮ → Resources** → Add resource:
    - URL: `/local/dashboard-header.js`
    - Type: **JavaScript Module**
@@ -239,7 +239,7 @@ views:
 - `model` and `paint` (cycling, rally): another [car of the catalogue](#a-car-of-the-catalogue) than the decorated one.
 - A board stays blank for what is not given: no score or name is made up.
 
-The players and riders are drawings of [`sports/`](sports), served by [jsDelivr](https://www.jsdelivr.com) from this repository: a sports scene loads its own (about 60 kB), the browser then keeps them. While jsDelivr cannot be reached, plainer players are drawn in the same poses and colors, and the real ones take their place once it answers. The other scenes never contact it.
+The sports are drawn by `dashboard-header.sports.js`, next to the header, loaded the first time one is shown. The players and riders are drawings of [`sports/`](sports), served by [jsDelivr](https://www.jsdelivr.com) from this repository: a sports scene loads its own (about 60 kB), the browser then keeps them. While jsDelivr cannot be reached, plainer players are drawn in the same poses and colors, and the real ones take their place once it answers. The other scenes never contact it.
 
 ### Options reference
 
@@ -861,7 +861,7 @@ Because it builds on the inside of Home Assistant's dashboard header, a frontend
 
 ```sh
 npm ci
-npm run check          # build dist/dashboard-header.js and check its syntax
+npm run check          # build dist/dashboard-header.js and dashboard-header.sports.js, check the syntax
 npm test               # unit tests
 npm run screenshots    # README captures (needs ffmpeg and a Chromium)
 ```
