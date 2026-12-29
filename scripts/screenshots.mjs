@@ -236,8 +236,12 @@ const carsDrawn = async (expected) => {
   await Promise.all(cars().map((el) => el.decode()));
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 };
-const waitForCars = async (page, config) => {
-  const expected = (JSON.stringify(config).match(/"(car|model)":"[a-z0-9]+(-[a-z0-9]+)+"/g) || []).length;
+// The cycling and rally scenes have a car of the catalogue without being asked for one.
+const OWN_CAR = new Set(["cycling", "rally"]);
+const waitForCars = async (page, header) => {
+  if (header.mode === "compact") return;
+  const asked = (JSON.stringify(header.scene_state).match(/"(car|model)":"[a-z0-9]+(-[a-z0-9]+)+"/g) || []).length;
+  const expected = asked || Number(OWN_CAR.has(header.scene));
   if (expected) await page.evaluate(carsDrawn, expected);
 };
 
@@ -305,7 +309,7 @@ async function openPage(browser, s) {
   );
   await page.addScriptTag({ content: bundle });
   if (s.scroll) await page.evaluate((y) => window.scrollTo(0, y), s.scroll);
-  await waitForCars(page, header.scene_state);
+  await waitForCars(page, header);
   if (header.mode !== "compact" && existsSync(`${root}sports/${header.scene}.svg`)) await page.evaluate(peopleDrawn);
   await page.evaluate(settled);
   return page;
