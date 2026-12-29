@@ -3,10 +3,11 @@
 // replaces every node: <ha-icon> comes back empty until its own update, the animations start over, the scroll of an
 // inner list goes back to the top, a hover or a focus is lost. rcMorph brings the nodes in place in line with the new
 // markup instead: same node, text and attributes updated; an item is matched by its key (data-id, data-entity,
-// data-key, data-area, data-scene, data-k), the rest by position and tag. What the card's script adds itself after
-// drawing is kept: the nodes marked data-rc-own, left where it put them.
+// data-key, data-area, data-scene, data-k, data-part), the rest by position and tag. What the card's script adds itself after
+// drawing is kept: the nodes marked data-rc-own, left where it put them. A part (data-part, named after its content) comes
+// empty in the new markup: the one already drawn is left alone, the card fills a new one.
 export const rcIsOwn = (n) => n?.nodeType === 1 && n.hasAttribute("data-rc-own");
-const RC_KEYS = ["data-id", "data-entity", "data-key", "data-area", "data-scene", "data-k"];
+const RC_KEYS = ["data-id", "data-entity", "data-key", "data-area", "data-scene", "data-k", "data-part"];
 const rcKeyOf = (n) => {
   if (n.nodeType !== 1) return null;
   for (const k of RC_KEYS) {
@@ -46,6 +47,7 @@ const rcPatchNode = (a, b) => {
   rcUnbind(a);
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  if (b.hasAttribute("data-part")) return;
   // A custom element drawn empty fills itself: what it holds is its own.
   if (b.childNodes.length || !a.localName.includes("-")) rcMorphChildren(a, b);
   rcSyncControl(a, b);

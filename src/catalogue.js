@@ -123,6 +123,7 @@ const DH_PERSON = /<svg [^>]*\bid="([\w-]+)"[^>]*>[\s\S]*?<\/svg>/g;
 const dhAskSheet = (scene) => {
   const hit = dhSheets.get(scene);
   const tell = () => { for (const redraw of hit.waiters) redraw(); };
+  // An answer without anybody in it (a sign-in page, an empty file) is no answer.
   // Asked again after 2 s, then less and less often.
   const later = () => {
     setTimeout(() => dhAskSheet(scene), DH_RETRY[Math.min(hit.fails, DH_RETRY.length - 1)] * 1000);
@@ -132,9 +133,11 @@ const dhAskSheet = (scene) => {
   fetch(`${DH_SPORTS}${scene}.svg`)
     .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then((text) => new Map(Array.from(text.replace(/^\s*<svg [^>]*>/, "").matchAll(DH_PERSON), (m) => [m[1], m[0]])))
+    .then((people) => (people.size ? people : Promise.reject(new Error("no people"))))
     .then((people) => {
       hit.people = people;
       tell();
+      hit.waiters.clear();
     }, later);
 };
 // The people of a scene: null while they load for the first time, undefined when they cannot be reached.

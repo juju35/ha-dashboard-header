@@ -1513,7 +1513,7 @@
           `<rect x="0" y="80" width="1600" height="10" fill="${v.road}"/><rect x="0" y="80" width="1600" height="1" fill="${v.roadLine}"/>` +
           `<path d="M0 85 H1600" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="9 9" opacity="${v.dash}"/>`;
         const roadsideBush = (x) => `<g fill="url(#dh-hedge)"><circle cx="${x}" cy="72" r="6"/><circle cx="${x - 7}" cy="75" r="5"/></g>`;
-        const slots = PARKING[cars.length];
+        const slots = PARKING[cars.length] || []; // (an empty list: the road alone)
 
         if (layout === "driveway") {
           // The house and its garage on the left, the cars on the driveway; an away car leaves a dashed spot.
@@ -1544,7 +1544,7 @@
             return x === "" || x == null || Number.isNaN(n) ? esc(x ?? "") : n.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 3 });
           };
           const atPump = Math.max(0, cars.findIndex((x) => x.low));
-          const order = [atPump, ...cars.map((_, k) => k).filter((k) => k !== atPump)];
+          const order = [atPump, ...cars.map((_, k) => k).filter((k) => k !== atPump)].slice(0, cars.length);
           const pos = { 1: [1120], 2: [1120, 1250], 3: [1110, 1220, 1330] }[cars.length];
           return (
             sky +
@@ -3062,12 +3062,46 @@
       background: var(--dh-btn-bg); border: var(--dh-btn-border); color: var(--dh-text); box-sizing: border-box; }
   `;
 
+  // ---- Scenery ----
+  // The pieces of a scene with hundreds of nodes that no state changes (the public of a stadium): each is named after its
+  // content and written once, so a clock that ticks every second does not have the whole stadium parsed and compared again.
+  const sceneryIds = new Map(); // markup → id
+  const sceneryById = new Map();
+  let sceneryCount = 0;
+  const scenery = (svg) => {
+    // (the shared paints are gathered from the scene's text: a piece that uses some stays in it)
+    if (svg.includes("url(#dh-")) return svg;
+    let id = sceneryIds.get(svg);
+    if (!id) {
+      // (the oldest one goes: colors that change all the time must not pile up)
+      if (sceneryIds.size >= 60) {
+        const [oldest, itsId] = sceneryIds.entries().next().value;
+        sceneryIds.delete(oldest);
+        sceneryById.delete(itsId);
+      }
+      sceneryCount += 1;
+      id = `s${sceneryCount}`;
+      sceneryIds.set(svg, id);
+      sceneryById.set(id, svg);
+    }
+    return `<g data-part="${id}"></g>`;
+  };
+  const sceneryOf = (id) => sceneryById.get(id) || "";
+
   // ---- The banner element ----
   class DashboardHeaderBanner extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
-      this._redraw = () => this.render();
+      // One drawing per frame, however many templates, states and pictures come in at once; none while the page is hidden.
+      this._redraw = () => {
+        if (this._frame) return;
+        this._frame = true;
+        requestAnimationFrame(() => {
+          this._frame = false;
+          if (this.isConnected) this.render();
+        });
+      };
       dhWatchCars(this.shadowRoot, this._redraw);
       this._tpl = new Map(); // template → { value, unsub }
       this._collapsed = false;
@@ -3120,7 +3154,7 @@
             (msg) => {
               if (msg && "result" in msg) {
                 entry.value = msg.result;
-                this.render();
+                this._redraw();
               }
             },
             { type: "render_template", template: tpl, report_errors: false },
@@ -3267,6 +3301,7 @@
       }
       st.tall = this.tall;
       st.redraw = this._redraw;
+      st.part = scenery;
       // Units of the entities given (the Energy layouts show values with them).
       st.units = {};
       for (const [k, v] of Object.entries(cfg.sceneState || {}))
@@ -3328,9 +3363,13 @@
 
       const html = `<style>${BANNER_CSS}</style><div class="dh ${mode}${narrow ? " narrow" : ""}${this.tall ? " tall" : ""}${compact ? " is-compact" : ""}${this._collapsed ? " collapsed" : ""}" style="--accent:${esc(accent)};--text:${c.text};--sub:${c.sub};--glass:${c.glass}">${body}</div>`;
       // Redrawn only when something shows differently: running animations and the tab row's scroll are kept.
-      if (html !== this._html) {
+      const drawn = html !== this._html;
+      if (drawn) {
         this._html = html;
         rcMorph(this.shadowRoot, html);
+        // The new pieces of scenery are written (a grandstand holds its public: a second pass).
+        for (let pass = 0; pass < 2; pass += 1)
+          for (const el of this.shadowRoot.querySelectorAll?.("[data-part]:empty") || []) el.innerHTML = sceneryOf(el.getAttribute("data-part"));
         for (const a of this.shadowRoot.querySelectorAll("a.tab")) {
           rcOn(a, "click", (ev) => {
             if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
@@ -3371,15 +3410,24 @@
 
       // The native toolbar follows: its height, text color and the button surface, plus the page background behind
       // the notch (safe area) on phones.
-      const s = root.style;
-      s.setProperty("--dh-bar-h", `${this.barHeight()}px`);
-      s.setProperty("--dh-text", compact ? "var(--primary-text-color)" : c.text);
-      s.setProperty("--dh-btn-bg", compact ? "transparent" : c.glass);
-      s.setProperty("--dh-btn-border", compact ? "1px solid var(--divider-color, rgba(0,0,0,.12))" : "none");
-      s.setProperty("--dh-top-bg", compact ? "var(--card-background-color, #fff)" : bandBg);
-      s.setProperty("--header-height", `${this.expandedHeight()}px`);
-      s.setProperty("--dh-h", `${this.expandedHeight()}px`);
-      this._measureActions();
+      const height = `${this.expandedHeight()}px`;
+      const vars = {
+        "--dh-bar-h": `${this.barHeight()}px`,
+        "--dh-text": compact ? "var(--primary-text-color)" : c.text,
+        "--dh-btn-bg": compact ? "transparent" : c.glass,
+        "--dh-btn-border": compact ? "1px solid var(--divider-color, rgba(0,0,0,.12))" : "none",
+        "--dh-top-bg": compact ? "var(--card-background-color, #fff)" : bandBg,
+        "--header-height": height,
+        "--dh-h": height,
+      };
+      // Written, and the buttons measured (a layout), only when something differs.
+      let changed = false;
+      for (const [name, value] of Object.entries(vars)) {
+        if (root.style.getPropertyValue?.(name) === value) continue;
+        root.style.setProperty(name, value);
+        changed = true;
+      }
+      if (changed || drawn || root.shadowRoot?.querySelector(".toolbar .action-items") !== this._watched) this._measureActions();
     }
 
     // Room left for the native buttons (search, Assist, menu) at the right. Measured again whenever that row changes
@@ -3611,7 +3659,7 @@
             return;
           }
           const b = state.banner;
-          if (b?.isConnected) b.render();
+          if (b?.isConnected) b._redraw();
         },
         { type: "subscribe_entities", entity_ids: ids },
       )

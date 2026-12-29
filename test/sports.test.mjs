@@ -84,6 +84,17 @@ test("sports: nobody while the people load, plain ones after 2 s or a failure, t
   assert.doesNotMatch(real, plain);
   assert.ok(people(real) > 0);
 
+  // An answer with nobody in it is asked again too.
+  let empty = true;
+  const portal = online(async (scene) => (empty ? "<html>Sign in</html>" : sheet(scene)));
+  portal.draw("golf");
+  await settle();
+  assert.match(portal.draw("golf"), plain);
+  empty = false;
+  portal.later.find((t) => /dhAskSheet/.test(t.fn)).fn();
+  await settle();
+  assert.doesNotMatch(portal.draw("golf"), plain);
+
   // No answer at all: plain people once the patience is over.
   const slow = online(() => new Promise(() => {}));
   slow.draw("golf");

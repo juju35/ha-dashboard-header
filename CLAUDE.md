@@ -94,6 +94,8 @@ No capture that serves no purpose: every file in `screenshots/` is shown in the 
 - New scene or visual rework: **propose design options to choose from** before implementing.
 - The header builds on Home Assistant's `hui-root` (header, `.toolbar`, `--header-height`): when a frontend release
   changes it, compare with `src/panels/lovelace/hui-root.ts` and keep the stand-in in `scripts/screenshots.mjs` in step.
+- Redraws go through the banner's `_redraw()` (one per frame), never `render()` from a subscription. A piece of a scene with
+  hundreds of nodes and no state goes through `part(c, svg)`: it is written once and left alone (`data-part`).
 - Native toolbar buttons are never replaced, only restyled; edit mode keeps the native header. On subviews the banner's
   back button calls Home Assistant's own back (`hui-root._goBack`, else the link inside the hidden arrow — a click sent
   to the arrow host is ignored since the arrow became a link), so `back_path` stays Home Assistant's.

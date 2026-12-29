@@ -422,7 +422,7 @@ test("states: the first message (the current states) does not redraw the banner,
   let cb;
   const conn = { subscribeMessage: (f) => ((cb = f), Promise.resolve(() => {})) };
   let renders = 0;
-  const banner = { hass: { connection: conn }, entities: () => ["sensor.first_message"], isConnected: true, render: () => renders++ };
+  const banner = { hass: { connection: conn }, entities: () => ["sensor.first_message"], isConnected: true, _redraw: () => renders++ };
   dh.state.banner = banner;
   dh.watchStates(banner);
   cb({ a: {} });

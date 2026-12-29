@@ -21,6 +21,8 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
   const ownGlow = (key, ...at) => glow(...at).replaceAll("glow-", `glow-${key}-`);
   // Moving parts, only during a match, a race…
   const moving = (c, kind, svg) => (c.live ? `<g class="${kind}">${svg}</g>` : svg);
+  // A piece of scenery with many nodes: the banner writes it once and leaves it alone afterwards.
+  const part = (c, svg) => (c.part ? c.part(svg) : svg);
   const words = (v) => (given(v) ? String(v).trim().split(/\s+/) : []);
   const pick = (i, n) => Math.floor(Math.abs(Math.sin(i * 12.9898) * 43758.5453) * n) % n;
   // Spectators: heads and shoulders in rows, in the colors of both sides.
@@ -46,7 +48,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       // One row in two jumps, then the other.
       out.push(moving(c, r % 2 ? "cheer late" : "cheer", row));
     }
-    return `<g opacity="${c.stars ? 0.7 : 0.97}">${out.join("")}</g>`;
+    return part(c, `<g opacity="${c.stars ? 0.7 : 0.97}">${out.join("")}</g>`);
   };
   // The joints of a pose, for a person about 100 tall looking to the right: hips, then knee and foot, near then far, then
   // the hands. The drawings of sports/ are in these poses; the plain figure below is built from them.
@@ -222,8 +224,8 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
   };
   const catchFence = (c, y0, y1) => {
     const col = c.stars ? "#7a879d" : "#7c8898";
-    return `<g stroke="${col}" stroke-width=".45" opacity=".55">${Array.from({ length: 116 }, (_, i) => `<path d="M${690 + i * 8} ${y0}l${y1 - y0} ${y1 - y0}M${690 + i * 8} ${y1}l${y1 - y0} -${y1 - y0}"/>`).join("")}</g>` +
-      Array.from({ length: 21 }, (_, i) => `<path d="M${690 + i * 46} ${y1}V${y0}l-4 -3" stroke="${col}" stroke-width="1.4" fill="none"/>`).join("") + `<path d="M690 ${y0}H1600M690 ${(y0 + y1) / 2}H1600" stroke="${col}" stroke-width=".8"/>`;
+    return part(c, `<g stroke="${col}" stroke-width=".45" opacity=".55">${Array.from({ length: 116 }, (_, i) => `<path d="M${690 + i * 8} ${y0}l${y1 - y0} ${y1 - y0}M${690 + i * 8} ${y1}l${y1 - y0} -${y1 - y0}"/>`).join("")}</g>` +
+      Array.from({ length: 21 }, (_, i) => `<path d="M${690 + i * 46} ${y1}V${y0}l-4 -3" stroke="${col}" stroke-width="1.4" fill="none"/>`).join("") + `<path d="M690 ${y0}H1600M690 ${(y0 + y1) / 2}H1600" stroke="${col}" stroke-width=".8"/>`);
   };
   const startLights = (c, x, w, lit, color) =>
     `<path d="M${x} 0V72M${x + w} 0V72" stroke="#39424f" stroke-width="5"/><path d="M${x + 1.4} 0V72M${x + w + 1.4} 0V72" stroke="#8c97a6" stroke-width="1"/><rect x="${x - 5}" y="2" width="${w + 10}" height="11" fill="#2a313c"/><path d="${Array.from({ length: Math.floor(w / 10) }, (_, i) => `M${x + i * 10} 13l5 -11l5 11`).join("")}" fill="none" stroke="#5c687a" stroke-width=".9"/>` +
@@ -236,7 +238,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
   const grandstand = (c, x, w, colors, { roof = true, top = 18, rows = 5 } = {}) => {
     const n = c.stars, floor = top + 8 + rows * 6, frame = n ? "#54627f" : "#8c98a8";
     const aisles = Array.from({ length: Math.floor(w / 84) }, (_, i) => x + 42 + i * 84);
-    return `<path d="M${x} ${floor + 8}V${top + 4}H${x + w}V${floor + 8}Z" fill="${n ? "#1b2230" : "#cfd6df"}"/>` +
+    return part(c, `<path d="M${x} ${floor + 8}V${top + 4}H${x + w}V${floor + 8}Z" fill="${n ? "#1b2230" : "#cfd6df"}"/>` +
       Array.from({ length: rows }, (_, r) => `<rect x="${x}" y="${top + 11 + r * 6}" width="${w}" height="1" fill="${n ? "#33405a" : "#aeb8c5"}"/>`).join("") +
       crowd(c, x + 2, top + 8, w - 6, rows, colors) +
       aisles.map((a, i) => `<rect x="${a - 3}" y="${top + 6}" width="6" height="${rows * 6 + 2}" fill="${n ? "#2b3650" : "#e6ebf1"}"/>${Array.from({ length: rows * 2 }, (_, r) => `<path d="M${a - 3} ${top + 8 + r * 3}h6" stroke="${n ? "#1b2230" : "#b4bfcd"}" stroke-width=".7"/>`).join("")}<path d="M${a - 3} ${top + 6}v${rows * 6 + 2}M${a + 3} ${top + 6}v${rows * 6 + 2}" stroke="#f4c430" stroke-width=".5"/>` + (i % 2 ? `<path d="M${a - 6} ${floor + 2}v-9h12v9z" fill="${n ? "#0d121c" : "#39424f"}"/><rect x="${a - 4}" y="${floor - 10}" width="8" height="2.6" fill="#22a45d"/>` : "")).join("") +
@@ -248,7 +250,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
           `<path d="M${x - 12} ${top + 2}H${x + w + 12}v2.4H${x - 12}Z" fill="${n ? "#54627f" : "#9ba7b6"}"/><path d="${Array.from({ length: Math.floor(w / 12) }, (_, i) => `M${x + i * 12} ${top + 4.4}l6 3.6l6 -3.6`).join("")}" fill="none" stroke="${frame}" stroke-width=".6"/>` +
           Array.from({ length: Math.floor(w / 60) + 1 }, (_, i) => `<path d="M${x + 4 + i * 60} ${top + 3}V${floor + 2}" stroke="${frame}" stroke-width="1.8"/><path d="M${x + 4 + i * 60} ${top + 11}l7 -7M${x + 4 + i * 60} ${top + 11}l-7 -7" stroke="${frame}" stroke-width=".9"/><circle cx="${x + 34 + i * 60}" cy="${top + 6}" r="1.4" fill="#fff4c9"/>`).join("") +
           Array.from({ length: Math.floor(w / 70) }, (_, i) => `<path d="M${x + 30 + i * 70} ${top - 9}v-8" stroke="${frame}" stroke-width=".9"/><path d="M${x + 30 + i * 70} ${top - 17}q4 -1.6 8 0v4.4q-4 -1.6 -8 0z" fill="${colors[i % colors.length]}"/>`).join("")
-        : "");
+        : ""));
   };
   // The standings: a list of { name, gap, color }, or of names.
   const ranking = (st) => (Array.isArray(st.standings) ? st.standings : []).filter(given).map((r) => (typeof r === "object" ? r : { name: r }));
@@ -315,7 +317,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       `<g clip-path="url(#rally-glass)">${crew(252, "#f4c430")}<path d="M206 112L216 84" stroke="#0b0d11" stroke-width="4"/><path d="M232 104Q220 110 212 100" stroke="#1f4fa8" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M160 116L330 48M330 116L240 48" stroke="#c9d0db" stroke-width="3.4" opacity=".75"/><path transform="translate(500 0) scale(-1 1)" d="${YARIS_GLASS}" fill="#12263c" opacity=".28"/></g>` +
       `<g clip-path="url(#rally-body)"><path d="M60 116C150 104 260 112 340 104C400 98 440 74 470 62L474 98L452 100C420 112 380 128 330 136C250 146 160 142 66 122z" fill="${col}"/><path d="M66 122C160 142 250 146 330 136C380 128 420 112 452 100L446 110C420 120 380 138 330 145C250 155 156 152 74 130z" fill="#1b2433"/><path d="M150 176C230 166 310 172 378 160L374 196H160z" fill="${col}"/><path d="M150 172C230 162 310 168 378 156l-1 5C310 173 230 167 151 177z" fill="#f4c430"/></g>` +
       `<path d="M153 112Q152 180 160 195H317Q324 150 322 112Q321 98 317 92" stroke="#39424f" stroke-width="1.4" fill="none"/><path d="M284 120h22" stroke="#1b2433" stroke-width="5" stroke-linecap="round"/><path d="M182 98q2 -16 22 -14l0 16h-20z" fill="#f4f5f7" stroke="#1b2433" stroke-width="1.6"/>` +
-      `<rect x="178" y="114" width="66" height="42" rx="3" fill="#fff" stroke="#1b2433" stroke-width="2"/><rect x="178" y="114" width="66" height="10" fill="#1b2433"/>${word(211, 122.4, "RALLY", 8.4, "#fff")}${word(211, 152, st.number || "8", 30, "#1b2433")}` +
+      `<rect x="178" y="114" width="66" height="42" rx="3" fill="#fff" stroke="#1b2433" stroke-width="2"/><rect x="178" y="114" width="66" height="10" fill="#1b2433"/>${word(211, 122.4, "RALLY", 8.4, "#fff")}${word(211, 152, esc(st.number || "8"), 30, "#1b2433")}` +
       word(276, 190, "SPORT", 17, "#fff") + word(204, 190, "TEAM", 15, "#fff") + word(110, 134, "ENERGY", 13, "#fff", 8) + word(424, 112, "LIVE", 13, "#fff", -20) +
       // rear wing, roof scoop, lamp pod, mud flaps, hooks
       `<path d="M438 60L452 30M424 56L436 30" stroke="#1b2433" stroke-width="4"/><path d="M416 26L476 20L480 30L420 36z" fill="${col}"/><path d="M470 12h12v28h-12z" fill="#1b2433"/><path d="M262 46Q276 34 300 38L304 47z" fill="#1b2433"/><path d="M40 128Q50 104 92 104L98 122z" fill="#1b2433"/>` + [52, 67, 82].map((x, i) => `<ellipse cx="${x}" cy="${118 - i * 3}" rx="6.4" ry="8.6" fill="#fffbe6" stroke="#8c97a6" stroke-width="2"/>`).join("") + `<path d="M150 190l10 34h6v-34zM478 196l10 26h6v-28z" fill="#d8362d"/></g>` + (n ? glow("#fff3c4", cx - w / 2 + 14, y - 28, 40, 18, 0.7) : ""));
@@ -371,7 +373,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
             track(c) + `<path d="M0 72.5H1600" stroke="#ffd23c" stroke-width="1.2" opacity=".85"/>` +
             stack(1012, "#e23b32") + stack(988, "#ffd23c") + stack(1206, "#f4f5f7") +
             `<path d="M1048 82h12l5 -7" stroke="#d8362d" stroke-width="2.4" fill="none"/><path d="M1188 82h14l6 -20" stroke="#d8362d" stroke-width="2.4" fill="none"/><circle cx="1202" cy="82" r="2.4" fill="#1a1c21"/>` +
-            singleSeater(1056, 82, 0.235, { paint: a, trim: "#f4c430", id: "pa", n: st.number || "7" }) +
+            part(c, singleSeater(1056, 82, 0.235, { paint: a, trim: "#f4c430", id: "pa", n: st.number || "7" })) +
             // the crew at the wheels, the jacks and the stop sign
             figure(c, 1064, 85, .44, "crouch", { shirt: a, shorts: a, trousers: true, sleeves: true, head: "full", trim: "#f4c430", gloves: "#1b2433", extra: '<path d="M26 -28h16v7h-9v8h-5z" fill="#e8622a"/>' }) + figure(c, 1184, 85, .44, "crouch", { shirt: a, shorts: a, trousers: true, sleeves: true, head: "full", trim: "#f4c430", gloves: "#1b2433", flip: -1, extra: '<path d="M26 -28h16v7h-9v8h-5z" fill="#e8622a"/>' }) +
             figure(c, 1216, 84, .5, "push", { shirt: a, shorts: a, trousers: true, sleeves: true, head: "full", trim: "#f4c430", flip: -1 }) +
@@ -396,8 +398,8 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
             // marshal panel in the color of the flag
             `<path d="M868 70V40" stroke="#39424f" stroke-width="3"/>${glow(flag, 868, 30, 34, 26, mode === "dark" ? 0.6 : 0.35)}<rect x="852" y="18" width="32" height="24" rx="2.5" fill="#12161d"/><rect x="855" y="21" width="26" height="18" fill="${flag}"/><g fill="#000" opacity=".18">${Array.from({ length: 5 }, (_, i) => `<rect x="${859 + i * 4.6}" y="21" width=".9" height="18"/>`).join("")}</g>` +
             timingTower(st, 904, 6) +
-            `<g stroke="#ffb23c" stroke-linecap="round" stroke-width="1.1">${Array.from({ length: 12 }, (_, i) => `<path d="M${1112 + i * 4} ${82 - pick(i, 7)}l${3 + pick(i + 2, 4)} -${1 + pick(i, 3)}"/>`).join("")}</g>` + smoke(1122, 79) + moving(c, "rumble", singleSeater(990, 83, 0.225, { paint: a, trim: "#f4c430", id: "ra", n: "7" })) +
-            smoke(1296, 79) + moving(c, "rumble", singleSeater(1166, 83, 0.225, { paint: b, trim: "#1b2433", id: "rb", n: "24", helmet: "#f4f5f7", tyre: "#ffd23c" }));
+            `<g stroke="#ffb23c" stroke-linecap="round" stroke-width="1.1">${Array.from({ length: 12 }, (_, i) => `<path d="M${1112 + i * 4} ${82 - pick(i, 7)}l${3 + pick(i + 2, 4)} -${1 + pick(i, 3)}"/>`).join("")}</g>` + smoke(1122, 79) + moving(c, "rumble", part(c, singleSeater(990, 83, 0.225, { paint: a, trim: "#f4c430", id: "ra", n: "7" }))) +
+            smoke(1296, 79) + moving(c, "rumble", part(c, singleSeater(1166, 83, 0.225, { paint: b, trim: "#1b2433", id: "rb", n: "24", helmet: "#f4f5f7", tyre: "#ffd23c" })));
         }
         const lit = given(st.lights) ? Number.parseInt(st.lights, 10) || 0 : 5;
         const grid = (x) => `<path d="M${x} 74h-9v12" fill="none" stroke="#fff" stroke-width="1.6" opacity=".9"/>`;
@@ -412,7 +414,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
           [1010, 1160].map((q, i) => `<path d="M${q + 1} 60v-14" stroke="#c9d0db" stroke-width="1.2"/><rect x="${q - 7}" y="36" width="17" height="11" rx="1.4" fill="${i ? b : a}"/>${svgText(q + 1.5, 44.6, i ? "P2" : "P1", "#fff", 8)}`).join("") +
           figure(c, 1158, 80, .43, "crouch", { shirt: a, shorts: a, trousers: true, sleeves: true, head: "full", trim: "#f4c430", flip: -1 }) + figure(c, 1312, 80, .43, "stand", { shirt: b, shorts: "#1b2433", trousers: true, sleeves: true, head: "full", trim: "#f4f5f7", flip: -1 }) +
           grid(1024) + grid(1176) +
-          singleSeater(1018, 83, 0.245, { paint: a, trim: "#f4c430", id: "ga", n: st.number || "7" }) + singleSeater(1172, 83, 0.245, { paint: b, trim: "#1b2433", id: "gb", n: "24", helmet: "#f4f5f7", tyre: "#ffd23c" });
+          part(c, singleSeater(1018, 83, 0.245, { paint: a, trim: "#f4c430", id: "ga", n: st.number || "7" })) + part(c, singleSeater(1172, 83, 0.245, { paint: b, trim: "#1b2433", id: "gb", n: "24", helmet: "#f4f5f7", tyre: "#ffd23c" }));
       },
     },
     soccer: {
@@ -977,7 +979,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
         const boxer = (col, skin, hair, extra) => bareSkin(skin, { shorts: col, socks: "#f4f5f7", shoes: col, hair, smile: false, ...extra });
         const post = (x, y0, y1, col) => `<rect x="${x - 4}" y="${y0}" width="8" height="${y1 - y0}" rx="2" fill="${col}"/><path d="M${x - 2} ${y0 + 2}V${y1 - 2}" stroke="#fff" opacity=".4" stroke-width="1.4"/><rect x="${x - 5}" y="${y0 - 2}" width="10" height="4" rx="1" fill="#c9d0db"/>`;
         return darkHall(c, ["#1a1020", "#33182c"], "ring-hall", "#8a1f2c") +
-          `<g opacity=".75">${crowd({ stars: 1, live: c.live }, 790, 24, 700, 5, [red, blue, "#8c97a6", "#f4c430", "#5c687a"], { rise: 7.4 })}</g>` +
+          `<g opacity=".75">${crowd({ stars: 1, live: c.live, part: c.part }, 790, 24, 700, 5, [red, blue, "#8c97a6", "#f4c430", "#5c687a"], { rise: 7.4 })}</g>` +
           `<path d="M800 3H1500" stroke="#5c687a" stroke-width="2"/><path d="${times(58, (i) => `M${800 + i * 12} 8l6 -5l6 5`)}" stroke="#5c687a" stroke-width=".8" fill="none"/>` + [[930, "#ffffff"], [1034, "#fff3c4"], [1136, "#fff3c4"], [1238, "#ffffff"]].map(([x, col]) => beam(x, 7, 40, col, .36, 72)).join("") +
           // round display
           `<path d="M914 8v5m74 -5v5" stroke="#5c687a" stroke-width="2"/>` + `<g transform="translate(-134 0)">` + led(1034, 12, 102, 22, `<rect x="1038" y="16" width="13" height="14" rx="1.4" fill="${red}"/><rect x="1119" y="16" width="13" height="14" rx="1.4" fill="${blue}"/>` + ledText(1085, 22.4, given(st.lap) ? st.lap : "ROUND", "#8fe3b0", 6.6) + ledText(1085, 31.4, given(st.clock) ? st.clock : "-:--", "#ffd36b", 9.4)) + "</g>" +
@@ -1171,7 +1173,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       const seen = Object.fromEntries(Object.entries(st).map(([k, v]) => [k, typeof v === "string" ? read(v) : v]));
       if (Array.isArray(st.standings)) seen.standings = st.standings.map((r) => (r && typeof r === "object" ? { name: read(r.name), gap: read(r.gap), color: read(r.color) } : read(r)));
       const live = truthy(st.live) || LIVE.test(String(st.live ?? "").trim());
-      const svg = draw({ ...c, live, cast: dhCast(name, st.redraw, mode === "dark") }, seen, p, mode, hass, val, false);
+      const svg = draw({ ...c, live, part: st.part, cast: dhCast(name, st.redraw, mode === "dark") }, seen, p, mode, hass, val, false);
       return narrow ? onPhone(svg, PHONE_LEFT[name]) : svg;
     };
   }
