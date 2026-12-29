@@ -21,9 +21,10 @@
 
 ## Features
 
-- **Forty-one scenes**, one per kind of dashboard, room or page: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur` (English names work too: `home`, `devices`, `cars`, `energy`, `system`, `security`, `family`, `outdoor`).
+- **Sixty-eight scenes**, one per kind of dashboard, room or page: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur` (English names work too: `home`, `devices`, `cars`, `energy`, `system`, `security`, `family`, `outdoor`).
 - **Rooms, entrances, garden, pool, loggia and veranda**: `living_room`, `living_dining_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`, `entrance` (outside), `entryway` (inside), `garden`, `pool`, `loggia`, `veranda` (their French names work too: `salon`, `séjour`, `cuisine`, `salle_a_manger`, `chambre_d_amis`, `cinema`, `salle_de_sport`, `atelier`, `cave`, `grenier`, `salle_de_bain`, `toilettes`, `chambre_parents`, `chambre_bebe`, `chambre_enfant`, `chambre_ado`, `couloir`, `bureau`, `buanderie`, `salle_de_jeux`, `entree`, `entree_interieure`, `jardin`, `piscine`, `lodgia`, `veranda`; spaces and accents are fine: `Salle de bain`, `chambre bébé`).
 - **Pages by kind**: `heating` (radiator, thermostat, boiler), `lighting` (lights and plugs), `weather` (the sky of your weather entity) and `todo` (a sticky note per task), `updates` (the updates waiting to install) and `people` (who is home, in a zone or away) — French names work too: `chauffage`, `eclairage`, `meteo`, `a_faire` / `suivi`, `mises_a_jour`, `personnes` / `presence`.
+- **Sports**: 27 scenes, from `soccer` to `esports` — a grid, a pit stop or a race with its standings for Formula 1, a stadium in the colors of both teams with the score and the clock, a ring, a pool, a village square for a game of pétanque… See [Sports](#sports).
 - **The scene follows your home**: lit windows when the lights are on, the robot vacuum leaving its dock, the meter showing today's Tempo color, a blinking LED on the server rack, the alarm shield turning red, rain on the terrace… (`scene_state`, any entity or template).
 - **Live title, subtitle and status pill** from entities or templates, rendered by Home Assistant.
 - **Two modes**: `illustrated` (band + text tabs) or `compact` (one bar, pill tabs) — or `auto`: illustrated on a computer, compact on a phone. The illustrated header **folds to the compact bar when you scroll**, and unfolds at the top.
@@ -170,11 +171,81 @@ views:
             state: device_tracker.guest_phone
 ```
 
+### Sports
+
+One scene per sport, for a dashboard that follows a team, a championship or a race weekend:
+
+| Scene | Also accepted | What it reads |
+|---|---|---|
+| `motorsport` | `f1`, `formula_1`, `racing`, `nascar` | `live`, `variant`, `lights`, `lap`, `flag`, `standings`, `countdown`, `number`, `car_color`, `rival_color` |
+| `soccer` | `football`, `foot` | `live`, `score`, `clock`, `home_color`, `away_color` |
+| `american_football` | `nfl`, `football_americain` | as `soccer` |
+| `rugby` | | as `soccer` |
+| `ice_hockey` | `hockey`, `nhl` | as `soccer` |
+| `handball` | `hand` | as `soccer` |
+| `volleyball` | `volley` | as `soccer` |
+| `basketball` | `basket`, `nba` | as `soccer`, and `shot_clock` |
+| `beach_volleyball` | `beach_volley` | `live`, `home_color`, `away_color` |
+| `baseball` | `mlb` | `live`, `home_sets`, `away_sets` (the runs of each inning), `home_color`, `away_color` |
+| `tennis` | | `live`, `surface`, `home`, `away`, `home_sets`, `away_sets`, `home_color`, `away_color` |
+| `judo` | | `live`, `clock`, `home`, `away`, `home_sets`, `away_sets`, `away_color` |
+| `boxing` | `boxe` | `live`, `lap` (the round), `clock`, `home_color`, `away_color` |
+| `golf` | | `hole`, `standings`, `flag_color`, `cart_color` |
+| `cycling` | `velo`, `cyclisme` | `live`, `distance`, `jersey`, `model`, `paint` |
+| `motorcycle` | `moto`, `motogp` | `live`, `lap`, `flag`, `standings` |
+| `rally` | `wrc`, `rallye` | `live`, `lap` (the stage), `clock`, `number`, `car_color`, `model`, `paint` |
+| `athletics` | `athletisme` | `live`, `clock`, `lap` (a word under the time) |
+| `swimming` | `natation`, `diving` | `live`, `standings` (the times) |
+| `skiing` | `ski`, `biathlon` | `score` (targets hit, 0 to 5) |
+| `sailing` | `voile`, `regatta` | `live`, `home_color`, `away_color` |
+| `surfing` | `surf` | `score` (the height of the swell) |
+| `equestrian` | `equitation` | `live`, `clock`, `score`, `jersey` |
+| `petanque` | `boules` | `score` |
+| `darts` | `flechettes` | `home_sets`, `away_sets` (what is left after each throw), `home_color` |
+| `esports` | `esport` | `score`, `home`, `away`, `home_color`, `away_color` |
+| `sports` | `sport`, `multisport` | `home_color`, `away_color` |
+
+```yaml
+views:
+  - title: Formula 1
+    dashboard_header:
+      scene: motorsport            # or f1
+      scene_state:
+        live: binary_sensor.race_in_progress   # the grid before, the race with its standings while it is on
+        lap: "LAP {{ states('sensor.race_lap') }}"
+        flag: sensor.track_status              # green, yellow, red, blue, white
+        standings:                             # five at most
+          - name: "{{ state_attr('sensor.race_order', 'p1') }}"
+            color: "#1f4fc4"
+          - name: "{{ state_attr('sensor.race_order', 'p2') }}"
+            gap: sensor.race_gap_p2
+            color: "#e8622a"
+  - title: Football
+    dashboard_header:
+      scene: soccer                # or football
+      scene_state:
+        live: sensor.my_team       # on, or the `IN` state of a team tracker
+        score: "{{ state_attr('sensor.my_team', 'team_score') }} - {{ state_attr('sensor.my_team', 'opponent_score') }}"
+        clock: "{{ state_attr('sensor.my_team', 'clock') }}"
+        home_color: "#2459bd"
+        away_color: red
+```
+
+- `live`: an on state, or `in`, `live`, `in progress`, `started`. The public jumps, the ball and the boats move, the cars shake, the floodlights come on.
+- `variant` (motorsport): `grid`, `race` or `pit` to keep one of the three views; without it, the grid gives way to the race when `live` is on or `standings` has someone. `lights` is how many starting lights are on (0 to 5), `countdown` the time shown in the pits.
+- `standings`: a list of names, or of `{ name, gap, color }`, each an entity or a template if you like.
+- Colors: a name (`red`, `blue`, `green`, `amber`, `violet`, `cyan`, `gray`), `#rrggbb` (with or without its `#`) or `rgb(…)`. The players, the public and the board wear them.
+- `surface` (tennis): `clay`, `grass` or `hard`.
+- `model` and `paint` (cycling, rally): another [car of the catalogue](#a-car-of-the-catalogue) than the decorated one.
+- A board stays blank for what is not given: no score or name is made up.
+
+The players and riders are drawings of [`sports/`](sports), served by [jsDelivr](https://www.jsdelivr.com) from this repository: a sports scene loads its own (about 60 kB), the browser then keeps them. While jsDelivr cannot be reached, plainer players are drawn in the same poses and colors, and the real ones take their place once it answers. The other scenes never contact it.
+
 ### Options reference
 
 | Option | Default | Description |
 |---|---|---|
-| `scene` | `maison` | The illustration: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur`, a room (`living_room`, `living_dining_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`), `entrance`, `entryway`, `garden`, `pool`, `loggia`, `veranda`, a page by kind (`heating`, `lighting`, `weather`, `todo`, `updates`, `people`), or `none` (band without a picture). English and French aliases accepted (`terrace` for `exterieur`, `balcony` for `loggia`…), and the room names of the cards' `room_type`. |
+| `scene` | `maison` | The illustration: `maison`, `equipements`, `voitures`, `energie`, `systeme`, `securite`, `famille`, `exterieur`, a room (`living_room`, `living_dining_room`, `kitchen`, `dining_room`, `bathroom`, `toilet`, `bedroom`, `nursery`, `kids_room`, `teen_room`, `garage`, `hallway`, `office`, `laundry`, `game_room`, `guest_room`, `home_cinema`, `gym`, `workshop`, `cellar`, `attic`), `entrance`, `entryway`, `garden`, `pool`, `loggia`, `veranda`, a page by kind (`heating`, `lighting`, `weather`, `todo`, `updates`, `people`), a sport ([list](#sports)), or `none` (band without a picture). English and French aliases accepted (`terrace` for `exterieur`, `balcony` for `loggia`…), and the room names of the cards' `room_type`. |
 | `mode` | `illustrated` | `illustrated` (90 px band and text tabs), `compact` (64 px bar, pill tabs) or `auto` (compact where Home Assistant lays the page out for a phone, illustrated elsewhere; follows rotation and resizing). |
 | `phone_height` | `normal` | Height of the illustrated band on phones: `normal` (90 px) or `tall` (118 px: the scene is larger, under the title and the buttons). Computers and tablets are not changed. |
 | `compact_below` | — | With `mode: auto`: switch to compact under this window width, in px (e.g. `600`), instead of Home Assistant's phone layout. |
@@ -457,7 +528,7 @@ scene_state:
   model: renault-espace
 ```
 
-The drawings are served by [jsDelivr](https://www.jsdelivr.com): the header loads those it shows, the browser then keeps them. Without internet access the green car is drawn instead. A header with no such option never contacts jsDelivr.
+The drawings are served by [jsDelivr](https://www.jsdelivr.com): the header loads those it shows, the browser then keeps them. Without internet access the green car is drawn instead. A header with no such option never contacts jsDelivr, the [sports](#sports) aside.
 
 ### Appliances
 
@@ -622,6 +693,41 @@ at the left of the room and a plain one over the sofa (give it a `side` to put i
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-people.png" alt="People scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-people-dark.png" alt="People scene, dark" width="420"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/people-zones.png" alt="People scene: two zones, nobody home" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/people-zones-dark.png" alt="People scene: two zones, nobody home, dark" width="420"> |
 
+### Sports scenes
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-soccer.png" alt="Football scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-soccer-dark.png" alt="Football scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-motorsport.png" alt="Motorsport scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-motorsport-dark.png" alt="Motorsport scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-american_football.png" alt="American football scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-american_football-dark.png" alt="American football scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-rugby.png" alt="Rugby scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-rugby-dark.png" alt="Rugby scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-ice_hockey.png" alt="Ice hockey scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-ice_hockey-dark.png" alt="Ice hockey scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-tennis.png" alt="Tennis scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-tennis-dark.png" alt="Tennis scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-golf.png" alt="Golf scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-golf-dark.png" alt="Golf scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-basketball.png" alt="Basketball scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-basketball-dark.png" alt="Basketball scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-handball.png" alt="Handball scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-handball-dark.png" alt="Handball scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-volleyball.png" alt="Volleyball scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-volleyball-dark.png" alt="Volleyball scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-beach_volleyball.png" alt="Beach volleyball scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-beach_volleyball-dark.png" alt="Beach volleyball scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-baseball.png" alt="Baseball scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-baseball-dark.png" alt="Baseball scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-cycling.png" alt="Cycling scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-cycling-dark.png" alt="Cycling scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-motorcycle.png" alt="Motorcycle scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-motorcycle-dark.png" alt="Motorcycle scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-rally.png" alt="Rally scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-rally-dark.png" alt="Rally scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-athletics.png" alt="Athletics scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-athletics-dark.png" alt="Athletics scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-swimming.png" alt="Swimming scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-swimming-dark.png" alt="Swimming scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-skiing.png" alt="Skiing and biathlon scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-skiing-dark.png" alt="Skiing and biathlon scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-sailing.png" alt="Sailing scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-sailing-dark.png" alt="Sailing scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-surfing.png" alt="Surfing scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-surfing-dark.png" alt="Surfing scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-equestrian.png" alt="Equestrian scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-equestrian-dark.png" alt="Equestrian scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-judo.png" alt="Judo scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-judo-dark.png" alt="Judo scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-boxing.png" alt="Boxing scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-boxing-dark.png" alt="Boxing scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-petanque.png" alt="Pétanque scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-petanque-dark.png" alt="Pétanque scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-darts.png" alt="Darts scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-darts-dark.png" alt="Darts scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-esports.png" alt="Esports scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-esports-dark.png" alt="Esports scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-sports.png" alt="Sports scene" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/scene-sports-dark.png" alt="Sports scene, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/motorsport-pit.png" alt="Motorsport scene: a pit stop" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/motorsport-pit-dark.png" alt="Motorsport scene: a pit stop, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/sports-colors.png" alt="Football scene in other colors" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/sports-colors-dark.png" alt="Football scene in other colors, dark" width="420"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-sport.png" alt="Football scene on a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/phone-sport-dark.png" alt="Football scene on a phone, dark" width="260"> |
+
 ### Cars: driveway and station layouts
 
 `layout: driveway` (one car away) and `layout: station` (prices, the car with a low tank at the pump):
@@ -697,6 +803,9 @@ Each animated state of the scenes (still when the system asks for reduced motion
 | Alarm triggered, door open | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/alarm-triggered.gif" alt="Alarm triggered" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/alarm-triggered-dark.gif" alt="Alarm triggered, dark" width="380"> |
 | System warning | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/system-warning.gif" alt="System warning" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/system-warning-dark.gif" alt="System warning, dark" width="380"> |
 | Power draw on a red Tempo day | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-power.gif" alt="Energy power" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-power-dark.gif" alt="Energy power, dark" width="380"> |
+| Motorsport: the race and its standings | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/motorsport-race.gif" alt="Motorsport: the race and its standings" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/motorsport-race-dark.gif" alt="Motorsport: the race and its standings, dark" width="380"> |
+| A match being played | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/volleyball-live.gif" alt="A match being played" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/volleyball-live-dark.gif" alt="A match being played, dark" width="380"> |
+| A regatta | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/sailing-live.gif" alt="A regatta" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/sailing-live-dark.gif" alt="A regatta, dark" width="380"> |
 | Live power: grid and solar to the house | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-now.gif" alt="Energy now" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/energy-now-dark.gif" alt="Energy now, dark" width="380"> |
 | Rain, terrace lamp on | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain.gif" alt="Rain" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/rain-dark.gif" alt="Rain, dark" width="380"> |
 | Bathroom: steam, extractor fan | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam.gif" alt="Bathroom: steam, extractor fan" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-dashboard-header/main/screenshots/bathroom-steam-dark.gif" alt="Bathroom: steam, extractor fan, dark" width="380"> |

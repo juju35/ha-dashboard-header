@@ -73,6 +73,7 @@ export const dhDrawing = (car, paint, redraw) => {
   if (!hit) {
     // In its own paint, the browser loads the file itself (dhCarFailed is told when it cannot).
     if (!hex) return file;
+    if (typeof fetch !== "function") return undefined;
     hit = { fails: 0, waiters: new Set() };
     dhDrawings.set(key, hit);
     dhAsk(key, file, hex);
@@ -109,4 +110,90 @@ export const dhCarImage = ({ car, paint, redraw, night }, cx, y, w) => {
   if (!url) return "";
   const h = w * 0.46;
   return `<image href="${url}" x="${(cx - w / 2).toFixed(1)}" y="${(y - h + w * 0.005).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMax meet"${night ? ' style="filter:brightness(.8)"' : ""}/>`;
+};
+
+// ── The people of the sports scenes: sports/<scene>.svg of this repository, at the tag of this version ─────
+// One file per scene, asked once the scene is shown. Each person in it is an <svg id> of its own, whose `data-<garment>`
+// gives the color it is drawn in, then the tones of that color found in it: `hex:a` or `hex:a,b` (a * channel + b).
+export const DH_SPORTS = "https://cdn.jsdelivr.net/gh/juju35/ha-dashboard-header@__VERSION__/sports/";
+// After that long without an answer, plain people are drawn; the real ones take their place once they are there.
+const DH_PATIENCE = 2000;
+const dhSheets = new Map(); // scene → { people } once loaded, else { fails, late, waiters }
+const DH_PERSON = /<svg [^>]*\bid="([\w-]+)"[^>]*>[\s\S]*?<\/svg>/g;
+const dhAskSheet = (scene) => {
+  const hit = dhSheets.get(scene);
+  const tell = () => { for (const redraw of hit.waiters) redraw(); };
+  // An answer without anybody in it (a sign-in page, an empty file) is no answer.
+  // Asked again after 2 s, then less and less often.
+  const later = () => {
+    setTimeout(() => dhAskSheet(scene), DH_RETRY[Math.min(hit.fails, DH_RETRY.length - 1)] * 1000);
+    hit.fails += 1;
+    if (hit.fails === 1 && !hit.late) tell();
+  };
+  fetch(`${DH_SPORTS}${scene}.svg`)
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((text) => new Map(Array.from(text.replace(/^\s*<svg [^>]*>/, "").matchAll(DH_PERSON), (m) => [m[1], m[0]])))
+    .then((people) => (people.size ? people : Promise.reject(new Error("no people"))))
+    .then((people) => {
+      hit.people = people;
+      tell();
+      hit.waiters.clear();
+    }, later);
+};
+// The people of a scene: null while they load for the first time, undefined when they cannot be reached.
+const dhSheet = (scene, redraw) => {
+  if (typeof fetch !== "function") return undefined;
+  let hit = dhSheets.get(scene);
+  if (!hit) {
+    hit = { fails: 0, late: false, waiters: new Set() };
+    dhSheets.set(scene, hit);
+    dhAskSheet(scene);
+    setTimeout(() => {
+      hit.late = true;
+      if (!hit.people && !hit.fails) for (const waiter of hit.waiters) waiter();
+    }, DH_PATIENCE);
+  }
+  if (hit.people) return hit.people;
+  if (redraw) hit.waiters.add(redraw);
+  return hit.fails || hit.late ? undefined : null;
+};
+const dhChannels = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+const dhHex = (channels) => `#${channels.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
+// A person in other colors (six hex digits each, by garment). At night every color is pulled toward the blue of the
+// sky, but the water's, which is given as it is.
+export const dhDressed = (svg, colors, night) => {
+  const map = new Map();
+  const asIs = new Set();
+  for (const [garment, color] of Object.entries(colors)) {
+    const [own, ...tones] = new RegExp(`data-${garment}="([^"]+)"`).exec(svg)?.[1].split(" ") || [];
+    if (!own || !/^#[0-9a-f]{6}$/.test(color)) continue;
+    const channels = dhChannels(color);
+    for (const tone of tones) {
+      const [hex, values] = tone.split(":");
+      const [a, ...b] = values.split(",").map(Number);
+      map.set(`#${hex}`, dhHex(channels.map((v, i) => a * v + (b[i] ?? b[0] ?? 0))));
+      if (garment === "water") asIs.add(`#${hex}`);
+    }
+  }
+  const sky = [20, 26, 64];
+  return svg.replace(/#[0-9a-f]{6}\b/g, (hex) => {
+    const c = map.get(hex) || hex;
+    return night && !asIs.has(hex) ? dhHex(dhChannels(c).map((v, i) => v * 0.82 + sky[i] * 0.18)) : c;
+  });
+};
+const dhPeople = new Map(); // scene, person, colors, night → <image>
+// The people of a scene, one by one: `cast(id, colors)` is the picture of a person, "" while it loads, undefined when
+// there is none, so that a plain one is drawn. Pictures, as for the cars: what comes from the network never enters the page.
+export const dhCast = (scene, redraw, night) => (id, colors) => {
+  const people = dhSheet(scene, redraw);
+  if (!people) return people === null ? "" : undefined;
+  const svg = people.get(id);
+  if (!svg) return undefined;
+  const key = JSON.stringify([scene, id, night, colors]);
+  if (!dhPeople.has(key)) {
+    const [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)[1].split(" ");
+    const url = URL.createObjectURL(new Blob([dhDressed(svg, colors, night)], { type: "image/svg+xml" }));
+    dhPeople.set(key, `<image class="person" href="${url}" x="${x}" y="${y}" width="${w}" height="${h}"/>`);
+  }
+  return dhPeople.get(key);
 };

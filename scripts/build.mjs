@@ -6,7 +6,7 @@ import { bundle } from "./bundle.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(readFileSync(`${root}package.json`, "utf8"));
-const out = bundle("src/index.js").replace("__VERSION__", pkg.version);
+const out = bundle("src/index.js").replaceAll("__VERSION__", pkg.version);
 
 mkdirSync(`${root}dist`, { recursive: true });
 writeFileSync(`${root}dist/dashboard-header.js`, out);

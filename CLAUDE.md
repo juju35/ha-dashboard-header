@@ -70,6 +70,13 @@ Not applicable — the header builds on Home Assistant's dashboards, not on an i
 - Translations: one file per language in `i18n/<lang>.js` (`export default { … };`), gathered by the table file next to them and rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.
 - Tests evaluate the bundle (`test/source.mjs`), not a source file.
 
+- Sports scenes: `src/sports.js` (`dhSports`, given core.js's helpers). Their people are drawn by `scripts/sports/build.py`
+  from `scripts/sports/people.json` into `sports/<scene>.svg`: never edit those files by hand, run the script. jsDelivr serves
+  them at the tag of the version (`@__VERSION__`), so a changed drawing needs a bump, and before the release the header of
+  `main` draws its plain people (`plainFigure`). jsDelivr refuses a repository over 50 MB: watch `screenshots/`.
+- A person of a sports scene is named by its pose and its `x` (`kick-1128`), or by `id` once it has moved: keep the names of
+  `people.json` in step. A board never shows a value that was not given.
+
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
 - Languages to keep in sync: en, fr, de, es, it, nl, pt, pl, sr, sr-Latn, ro, da, sv, bg, ru, uk, hu, sk, cs, sl, lv, el (no Irish or Maltese).
@@ -87,6 +94,8 @@ No capture that serves no purpose: every file in `screenshots/` is shown in the 
 - New scene or visual rework: **propose design options to choose from** before implementing.
 - The header builds on Home Assistant's `hui-root` (header, `.toolbar`, `--header-height`): when a frontend release
   changes it, compare with `src/panels/lovelace/hui-root.ts` and keep the stand-in in `scripts/screenshots.mjs` in step.
+- Redraws go through the banner's `_redraw()` (one per frame), never `render()` from a subscription. A piece of a scene with
+  hundreds of nodes and no state goes through `part(c, svg)`: it is written once and left alone (`data-part`).
 - Native toolbar buttons are never replaced, only restyled; edit mode keeps the native header. On subviews the banner's
   back button calls Home Assistant's own back (`hui-root._goBack`, else the link inside the hidden arrow — a click sent
   to the arrow host is ignored since the arrow became a link), so `back_path` stays Home Assistant's.

@@ -45,6 +45,33 @@ const VIEWS = {
   todo: ["To do", "Shopping", "Chores"],
   updates: ["Updates", "Add-ons", "Integrations"],
   people: ["People", "Map", "History"],
+  motorsport: ["Race", "Standings", "Calendar"],
+  soccer: ["Match", "Table", "Fixtures"],
+  tennis: ["Match", "Draw", "Ranking"],
+  golf: ["Leaderboard", "Course", "Weather"],
+  ice_hockey: ["Game", "Table", "Fixtures"],
+  rugby: ["Match", "Table", "Fixtures"],
+  american_football: ["Game", "Standings", "Schedule"],
+  basketball: ["Game", "Standings", "Schedule"],
+  cycling: ["Stage", "Standings", "Route"],
+  motorcycle: ["Race", "Standings", "Calendar"],
+  rally: ["Stage", "Standings", "Calendar"],
+  skiing: ["Race", "Snow", "Calendar"],
+  sailing: ["Race", "Wind", "Calendar"],
+  swimming: ["Race", "Results", "Calendar"],
+  athletics: ["Event", "Results", "Calendar"],
+  handball: ["Match", "Table", "Fixtures"],
+  volleyball: ["Match", "Table", "Fixtures"],
+  beach_volleyball: ["Match", "Draw", "Weather"],
+  judo: ["Contest", "Draw", "Results"],
+  boxing: ["Fight", "Card", "Ranking"],
+  baseball: ["Game", "Standings", "Schedule"],
+  equestrian: ["Round", "Ranking", "Calendar"],
+  surfing: ["Spot", "Swell", "Tides"],
+  petanque: ["Game", "Players", "Weather"],
+  darts: ["Leg", "Players", "Averages"],
+  esports: ["Match", "Teams", "Schedule"],
+  sports: ["Today", "Football", "Racing", "Tennis"],
 };
 
 // One dashboard per scene: its title, views, and the header block of its YAML.
@@ -107,6 +134,33 @@ export const DASHBOARDS = {
       scene_state: { people: [{ name: "Alex", state: "home" }, { name: "Sam", state: "Work" }, { name: "Lou", state: "home" }, { name: "Max", state: "not_home" }] },
     },
   },
+  soccer: { title: "Football", header: { scene: "soccer", subtitle: "Blue 2 – 1 Red · 67'", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "2 - 1", clock: "67:12" } } },
+  motorsport: { title: "Motorsport", header: { scene: "motorsport", subtitle: "Race on Sunday · 3 pm", status: { text: "Race in 2 d", color: "amber" }, scene_state: { lights: "5" } } },
+  tennis: { title: "Tennis", header: { scene: "tennis", subtitle: "Final · third set", status: { text: "Live", color: "red" }, scene_state: { surface: "clay", home: "HOME", away: "AWAY", home_sets: "6 4 3", away_sets: "3 6 2" } } },
+  golf: { title: "Golf", header: { scene: "golf", subtitle: "Round 3 · hole 18", status: { text: "Leader -12", color: "green" }, scene_state: { hole: "18", standings: [{ name: "AAA", gap: "-12" }, { name: "BBB", gap: "-10" }, { name: "CCC", gap: "-9" }, { name: "DDD", gap: "-7" }] } } },
+  ice_hockey: { title: "Ice hockey", header: { scene: "ice_hockey", subtitle: "Red 3 – 2 Blue · 2nd period", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "3 - 2", clock: "P2 08:41" } } },
+  rugby: { title: "Rugby", header: { scene: "rugby", subtitle: "Blue 17 – 12 Green · 54'", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "17 - 12", clock: "54:30" } } },
+  american_football: { title: "American football", header: { scene: "american_football", subtitle: "Q3 · 2nd & 7", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "21 - 14", clock: "Q3 04:12" } } },
+  basketball: { title: "Basketball", header: { scene: "basketball", subtitle: "Q4 · 2 min left", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "88 - 85", clock: "Q4 02:05", shot_clock: "14" } } },
+  cycling: { title: "Cycling", header: { scene: "cycling", subtitle: "Stage 12 · mountain finish", status: { text: "12 km to go", color: "amber" }, scene_state: { distance: "12 KM" } } },
+  motorcycle: { title: "Motorcycle", header: { scene: "motorcycle", subtitle: "Lap 14 of 23 · green flag", status: { text: "Live", color: "red" }, scene_state: { live: "on", flag: "green", lap: "LAP 14/23", standings: [{ name: "AAA", color: "#1f4fc4", gap: "" }, { name: "BBB", color: "#e8622a", gap: "+0.4" }, { name: "CCC", color: "#22a45d", gap: "+1.1" }, { name: "DDD", color: "#f4c430", gap: "+3.7" }, { name: "EEE", color: "#a98bf0", gap: "+5.2" }] } } },
+  rally: { title: "Rally", header: { scene: "rally", subtitle: "Stage 5 of 18 · gravel", status: { text: "Live", color: "red" }, scene_state: { live: "on", lap: "STAGE 5", clock: "7:42.3", number: "8" } } },
+  skiing: { title: "Skiing", header: { scene: "skiing", subtitle: "Slalom · second run · -6 °C", status: { text: "3 of 5 targets", color: "blue" }, scene_state: { score: "3" } } },
+  sailing: { title: "Sailing", header: { scene: "sailing", subtitle: "Race 4 · wind 18 kn", status: { text: "Tomorrow", color: "blue" }, scene_state: {} } },
+  swimming: { title: "Swimming", header: { scene: "swimming", subtitle: "100 m freestyle · final", status: { text: "Results", color: "green" }, scene_state: { standings: [{ name: "AAA", gap: "47.32" }, { name: "BBB", gap: "47.58" }, { name: "CCC", gap: "48.01" }] } } },
+  athletics: { title: "Athletics", header: { scene: "athletics", subtitle: "110 m hurdles · final", status: { text: "Live", color: "red" }, scene_state: { live: "on", clock: "13.04", lap: "FINAL" } } },
+  handball: { title: "Handball", header: { scene: "handball", subtitle: "Blue 24 – 22 Orange · 48'", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "24 - 22", clock: "48:10" } } },
+  volleyball: { title: "Volleyball", header: { scene: "volleyball", subtitle: "Set 4 · 21 – 19", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "21 - 19", clock: "SETS 2-1" } } },
+  beach_volleyball: { title: "Beach volleyball", header: { scene: "beach_volleyball", subtitle: "Set 2 · 18 – 16", status: { text: "Live", color: "red" }, scene_state: { live: "on" } } },
+  judo: { title: "Judo", header: { scene: "judo", subtitle: "-73 kg · final", status: { text: "Live", color: "red" }, scene_state: { live: "on", home_sets: "1", away_sets: "0", clock: "2:41" } } },
+  boxing: { title: "Boxing", header: { scene: "boxing", subtitle: "Round 7 of 12", status: { text: "Live", color: "red" }, scene_state: { live: "on", lap: "ROUND 7", clock: "1:42" } } },
+  baseball: { title: "Baseball", header: { scene: "baseball", subtitle: "Bottom of the 7th · 4 – 3", status: { text: "Live", color: "red" }, scene_state: { live: "on", home_sets: "0 2 0 1 0 0 1", away_sets: "1 0 0 0 2 0 0" } } },
+  equestrian: { title: "Equestrian", header: { scene: "equestrian", subtitle: "Jumping · clear round", status: { text: "62.41 s", color: "green" }, scene_state: { clock: "62.41", score: "0 FAULTS" } } },
+  surfing: { title: "Surfing", header: { scene: "surfing", subtitle: "Swell 2.1 m · 12 s", status: { text: "Good", color: "green" }, scene_state: { score: "2.1 m" } } },
+  petanque: { title: "Pétanque", header: { scene: "petanque", subtitle: "Final · 11 – 9", status: { text: "11 – 9", color: "amber" }, scene_state: { score: "11 - 9" } } },
+  darts: { title: "Darts", header: { scene: "darts", subtitle: "Leg 3 · 261 left", status: { text: "Leg 3", color: "amber" }, scene_state: { home_sets: "501 441 341 261", away_sets: "501 420 360 301" } } },
+  esports: { title: "Esports", header: { scene: "esports", subtitle: "Final · map 4", status: { text: "Live", color: "red" }, scene_state: { live: "on", score: "2 - 1" } } },
+  sports: { title: "Sports", header: { scene: "sports", subtitle: "2 matches today · race on Sunday", status: { text: "2 today", color: "amber" }, scene_state: {} } },
 };
 export const viewsOf = (scene) => VIEWS[scene].map((title, i) => ({ title, path: `v${i}` }));
 
@@ -128,8 +182,17 @@ export const shots = [
   // scene-office, scene-laundry, scene-entrance, scene-entryway, scene-garden, scene-pool, scene-game_room,
   // scene-living_dining_room, scene-living_room, scene-kitchen, scene-dining_room, scene-cellar, scene-attic, scene-guest_room,
   // scene-home_cinema, scene-gym, scene-workshop, scene-loggia, scene-veranda, scene-heating, scene-lighting, scene-weather,
-  // scene-todo, scene-updates, scene-people.
+  // scene-todo, scene-updates, scene-people, and the sports:
+  // scene-motorsport, scene-soccer, scene-tennis, scene-golf, scene-ice_hockey, scene-rugby,
+  // scene-american_football, scene-basketball, scene-cycling, scene-motorcycle, scene-rally, scene-skiing,
+  // scene-sailing, scene-swimming, scene-athletics, scene-handball, scene-volleyball, scene-beach_volleyball,
+  // scene-judo, scene-boxing, scene-baseball, scene-equestrian, scene-surfing, scene-petanque, scene-darts,
+  // scene-esports, scene-sports.
   ...Object.keys(DASHBOARDS).flatMap((scene) => twins(`scene-${scene}`, scene)),
+  // The race itself and the pits, instead of the grid; other cars and colors than the usual ones; a sport on a phone.
+  ...twins("motorsport-pit", "motorsport", { header: { subtitle: "Pit stop · 2.3 s", status: { text: "Lap 24", color: "amber" }, scene_state: { variant: "pit", countdown: "2.3 s" } } }),
+  ...twins("sports-colors", "soccer", { header: { subtitle: "Green 0 – 0 Violet · 12'", scene_state: { home_color: "#1f8a4c", away_color: "violet", score: "0 - 0", clock: "12:40" } } }),
+  ...twins("phone-sport", "soccer", { width: 390, narrow: true }),
   // The TV paused, and on its home screen.
   ...twins("tv-paused", "living_dining_room", { header: { status: { text: "Paused", color: "amber" }, scene_state: { tv: "paused" } } }),
   ...twins("tv-idle", "living_dining_room", { header: { status: { text: "Home screen", color: "gray" }, scene_state: { tv: "idle" } } }),
@@ -221,6 +284,7 @@ export const shots = [
 //   dishwasher-*, bathroom-laundry* — an appliance in each of its states
 //   rain              — rain falls from the cloud, the terrace lamp is lit
 //   energy-now        — power runs from the grid and the solar panels to the house (Energy panel, `now` layout)
+//   motorsport-race, volleyball-live, sailing-live — the public jumps, the cars shake, the ball and the boats go up and down
 //   window-rain, bedroom-snow, living-storm — the weather behind the windows
 //   air-*, portasplit-cooling, christmas-tree — the optional air appliances and tree
 export const gifs = [
@@ -271,5 +335,8 @@ export const gifs = [
   ...twins("weather-snow", "weather", { header: { status: { text: "Snow", color: "blue" }, scene_state: { condition: "snowy", temperature: "-2", wind: "5" } } }),
   ...twins("updates-installing", "updates", { header: { subtitle: "Installing Core 2026.12 · 2 waiting", status: { text: "Installing", color: "blue" }, scene_state: { updates: "3", installing: "on" } } }),
   ...twins("todo-overdue", "todo", { header: { status: { text: "1 overdue", color: "red" }, scene_state: { tasks: "5", overdue: "on" } } }),
+  ...twins("motorsport-race", "motorsport", { header: { subtitle: "Lap 32 of 57 · green flag", status: { text: "Live", color: "red" }, scene_state: { live: "on", flag: "green", lap: "LAP 32/57", standings: [{ name: "AAA", color: "#1f4fc4", gap: "" }, { name: "BBB", color: "#e8622a", gap: "+1.2" }, { name: "CCC", color: "#22a45d", gap: "+4.8" }, { name: "DDD", color: "#f4c430", gap: "+9.1" }, { name: "EEE", color: "#a98bf0", gap: "+12" }] } } }),
+  ...twins("volleyball-live", "volleyball"),
+  ...twins("sailing-live", "sailing", { header: { status: { text: "Live", color: "red" }, scene_state: { live: "on" } } }),
   ...twins("energy-now", "energie", { header: { status: { text: "1.24 kW", color: "amber" }, scene_state: { layout: "now", grid: "0.44", solar: "0.8" } } }),
 ];

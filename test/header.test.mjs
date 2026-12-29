@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
@@ -216,6 +217,8 @@ test("templates are recognised", () => {
   assert.equal(dh.isTemplate("sensor.x"), false);
 });
 
+const SPORTS = new Set(["sports", ...readdirSync(new URL("../sports/", import.meta.url)).map((f) => f.replace(".svg", ""))]);
+
 test("every scene draws a complete SVG in both themes, whatever its state", () => {
   const states = [{}, { lights: "on", vacuum: "cleaning", appliance: "on", printer: "on", vehicles: 1, tempo: "rouge", power: "on", alert: "error", alarm: "triggered", lock: "open", camera_privacy: "on", school: "off", bin: "vert", rain: "on", lamp: "on", light: "on", humidity: "85", fan: "on", occupied: "on", shutter: "40", sleep: "on", night_light: "on", music: "on", pc: "on", led: "cyan", door: "opening", car: "off", motion: "on", busy: "on", washer: "on", dryer: "on", doorbell: "on", mailbox: "on", parcel: "on", watering: "on", mower: "mowing", pump: "on", heater: "on", cleaner: "on", cover: "50", tv: "on", arcade: "on", neon: "cyan", cooking: "on", oven: "on", hood: "on", dishwasher: "on", water_heater: "on", leak: "on", skylight: "closed", projector: "on", sound: "on", treadmill: "on", saw: "on", blinds: "50", heating: "heating", temperature: "19.5", mode: "eco", boiler: "on", plugs: "2", condition: "lightning-rainy", wind: "40", tasks: "4", overdue: "on", updates: "150", installing: "on", people: [{ name: "Ana", state: "home" }, { name: "Bo", state: "Work" }, { name: "Cy", state: "School" }, { name: "Di", state: "Gym" }, { name: "Ed", state: "not_home" }, "person.missing"] }];
   for (const [name, scene] of Object.entries(dh.SCENES)) {
@@ -224,7 +227,8 @@ test("every scene draws a complete SVG in both themes, whatever its state", () =
       for (const st of states) {
         const svg = scene.draw(sky(mode), st, dh.PALETTE[mode], mode);
         assert.doesNotMatch(svg, /undefined|NaN|null/, `${name} ${mode}`);
-        assert.ok((svg.includes('y="86"') && svg.includes('height="4"')) || (svg.includes('y="80"') && svg.includes('height="10"')), `${name}: ground bar or road`);
+        // (the sports are played on their own ground: turf, ice, water, tatami…)
+        assert.ok(SPORTS.has(name) || (svg.includes('y="86"') && svg.includes('height="4"')) || (svg.includes('y="80"') && svg.includes('height="10"')), `${name}: ground bar or road`);
         const paints = Array.from(svg.matchAll(/Gradient id="(dh-[a-zA-Z0-9]+)"/g), (match) => match[1]);
         assert.equal(new Set(paints).size, paints.length, `${name} duplicate gradients`);
         for (const [, id] of svg.matchAll(/url\(#(dh-[a-zA-Z0-9]+)\)/g)) assert.ok(paints.includes(id), `${name} missing ${id}`);
@@ -418,7 +422,7 @@ test("states: the first message (the current states) does not redraw the banner,
   let cb;
   const conn = { subscribeMessage: (f) => ((cb = f), Promise.resolve(() => {})) };
   let renders = 0;
-  const banner = { hass: { connection: conn }, entities: () => ["sensor.first_message"], isConnected: true, render: () => renders++ };
+  const banner = { hass: { connection: conn }, entities: () => ["sensor.first_message"], isConnected: true, _redraw: () => renders++ };
   dh.state.banner = banner;
   dh.watchStates(banner);
   cb({ a: {} });

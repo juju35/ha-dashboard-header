@@ -119,9 +119,9 @@
   };
 
   // A scene key given a list (two robot vacuums, several lights, #43), the scenes that take a list of their own
-  // (vehicles, people, windows, zones) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
+  // (vehicles, people, windows, zones, standings) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
   // that is active (on, cleaning, returning…), else the first one — the scene moves when one of them does.
-  const LIST_KEYS = new Set(["vehicles", "people", "windows", "zones"]);
+  const LIST_KEYS = new Set(["vehicles", "people", "windows", "zones", "standings"]);
   const APPLIANCE_KEYS = new Set(["dishwasher", "washer", "dryer"]);
   const SUM_KEYS = new Set(["updates", "tasks", "overdue"]);
   const ACTIVE = /clean|return|moving|mowing|print|heat|cool|dry|wash/;
@@ -1513,7 +1513,7 @@
           `<rect x="0" y="80" width="1600" height="10" fill="${v.road}"/><rect x="0" y="80" width="1600" height="1" fill="${v.roadLine}"/>` +
           `<path d="M0 85 H1600" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="9 9" opacity="${v.dash}"/>`;
         const roadsideBush = (x) => `<g fill="url(#dh-hedge)"><circle cx="${x}" cy="72" r="6"/><circle cx="${x - 7}" cy="75" r="5"/></g>`;
-        const slots = PARKING[cars.length];
+        const slots = PARKING[cars.length] || []; // (an empty list: the road alone)
 
         if (layout === "driveway") {
           // The house and its garage on the left, the cars on the driveway; an away car leaves a dashed spot.
@@ -1544,7 +1544,7 @@
             return x === "" || x == null || Number.isNaN(n) ? esc(x ?? "") : n.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 3 });
           };
           const atPump = Math.max(0, cars.findIndex((x) => x.low));
-          const order = [atPump, ...cars.map((_, k) => k).filter((k) => k !== atPump)];
+          const order = [atPump, ...cars.map((_, k) => k).filter((k) => k !== atPump)].slice(0, cars.length);
           const pos = { 1: [1120], 2: [1120, 1250], 3: [1110, 1220, 1330] }[cars.length];
           return (
             sky +
@@ -2827,6 +2827,7 @@
       draw: peopleDraw,
     },
   };
+  Object.assign(SCENES, dhSports({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given, glow, grass, hills, lightCone, stars, sun, svgText, tint, tree, truthy }));
   // Keep the same draw contract for the dashboard and the isolated scene previews.
   for (const [name, scene] of Object.entries(SCENES)) {
     const draw = scene.draw;
@@ -2863,7 +2864,21 @@
     to_do: "todo", a_faire: "todo", suivi: "todo", suivi_a_faire: "todo", taches: "todo", tasks: "todo", todo_list: "todo", to_do_list: "todo", checklist: "todo",
     // Updates waiting to install, and where the household's people are.
     mises_a_jour: "updates", mise_a_jour: "updates", maj: "updates", update: "updates",
-    personnes: "people", persons: "people", person: "people", presence: "people", household: "people" };
+    personnes: "people", persons: "people", person: "people", presence: "people", household: "people",
+    // Sports: their French names, their short ones and the leagues'.
+    sport: "sports", multisport: "sports",
+    course_automobile: "motorsport", course_auto: "motorsport", sport_auto: "motorsport", formule_1: "motorsport", formula_1: "motorsport", formula1: "motorsport", formule1: "motorsport", f1: "motorsport", racing: "motorsport", nascar: "motorsport", indycar: "motorsport",
+    football: "soccer", foot: "soccer", futbol: "soccer", fussball: "soccer", calcio: "soccer",
+    hockey: "ice_hockey", hockey_sur_glace: "ice_hockey", nhl: "ice_hockey",
+    football_americain: "american_football", nfl: "american_football", gridiron: "american_football",
+    basket: "basketball", basket_ball: "basketball", nba: "basketball",
+    velo: "cycling", cyclisme: "cycling", tour_de_france: "cycling",
+    moto: "motorcycle", moto_gp: "motorcycle", motogp: "motorcycle", superbike: "motorcycle",
+    rallye: "rally", wrc: "rally", ski: "skiing", biathlon: "skiing", slalom: "skiing", voile: "sailing", regatta: "sailing", regate: "sailing",
+    natation: "swimming", plongeon: "swimming", diving: "swimming", athletisme: "athletics", track_and_field: "athletics",
+    hand: "handball", hand_ball: "handball", volley: "volleyball", volley_ball: "volleyball", beach_volley: "beach_volleyball", beachvolley: "beach_volleyball",
+    boxe: "boxing", mlb: "baseball", base_ball: "baseball", equitation: "equestrian", horse_riding: "equestrian", show_jumping: "equestrian",
+    surf: "surfing", boules: "petanque", flechettes: "darts", e_sport: "esports", e_sports: "esports", esport: "esports" };
   const sceneName = (v) => {
     const raw = String(v ?? "maison").toLowerCase();
     if (SCENES[raw]) return raw;
@@ -3047,12 +3062,46 @@
       background: var(--dh-btn-bg); border: var(--dh-btn-border); color: var(--dh-text); box-sizing: border-box; }
   `;
 
+  // ---- Scenery ----
+  // The pieces of a scene with hundreds of nodes that no state changes (the public of a stadium): each is named after its
+  // content and written once, so a clock that ticks every second does not have the whole stadium parsed and compared again.
+  const sceneryIds = new Map(); // markup → id
+  const sceneryById = new Map();
+  let sceneryCount = 0;
+  const scenery = (svg) => {
+    // (the shared paints are gathered from the scene's text: a piece that uses some stays in it)
+    if (svg.includes("url(#dh-")) return svg;
+    let id = sceneryIds.get(svg);
+    if (!id) {
+      // (the oldest one goes: colors that change all the time must not pile up)
+      if (sceneryIds.size >= 60) {
+        const [oldest, itsId] = sceneryIds.entries().next().value;
+        sceneryIds.delete(oldest);
+        sceneryById.delete(itsId);
+      }
+      sceneryCount += 1;
+      id = `s${sceneryCount}`;
+      sceneryIds.set(svg, id);
+      sceneryById.set(id, svg);
+    }
+    return `<g data-part="${id}"></g>`;
+  };
+  const sceneryOf = (id) => sceneryById.get(id) || "";
+
   // ---- The banner element ----
   class DashboardHeaderBanner extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
-      this._redraw = () => this.render();
+      // One drawing per frame, however many templates, states and pictures come in at once; none while the page is hidden.
+      this._redraw = () => {
+        if (this._frame) return;
+        this._frame = true;
+        requestAnimationFrame(() => {
+          this._frame = false;
+          if (this.isConnected) this.render();
+        });
+      };
       dhWatchCars(this.shadowRoot, this._redraw);
       this._tpl = new Map(); // template → { value, unsub }
       this._collapsed = false;
@@ -3105,7 +3154,7 @@
             (msg) => {
               if (msg && "result" in msg) {
                 entry.value = msg.result;
-                this.render();
+                this._redraw();
               }
             },
             { type: "render_template", template: tpl, report_errors: false },
@@ -3252,6 +3301,7 @@
       }
       st.tall = this.tall;
       st.redraw = this._redraw;
+      st.part = scenery;
       // Units of the entities given (the Energy layouts show values with them).
       st.units = {};
       for (const [k, v] of Object.entries(cfg.sceneState || {}))
@@ -3313,9 +3363,13 @@
 
       const html = `<style>${BANNER_CSS}</style><div class="dh ${mode}${narrow ? " narrow" : ""}${this.tall ? " tall" : ""}${compact ? " is-compact" : ""}${this._collapsed ? " collapsed" : ""}" style="--accent:${esc(accent)};--text:${c.text};--sub:${c.sub};--glass:${c.glass}">${body}</div>`;
       // Redrawn only when something shows differently: running animations and the tab row's scroll are kept.
-      if (html !== this._html) {
+      const drawn = html !== this._html;
+      if (drawn) {
         this._html = html;
         rcMorph(this.shadowRoot, html);
+        // The new pieces of scenery are written (a grandstand holds its public: a second pass).
+        for (let pass = 0; pass < 2; pass += 1)
+          for (const el of this.shadowRoot.querySelectorAll?.("[data-part]:empty") || []) el.innerHTML = sceneryOf(el.getAttribute("data-part"));
         for (const a of this.shadowRoot.querySelectorAll("a.tab")) {
           rcOn(a, "click", (ev) => {
             if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
@@ -3356,15 +3410,24 @@
 
       // The native toolbar follows: its height, text color and the button surface, plus the page background behind
       // the notch (safe area) on phones.
-      const s = root.style;
-      s.setProperty("--dh-bar-h", `${this.barHeight()}px`);
-      s.setProperty("--dh-text", compact ? "var(--primary-text-color)" : c.text);
-      s.setProperty("--dh-btn-bg", compact ? "transparent" : c.glass);
-      s.setProperty("--dh-btn-border", compact ? "1px solid var(--divider-color, rgba(0,0,0,.12))" : "none");
-      s.setProperty("--dh-top-bg", compact ? "var(--card-background-color, #fff)" : bandBg);
-      s.setProperty("--header-height", `${this.expandedHeight()}px`);
-      s.setProperty("--dh-h", `${this.expandedHeight()}px`);
-      this._measureActions();
+      const height = `${this.expandedHeight()}px`;
+      const vars = {
+        "--dh-bar-h": `${this.barHeight()}px`,
+        "--dh-text": compact ? "var(--primary-text-color)" : c.text,
+        "--dh-btn-bg": compact ? "transparent" : c.glass,
+        "--dh-btn-border": compact ? "1px solid var(--divider-color, rgba(0,0,0,.12))" : "none",
+        "--dh-top-bg": compact ? "var(--card-background-color, #fff)" : bandBg,
+        "--header-height": height,
+        "--dh-h": height,
+      };
+      // Written, and the buttons measured (a layout), only when something differs.
+      let changed = false;
+      for (const [name, value] of Object.entries(vars)) {
+        if (root.style.getPropertyValue?.(name) === value) continue;
+        root.style.setProperty(name, value);
+        changed = true;
+      }
+      if (changed || drawn || root.shadowRoot?.querySelector(".toolbar .action-items") !== this._watched) this._measureActions();
     }
 
     // Room left for the native buttons (search, Assist, menu) at the right. Measured again whenever that row changes
@@ -3463,6 +3526,15 @@
     .drift.slow { animation-duration: 8s; }
     .flap { animation: dh-flap 1.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
     @keyframes dh-flap { 0% { transform: rotate(-5deg); } 100% { transform: rotate(4deg) scaleX(0.92); } }
+    .cheer { animation: dh-cheer 0.7s ease-in-out infinite alternate; }
+    .cheer.late { animation-delay: -0.35s; }
+    @keyframes dh-cheer { 0% { transform: translateY(0); } 100% { transform: translateY(-1.4px); } }
+    .hop { animation: dh-hop 0.9s ease-in-out infinite alternate; }
+    @keyframes dh-hop { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
+    .rumble { animation: dh-rumble 0.24s steps(2, jump-none) infinite alternate; }
+    @keyframes dh-rumble { 0% { transform: translateY(0); } 100% { transform: translateY(-0.7px); } }
+    .bob { animation: dh-bob 2.4s ease-in-out infinite alternate; }
+    @keyframes dh-bob { 0% { transform: translateY(0.8px); } 100% { transform: translateY(-1.2px); } }
     .twinkle { animation: dh-twinkle 3.2s ease-in-out infinite alternate; }
     .progress { animation: dh-progress 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
     .flow { stroke-dasharray: 0.1 12; stroke-linecap: round; animation: dh-flow 0.9s linear infinite; }
@@ -3540,7 +3612,7 @@
     @keyframes ap-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
     @keyframes ap-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
     @media (prefers-reduced-motion: reduce) { .ap *, .ap .ap-sparkles path { animation: none !important; } .ap-run .ap-floor { opacity: 0.55; } }
-    @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy > g, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy > g, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep, .cheer, .hop, .rumble, .bob { animation: none; } }
   `;
 
   if (!customElements.get(TAG)) customElements.define(TAG, DashboardHeaderBanner);
@@ -3587,7 +3659,7 @@
             return;
           }
           const b = state.banner;
-          if (b?.isConnected) b.render();
+          if (b?.isConnected) b._redraw();
         },
         { type: "subscribe_entities", entity_ids: ids },
       )

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.8.0 - 2026-12-29
+
+### Features
+- **27 sports scenes** (#74): `motorsport` (the grid, the race with its standings, the pits), `soccer`, `tennis`, `golf`, `ice_hockey`, `rugby`, `american_football`, `basketball`, `handball`, `volleyball`, `beach_volleyball`, `baseball`, `cycling`, `motorcycle`, `rally`, `athletics`, `swimming`, `skiing`, `sailing`, `surfing`, `equestrian`, `judo`, `boxing`, `petanque`, `darts`, `esports` and `sports`, with their usual and French names (`f1`, `football`, `nba`, `velo`…). They show the score, the clock, the standings and the colors of the teams given in `scene_state`, and come alive while `live` is on. Their players are served by jsDelivr and loaded only by these scenes; plainer ones are drawn while it cannot be reached.
+
+### Performance
+- The header is drawn once per frame, however many templates and states change together, and not at all while the page is hidden. The toolbar is measured again only when something changed.
+
+### Fixes
+- **Cars**: an empty `vehicles` list (a template that finds none) draws the empty road; the header stayed blank.
+
 ## 2.7.0 - 2026-12-28
 
 ### Features

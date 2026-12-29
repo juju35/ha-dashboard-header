@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { load } from "./load.mjs";
+
+const SHEETS = new URL("../sports/", import.meta.url);
+const sheet = (scene) => readFileSync(new URL(`${scene}.svg`, SHEETS), "utf8");
+const drawn = readdirSync(SHEETS).map((f) => f.replace(".svg", ""));
+const SPORTS = ["sports", ...drawn];
+const COLORS = { home_color: "#0a7d3c", away_color: "violet", car_color: "#abc", rival_color: "rgb(1, 2, 3)", jersey: "f6c915" };
+const sky = { stars: 0, line: "#5c687a", text: "#111", sub: "#333", glass: "#fff" };
+const night = { ...sky, stars: 0.9 };
+const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+
+// A copy whose sheets come from sports/ (or from nowhere), its timers fired by hand, the pictures' sources kept.
+const online = (answer = async (scene) => sheet(scene)) => {
+  const asked = [];
+  const later = [];
+  const pictures = [];
+  const dh = load({
+    extra: {
+      setTimeout: (fn, ms) => later.push({ fn, ms }),
+      fetch: async (url) => {
+        asked.push(url);
+        const text = await answer(/sports\/(\w+)\.svg$/.exec(url)?.[1]);
+        return { ok: text != null, status: 404, text: async () => text };
+      },
+      Blob: class { constructor(parts) { this.text = parts[0]; } },
+      URL: { createObjectURL: (blob) => `blob:${pictures.push(blob.text) - 1}` },
+    },
+  });
+  later.length = 0;
+  const draw = (scene, st = {}, mode = "light", narrow = false) => dh.SCENES[scene].draw(mode === "dark" ? night : sky, st, dh.PALETTE[mode], mode, undefined, (v) => v, narrow);
+  return { dh, asked, later, pictures, draw };
+};
+const people = (svg) => (svg.match(/<image class="person"/g) || []).length;
+
+test("sports: every person a scene draws is in its sheet, in any state, whatever the colors", async () => {
+  const { draw } = online();
+  for (const scene of drawn) {
+    draw(scene);
+    await settle();
+    for (const st of [{}, COLORS, { ...COLORS, live: "on" }, { variant: "pit" }, { variant: "race" }]) {
+      for (const mode of ["light", "dark"]) {
+        const svg = draw(scene, st, mode);
+        assert.ok(people(svg) > 0, `${scene}: people`);
+        // The plain people are the only ones drawn with a round joint.
+        assert.doesNotMatch(svg, /r="8\.4"/, `${scene}: a person missing from sports/${scene}.svg`);
+        assert.doesNotMatch(svg, /undefined|NaN|null/, scene);
+      }
+    }
+  }
+});
+
+test("sports: a sheet is asked only by its own scene, once, at the tag of this version", async () => {
+  const { asked, draw, dh } = online();
+  for (const [name, scene] of Object.entries(dh.SCENES)) if (!SPORTS.includes(name)) scene.draw(sky, {}, dh.PALETTE.light, "light");
+  draw("sports");
+  assert.deepEqual(asked, []);
+  draw("soccer");
+  draw("soccer", { live: "on" }, "dark");
+  await settle();
+  draw("soccer");
+  assert.deepEqual(asked, ["https://cdn.jsdelivr.net/gh/juju35/ha-dashboard-header@__VERSION__/sports/soccer.svg"]);
+});
+
+test("sports: nobody while the people load, plain ones after 2 s or a failure, the real ones once there", async () => {
+  let reachable = false;
+  let redrawn = 0;
+  const redraw = () => { redrawn += 1; };
+  const { later, draw } = online(async (scene) => (reachable ? sheet(scene) : null));
+  const plain = /r="8\.4"/;
+  const first = draw("judo", { redraw });
+  assert.equal(people(first), 0);
+  assert.doesNotMatch(first, plain);
+  await settle();
+  assert.equal(redrawn, 1);
+  assert.match(draw("judo", { redraw }), plain);
+  reachable = true;
+  later.find((t) => t.ms === 2000 && /dhAskSheet/.test(t.fn)).fn();
+  await settle();
+  assert.equal(redrawn, 2);
+  const real = draw("judo", { redraw });
+  assert.doesNotMatch(real, plain);
+  assert.ok(people(real) > 0);
+
+  // An answer with nobody in it is asked again too.
+  let empty = true;
+  const portal = online(async (scene) => (empty ? "<html>Sign in</html>" : sheet(scene)));
+  portal.draw("golf");
+  await settle();
+  assert.match(portal.draw("golf"), plain);
+  empty = false;
+  portal.later.find((t) => /dhAskSheet/.test(t.fn)).fn();
+  await settle();
+  assert.doesNotMatch(portal.draw("golf"), plain);
+
+  // No answer at all: plain people once the patience is over.
+  const slow = online(() => new Promise(() => {}));
+  slow.draw("golf");
+  assert.doesNotMatch(slow.draw("golf"), plain);
+  slow.later.find((t) => t.ms === 2000).fn();
+  assert.match(slow.draw("golf"), plain);
+});
+
+test("sports: the players wear the colors given, pulled toward the blue of the sky at night", async () => {
+  // (a copy of its own each time: a person already drawn in these colors is not drawn again)
+  const wearing = async (st, mode) => {
+    const { draw, pictures } = online();
+    draw("soccer", st, mode);
+    await settle();
+    draw("soccer", st, mode);
+    return pictures.join("").replace(/ data-\w+="[^"]*"/g, "");
+  };
+  const usual = await wearing({});
+  assert.match(usual, /="#2459bd"/);
+  assert.match(usual, /="#d8362d"/);
+  const green = await wearing({ home_color: "#0a7d3c", away_color: "nope" });
+  assert.match(green, /="#0a7d3c"/);
+  assert.doesNotMatch(green, /="#2459bd"/);
+  assert.match(green, /="#d8362d"/, "not a color: the scene's own");
+  assert.match(await wearing({ home_color: "#0a7d3c" }, "dark"), /="#0c6b3d"/);
+});
+
+test("sports: a board shows what is given, and nothing made up", () => {
+  const { draw } = online();
+  const texts = (svg) => [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.ok(texts(draw("soccer", { score: "2 - 1", clock: "67:12" })).includes("2 - 1"));
+  assert.ok(texts(draw("soccer", { score: "unavailable" })).includes("– : –"));
+  assert.ok(!texts(draw("soccer", { score: "unknown" })).includes("unknown"));
+  for (const scene of ["swimming", "athletics", "judo", "boxing", "equestrian", "surfing", "petanque", "darts", "esports", "rally"])
+    assert.deepEqual(texts(draw(scene)).filter((s) => /\d[:.]\d|\d \d/.test(s)), [], scene);
+  const standings = [{ name: "AAA", gap: "" }, { name: "B<b>", gap: "+1.2", color: "#22a45d" }, "CCC"];
+  const race = texts(draw("motorsport", { standings }));
+  for (const name of ["AAA", "B&lt;b&gt;", "+1.2", "CCC"]) assert.ok(race.includes(name), name);
+});
+
+test("motorsport: the grid before the race, the race while it is on, or the variant asked for", () => {
+  const { draw } = online();
+  const view = (st) => (/BOX 11/.test(draw("motorsport", st)) ? "pit" : /id="car-ra"/.test(draw("motorsport", st)) ? "race" : "grid");
+  assert.equal(view({}), "grid");
+  assert.equal(view({ live: "off" }), "grid");
+  for (const live of ["on", "IN", "in progress"]) assert.equal(view({ live }), "race");
+  assert.equal(view({ standings: [{ name: "AAA" }] }), "race");
+  assert.equal(view({ live: "on", variant: "grid" }), "grid");
+  assert.equal(view({ variant: "pit" }), "pit");
+});
+
+test("sports: something moves only while it is live", () => {
+  const { draw } = online();
+  const moves = /class="(cheer|hop|rumble|bob)/;
+  for (const scene of SPORTS) assert.doesNotMatch(draw(scene), moves, scene);
+  for (const scene of ["soccer", "motorsport", "sailing", "swimming", "volleyball", "rally"]) assert.match(draw(scene, { live: "on" }), moves, scene);
+});
+
+test("sports: on a phone each scene slides its subject under the buttons and fades before the title", () => {
+  const { draw } = online();
+  for (const scene of SPORTS) {
+    assert.match(draw(scene, {}, "light", true), /mask="url\(#phone-mask\)"><g transform="translate\(-?\d+ 0\)">/, scene);
+    assert.doesNotMatch(draw(scene), /phone-mask/);
+  }
+});
+
+test("sports: names in French, short ones and the leagues'", () => {
+  const { dh } = online();
+  for (const [name, scene] of [["F1", "motorsport"], ["Formule 1", "motorsport"], ["football", "soccer"], ["Football américain", "american_football"], ["Vélo", "cycling"], ["natation", "swimming"], ["Pétanque", "petanque"], ["beach-volley", "beach_volleyball"], ["NBA", "basketball"]])
+    assert.equal(dh.sceneName(name), scene, name);
+});
