@@ -119,9 +119,9 @@
   };
 
   // A scene key given a list (two robot vacuums, several lights, #43), the scenes that take a list of their own
-  // (vehicles, people, windows, zones) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
+  // (vehicles, people, windows, zones, standings) left aside: the counts (updates, tasks, overdue) add up; any other key takes the first value
   // that is active (on, cleaning, returning…), else the first one — the scene moves when one of them does.
-  const LIST_KEYS = new Set(["vehicles", "people", "windows", "zones"]);
+  const LIST_KEYS = new Set(["vehicles", "people", "windows", "zones", "standings"]);
   const APPLIANCE_KEYS = new Set(["dishwasher", "washer", "dryer"]);
   const SUM_KEYS = new Set(["updates", "tasks", "overdue"]);
   const ACTIVE = /clean|return|moving|mowing|print|heat|cool|dry|wash/;
@@ -2827,6 +2827,7 @@
       draw: peopleDraw,
     },
   };
+  Object.assign(SCENES, dhSports({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given, glow, grass, hills, lightCone, stars, sun, svgText, tint, tree, truthy }));
   // Keep the same draw contract for the dashboard and the isolated scene previews.
   for (const [name, scene] of Object.entries(SCENES)) {
     const draw = scene.draw;
@@ -2863,7 +2864,21 @@
     to_do: "todo", a_faire: "todo", suivi: "todo", suivi_a_faire: "todo", taches: "todo", tasks: "todo", todo_list: "todo", to_do_list: "todo", checklist: "todo",
     // Updates waiting to install, and where the household's people are.
     mises_a_jour: "updates", mise_a_jour: "updates", maj: "updates", update: "updates",
-    personnes: "people", persons: "people", person: "people", presence: "people", household: "people" };
+    personnes: "people", persons: "people", person: "people", presence: "people", household: "people",
+    // Sports: their French names, their short ones and the leagues'.
+    sport: "sports", multisport: "sports",
+    course_automobile: "motorsport", course_auto: "motorsport", sport_auto: "motorsport", formule_1: "motorsport", formula_1: "motorsport", formula1: "motorsport", formule1: "motorsport", f1: "motorsport", racing: "motorsport", nascar: "motorsport", indycar: "motorsport",
+    football: "soccer", foot: "soccer", futbol: "soccer", fussball: "soccer", calcio: "soccer",
+    hockey: "ice_hockey", hockey_sur_glace: "ice_hockey", nhl: "ice_hockey",
+    football_americain: "american_football", nfl: "american_football", gridiron: "american_football",
+    basket: "basketball", basket_ball: "basketball", nba: "basketball",
+    velo: "cycling", cyclisme: "cycling", tour_de_france: "cycling",
+    moto: "motorcycle", moto_gp: "motorcycle", motogp: "motorcycle", superbike: "motorcycle",
+    rallye: "rally", wrc: "rally", ski: "skiing", biathlon: "skiing", slalom: "skiing", voile: "sailing", regatta: "sailing", regate: "sailing",
+    natation: "swimming", plongeon: "swimming", diving: "swimming", athletisme: "athletics", track_and_field: "athletics",
+    hand: "handball", hand_ball: "handball", volley: "volleyball", volley_ball: "volleyball", beach_volley: "beach_volleyball", beachvolley: "beach_volleyball",
+    boxe: "boxing", mlb: "baseball", base_ball: "baseball", equitation: "equestrian", horse_riding: "equestrian", show_jumping: "equestrian",
+    surf: "surfing", boules: "petanque", flechettes: "darts", e_sport: "esports", e_sports: "esports", esport: "esports" };
   const sceneName = (v) => {
     const raw = String(v ?? "maison").toLowerCase();
     if (SCENES[raw]) return raw;
@@ -3463,6 +3478,15 @@
     .drift.slow { animation-duration: 8s; }
     .flap { animation: dh-flap 1.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
     @keyframes dh-flap { 0% { transform: rotate(-5deg); } 100% { transform: rotate(4deg) scaleX(0.92); } }
+    .cheer { animation: dh-cheer 0.7s ease-in-out infinite alternate; }
+    .cheer.late { animation-delay: -0.35s; }
+    @keyframes dh-cheer { 0% { transform: translateY(0); } 100% { transform: translateY(-1.4px); } }
+    .hop { animation: dh-hop 0.9s ease-in-out infinite alternate; }
+    @keyframes dh-hop { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
+    .rumble { animation: dh-rumble 0.24s steps(2, jump-none) infinite alternate; }
+    @keyframes dh-rumble { 0% { transform: translateY(0); } 100% { transform: translateY(-0.7px); } }
+    .bob { animation: dh-bob 2.4s ease-in-out infinite alternate; }
+    @keyframes dh-bob { 0% { transform: translateY(0.8px); } 100% { transform: translateY(-1.2px); } }
     .twinkle { animation: dh-twinkle 3.2s ease-in-out infinite alternate; }
     .progress { animation: dh-progress 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
     .flow { stroke-dasharray: 0.1 12; stroke-linecap: round; animation: dh-flow 0.9s linear infinite; }
@@ -3540,7 +3564,7 @@
     @keyframes ap-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
     @keyframes ap-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
     @media (prefers-reduced-motion: reduce) { .ap *, .ap .ap-sparkles path { animation: none !important; } .ap-run .ap-floor { opacity: 0.55; } }
-    @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy > g, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy > g, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep, .cheer, .hop, .rumble, .bob { animation: none; } }
   `;
 
   if (!customElements.get(TAG)) customElements.define(TAG, DashboardHeaderBanner);

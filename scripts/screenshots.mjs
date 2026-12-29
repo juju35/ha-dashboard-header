@@ -1,7 +1,7 @@
 // Renders the dashboard header on a stand-in of Home Assistant's dashboard root and saves the README screenshots
 // and animations. Usage: npm run build && npm run screenshots  (the GIFs need ffmpeg on PATH)
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,6 +92,32 @@ const ICONS = Object.fromEntries(
     "clipboard-check-outline",
     "package-up",
     "account-group",
+    "racing-helmet",
+    "soccer",
+    "tennis",
+    "golf",
+    "hockey-sticks",
+    "rugby",
+    "football",
+    "basketball",
+    "bike",
+    "motorbike",
+    "car-sports",
+    "ski",
+    "sail-boat",
+    "swim",
+    "run-fast",
+    "handball",
+    "volleyball",
+    "karate",
+    "boxing-glove",
+    "baseball-bat",
+    "horse-human",
+    "surfing",
+    "billiards-rack",
+    "bullseye-arrow",
+    "controller",
+    "trophy",
     "menu",
     "magnify",
     "comment-processing-outline",
@@ -195,7 +221,7 @@ const carsDrawn = async (expected) => {
     const found = [];
     const walk = (root) => {
       for (const el of root.querySelectorAll("*")) {
-        if (el.localName === "image" && /vehicle-images@|^blob:/.test(el.getAttribute("href"))) found.push(el);
+        if (el.localName === "image" && !el.classList.contains("person") && /vehicle-images@|^blob:/.test(el.getAttribute("href"))) found.push(el);
         if (el.shadowRoot) walk(el.shadowRoot);
       }
     };
@@ -213,6 +239,19 @@ const carsDrawn = async (expected) => {
 const waitForCars = async (page, config) => {
   const expected = (JSON.stringify(config).match(/"(car|model)":"[a-z0-9]+(-[a-z0-9]+)+"/g) || []).length;
   if (expected) await page.evaluate(carsDrawn, expected);
+};
+
+// The people of the sports scenes come from sports/ here, as they will from jsDelivr once this version is tagged. They
+// arrive all at once: a scene with one has them all, once decoded.
+const SPORTS = /^https:\/\/cdn\.jsdelivr\.net\/gh\/juju35\/ha-dashboard-header@[^/]+\/sports\/([a-z_]+\.svg)$/;
+const peopleDrawn = async () => {
+  const people = () => Array.from(document.querySelector("hui-root").shadowRoot.querySelectorAll("*"), (el) => [...(el.shadowRoot?.querySelectorAll("image.person") || [])]).flat();
+  for (let frame = 0; !people().length; frame += 1) {
+    if (frame > 1200) throw new Error("the people of the scene were not drawn");
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  await Promise.all(people().map((el) => el.decode()));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 };
 
 async function openPage(browser, s) {
@@ -239,6 +278,9 @@ async function openPage(browser, s) {
       await route.abort();
     }
   });
+  await page.route(SPORTS, (route) =>
+    route.fulfill({ body: readFileSync(`${root}sports/${SPORTS.exec(route.request().url())[1]}`), contentType: "image/svg+xml", headers: { "Access-Control-Allow-Origin": "*" } }),
+  );
   // The animations' clock is held at 0 from the start: nothing moves before it is paused and stepped, so no frame is
   // drawn at a time that depends on how fast the page loaded (the edge of a drifting cloud, drawn a few milliseconds
   // in, otherwise shifted the anti-aliasing of the still captures by a level from run to run).
@@ -264,6 +306,7 @@ async function openPage(browser, s) {
   await page.addScriptTag({ content: bundle });
   if (s.scroll) await page.evaluate((y) => window.scrollTo(0, y), s.scroll);
   await waitForCars(page, header.scene_state);
+  if (header.mode !== "compact" && existsSync(`${root}sports/${header.scene}.svg`)) await page.evaluate(peopleDrawn);
   await page.evaluate(settled);
   return page;
 }

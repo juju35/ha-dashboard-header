@@ -2,4 +2,5 @@
 // single classic script the card ships as.
 import "./in-place-redraw.js";
 import "./catalogue.js";
+import "./sports.js";
 import "./core.js";

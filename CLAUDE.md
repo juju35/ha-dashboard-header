@@ -70,6 +70,13 @@ Not applicable — the header builds on Home Assistant's dashboards, not on an i
 - Translations: one file per language in `i18n/<lang>.js` (`export default { … };`), gathered by the table file next to them and rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.
 - Tests evaluate the bundle (`test/source.mjs`), not a source file.
 
+- Sports scenes: `src/sports.js` (`dhSports`, given core.js's helpers). Their people are drawn by `scripts/sports/build.py`
+  from `scripts/sports/people.json` into `sports/<scene>.svg`: never edit those files by hand, run the script. jsDelivr serves
+  them at the tag of the version (`@__VERSION__`), so a changed drawing needs a bump, and before the release the header of
+  `main` draws its plain people (`plainFigure`). jsDelivr refuses a repository over 50 MB: watch `screenshots/`.
+- A person of a sports scene is named by its pose and its `x` (`kick-1128`), or by `id` once it has moved: keep the names of
+  `people.json` in step. A board never shows a value that was not given.
+
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
 - Languages to keep in sync: en, fr, de, es, it, nl, pt, pl, sr, sr-Latn, ro, da, sv, bg, ru, uk, hu, sk, cs, sl, lv, el (no Irish or Maltese).
