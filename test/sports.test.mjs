@@ -211,3 +211,25 @@ test("sports: each scene has its picture, and its icon, accent and keys", () => 
     assert.ok(icon && accent && Array.isArray(keys) && (bg || band), name);
   }
 });
+
+test("sports: a banner that fails to draw stops neither the others nor asks for the file again", async () => {
+  const asked = [];
+  const later = [];
+  const errors = [];
+  const chunk = await import(`data:text/javascript,${encodeURIComponent(`export default ${sports}`)}`);
+  const dh = load({
+    filename: "https://ha.local/local/dashboard-header.js?v=1",
+    sportsFile: async (url) => { asked.push(url); return chunk; },
+    extra: { setTimeout: (fn, ms) => later.push({ fn, ms }), console: { info() {}, warn: (m) => errors.push(m), error: (m) => errors.push(m) } },
+  });
+  later.length = 0;
+  let redrawn = 0;
+  const draw = (redraw) => dh.SCENES.golf.draw(sky, { redraw }, dh.PALETTE.light, "light", undefined, (v) => v);
+  draw(() => { throw new Error("boom"); });
+  draw(() => { redrawn += 1; });
+  await settle();
+  assert.equal(redrawn, 1);
+  assert.equal(asked.length, 1);
+  assert.equal(later.length, 0);
+  assert.deepEqual(errors, ["dashboard-header: a sport could not be drawn"]);
+});

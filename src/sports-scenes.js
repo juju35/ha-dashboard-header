@@ -98,13 +98,21 @@ export const dhSportsPictures = (load, args) => {
   const waiters = new Set();
   const ready = (factory) => {
     scenes = factory(...args);
-    for (const redraw of waiters) redraw();
+    const redraws = [...waiters];
     waiters.clear();
+    // A banner that fails to draw is not a file that failed to load: it neither stops the others nor asks for it again.
+    for (const redraw of redraws) {
+      try {
+        redraw();
+      } catch (err) {
+        console.error("dashboard-header: a sport could not be drawn", err);
+      }
+    }
   };
   // Asked again after 2 s, then less and less often.
   const ask = (attempt) => {
     load(attempt).then((m) => ready(m.default)).catch((err) => {
-      if (!attempt) console.warn(`dashboard-header: sports not loaded (${err?.message ?? err}); dashboard-header.sports.js goes next to dashboard-header.js`);
+      if (!attempt) console.warn(`dashboard-header: dashboard-header.sports.js could not be loaded or run (${err?.message ?? err}); it goes next to dashboard-header.js, in the same version`);
       setTimeout(() => ask(attempt + 1), DH_RETRY[Math.min(attempt, DH_RETRY.length - 1)] * 1000);
     });
   };
