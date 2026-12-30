@@ -153,7 +153,16 @@ test("motorsport: the panel is yellow behind a safety car, virtual or not", () =
   const { draw } = online();
   const panel = (flag) => /<rect x="855" y="21"[^>]* fill="([^"]+)"/.exec(draw("motorsport", { variant: "race", flag }))[1];
   assert.equal(panel("CLEAR"), "#22a45d");
-  for (const flag of ["YELLOW", "SC", "VSC"]) assert.equal(panel(flag), "#f6c915", flag);
+  for (const flag of ["YELLOW", "DOUBLE YELLOW", "SC", "VSC", "VSC_ENDING"]) assert.equal(panel(flag), "#f6c915", flag);
+});
+
+test("motorcycle: the flag in the color of the track, in capitals or not", () => {
+  const { draw } = online();
+  const flags = (flag) => draw("motorcycle", { flag });
+  assert.notEqual(flags("yellow"), flags("green"));
+  for (const flag of ["YELLOW", "SC", "VSC"]) assert.equal(flags(flag), flags("yellow"), flag);
+  assert.equal(flags("RED"), flags("red"));
+  for (const flag of ["CLEAR", "constructor", undefined]) assert.equal(flags(flag), flags("green"), flag);
 });
 
 test("sports: something moves only while it is live", () => {

@@ -3043,11 +3043,20 @@
   };
   // The app panel (src/panels/app/ha-panel-app.ts): its own small header (phones, sidebar always hidden) and the iframe.
   const findApp = () => findMain()?.shadowRoot?.querySelector("ha-panel-app") || document.querySelector("ha-panel-app");
-  const panelKey = (app) => app?.panel?.url_path || decodeURIComponent(location.pathname.split("/")[1] || "");
+  // A part of the address, decoded; as it is when it cannot be (a lone `%`).
+  const pathPart = (n) => {
+    const part = location.pathname.split("/")[n] || "";
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return part;
+    }
+  };
+  const panelKey = (app) => app?.panel?.url_path || pathPart(1);
   // The view of the address first: it is right as soon as a tab is clicked, while Home Assistant may update its
   // `_curView` only later (a view already shown once is brought back without any DOM change the banner sees).
   const currentViewIndex = (root, views) => {
-    const seg = decodeURIComponent(location.pathname.split("/")[2] || "");
+    const seg = pathPart(2);
     const byPath = seg ? views.findIndex((v, n) => (v.path || String(n)) === seg) : -1;
     if (byPath >= 0) return byPath;
     if (typeof root?._curView === "number") return root._curView;
@@ -3195,7 +3204,7 @@
     entities() {
       const c = this._cfg;
       if (!c) return [];
-      const list = [c.status?.entity, ...deepValues(c.sceneState)];
+      const list = [c.title, c.subtitle, c.status?.text, c.status?.color, c.status?.entity, ...deepValues(c.sceneState)];
       return list.filter((v) => typeof v === "string" && ENTITY_ID.test(v));
     }
 
@@ -3364,13 +3373,13 @@
       const backLabel = hass?.localize?.("ui.common.back") || "Back";
       const menuLabel = hass?.localize?.("ui.sidebar.sidebar_toggle") || "Menu";
       const menu = cfg.subview
-        ? `<button class="menu back" type="button" aria-label="${esc(backLabel)}" title="${esc(backLabel)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg></button>`
+        ? `<button class="menu back" data-k="menu" type="button" aria-label="${esc(backLabel)}" title="${esc(backLabel)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg></button>`
         : showMenu
-        ? `<button class="menu" type="button" aria-label="${esc(menuLabel)}" title="${esc(menuLabel)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg>${menuDot ? '<span class="menu-dot"></span>' : ""}</button>`
+        ? `<button class="menu" data-k="menu" type="button" aria-label="${esc(menuLabel)}" title="${esc(menuLabel)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg>${menuDot ? '<span class="menu-dot"></span>' : ""}</button>`
         : "";
       const identity =
-        `<div class="identity">${menu}<span class="badge" style="color:${esc(accent)}">${this._icon(cfg.icon, 22)}</span>` +
-        `<span class="names"><span class="title">${esc(title)}</span>${subtitle ? `<span class="sub">${esc(subtitle)}</span>` : ""}</span></div>`;
+        `<div class="identity">${menu}<span class="badge" data-k="badge" style="color:${esc(accent)}">${this._icon(cfg.icon, 22)}</span>` +
+        `<span class="names" data-k="names"><span class="title">${esc(title)}</span>${subtitle ? `<span class="sub">${esc(subtitle)}</span>` : ""}</span></div>`;
 
       const body = compact
         ? `<div class="bar compact">${holder}${identity}${showTabs && !narrow ? `<nav class="pills" aria-label="${esc(views)}">${tabHtml}</nav>` : ""}${pill}</div>` +
@@ -3384,6 +3393,7 @@
       // Redrawn only when something shows differently: running animations and the tab row's scroll are kept.
       if (html !== this._html) {
         this._html = html;
+        this._keepTabRow();
         rcMorph(this.shadowRoot, html);
         for (const a of this.shadowRoot.querySelectorAll("a.tab")) {
           rcOn(a, "click", (ev) => {
@@ -3453,6 +3463,16 @@
       if (changed || !this._watched || root.shadowRoot?.querySelector(".toolbar .action-items") !== this._watched) this._measureActions();
     }
 
+    // Folding and unfolding write another row: the one scrolled by hand is found again where it was.
+    _keepTabRow() {
+      const nav = this.shadowRoot.querySelector("nav");
+      const seen = this._shown;
+      if (!nav || seen?.nav !== nav) return;
+      this._rows ??= new Map();
+      if (seen.left !== nav.scrollLeft) this._rows.set(nav.className, { path: seen.path, left: nav.scrollLeft });
+      else this._rows.delete(nav.className);
+    }
+
     // The current tab in sight in a scrolling tab row (without scrolling the page): when the tab or the row changes, and
     // not once the row has been scrolled by hand, looking for another tab.
     _showActiveTab() {
@@ -3462,6 +3482,13 @@
       const path = act.dataset.path;
       const seen = this._shown;
       if (seen && seen.nav === nav && seen.path === path && seen.left !== nav.scrollLeft) return;
+      const kept = seen?.nav !== nav && this._rows?.get(nav.className);
+      if (kept && kept.path === path) {
+        nav.scrollLeft = kept.left;
+        // (no position is this one: the row still counts as scrolled by hand)
+        this._shown = { nav, path, left: Number.NaN };
+        return;
+      }
       const row = nav.getBoundingClientRect();
       const tab = act.getBoundingClientRect();
       const start = row.left + nav.clientLeft;

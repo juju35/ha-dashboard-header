@@ -217,6 +217,9 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       const h = (q) => Math.sin(q * 1.05) * 2.2;
       return `<path d="M${i * s + 1} ${(j * s + h(i)).toFixed(1)}L${(i + 1) * s + 1} ${(j * s + h(i + 1)).toFixed(1)}V${((j + 1) * s + h(i + 1)).toFixed(1)}L${i * s + 1} ${((j + 1) * s + h(i)).toFixed(1)}Z" fill="${(i + j) % 2 ? "#f7f8fa" : "#16181d"}"/>`;
     }).join("") + "</g></g>";
+  // The flag of the track as its sensor says it: `YELLOW`, `DOUBLE YELLOW`, `VSC_ENDING`… Green for anything else.
+  const FLAGS = new Map([["green", "#22a45d"], ["yellow", "#f6c915"], ["sc", "#f6c915"], ["vsc", "#f6c915"], ["red", "#e23b32"], ["blue", "#2f6fe0"], ["white", "#f7f8fa"]]);
+  const trackFlag = (v) => FLAGS.get(String(v ?? "").toLowerCase().split(/[^a-z]+/).find((word) => FLAGS.has(word)) ?? "green");
   const kerbs = (y, h, w = 14) => Array.from({ length: Math.ceil(1600 / w) }, (_, i) => `<rect x="${i * w}" y="${y}" width="${w}" height="${h}" fill="${i % 2 ? "#d8362d" : "#f4f5f7"}"/>`).join("");
   const track = (c) => {
     const n = c.stars;
@@ -390,7 +393,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
         }
         if (v === "race") {
           const smoke = (x, y) => [0, 1, 2, 3].map((i) => `<path d="M${x + i * 7} ${y - 3 - i * 5}h${34 - i * 5}" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="${(mode === "dark" ? 0.32 : 0.75) - i * 0.06}"/>`).join("");
-          const flag = { green: "#22a45d", yellow: "#f6c915", red: "#e23b32", blue: "#2f6fe0", white: "#f7f8fa", sc: "#f6c915", vsc: "#f6c915" }[String(st.flag || "green").toLowerCase()] || "#22a45d";
+          const flag = trackFlag(st.flag);
           return stars(c, [[700, 14, 1.1], [820, 22, 1], [960, 10, 1.3], [1270, 14, 1]]) + sun(c, narrow, 760, 24, 11) + cloudBank(842, 20, .8) + cloudBank(1200, 14, .9) +
             hills(c, "M0 74 Q175 60 350 68 T700 56 T1050 58 T1400 50 V90 H0z") +
             [724, 744, 768, 1240, 1262, 1288, 1326].map((x, i) => `<path d="M${x} 62V44" stroke="#5a3c22" stroke-width="2"/><ellipse cx="${x}" cy="${44 - (i % 3)}" rx="${9 + (i % 3) * 2}" ry="${11 + (i % 2) * 3}" fill="url(#dh-leaf)"/>`).join("") +
@@ -727,7 +730,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
       draw: (c, st, _p, mode, _h, _v, narrow) => {
         const n = mode === "dark";
         const ride = (x, k, paint, trim, num, helmet) => `<g transform="translate(${x} 84) scale(${k})">${drawing(c, `moto-${num}`, {}, () => plainMoto(paint, trim, helmet))}</g>`;
-        const flag = { green: "#22a45d", yellow: "#f6c915", red: "#e23b32" }[String(st.flag || "green")] || "#22a45d";
+        const flag = trackFlag(st.flag);
         return stars(c, [[700, 14, 1.1], [820, 22, 1]]) + sun(c, narrow, 756, 24, 11) + cloudBank(842, 18, .85) + cloudBank(1130, 12, .8) +
           hills(c, "M0 74 Q175 60 350 68 T700 58 T1050 52 T1400 46 V90 H0z") + tree(c, 852, 50, 13) + tree(c, 1330, 40, 15) +
           grandstand(c, 1066, 230, ["#d8362d", "#f4c430", "#2459bd", "#f4f5f7", "#22a45d"], { top: 18, rows: 4 }) + catchFence(c, 40, 62) +
