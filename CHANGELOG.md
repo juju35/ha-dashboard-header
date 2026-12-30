@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.3 - 2026-12-30
+
+### Fixes
+- **Motorsport, the grid** (#79): the chequered flag no longer hides the face of the marshal who waves it.
+- **Motorsport, the race**: `flag` knows the virtual safety car (`vsc`), in yellow like the safety car; it was shown green.
+
 ## 2.8.2 - 2026-12-30
 
 ### Fixes

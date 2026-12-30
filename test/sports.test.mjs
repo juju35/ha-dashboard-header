@@ -144,6 +144,18 @@ test("motorsport: the grid before the race, the race while it is on, or the vari
   assert.equal(view({ variant: "pit" }), "pit");
 });
 
+test("motorsport: the marshal waves the flag away from his face", () => {
+  const { draw } = online();
+  assert.match(draw("motorsport"), /translate\(955 32\)"><path d="M0 0V44"/);
+});
+
+test("motorsport: the panel is yellow behind a safety car, virtual or not", () => {
+  const { draw } = online();
+  const panel = (flag) => /<rect x="855" y="21"[^>]* fill="([^"]+)"/.exec(draw("motorsport", { variant: "race", flag }))[1];
+  assert.equal(panel("CLEAR"), "#22a45d");
+  for (const flag of ["YELLOW", "SC", "VSC"]) assert.equal(panel(flag), "#f6c915", flag);
+});
+
 test("sports: something moves only while it is live", () => {
   const { draw } = online();
   const moves = /class="(cheer|hop|rumble|bob)/;
