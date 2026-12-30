@@ -24,7 +24,7 @@ const keep = (fresh, name) => {
   console.log(`screenshots/${name}`);
 };
 // The pictures of the sports are given beforehand: injected as content, the header has no address to load them from.
-const bundle = `${readFileSync(`${root}dist/dashboard-header.sports.js`, "utf8").replace("export default ", "window.__DH_SPORTS__ = ")}${readFileSync(`${root}dist/dashboard-header.js`, "utf8")}`;
+const bundle = `${readFileSync(`${root}dist/dashboard-header.sports.js`, "utf8").replace(/export default\b\s*/, "window.__DH_SPORTS__ = ")}${readFileSync(`${root}dist/dashboard-header.js`, "utf8")}`;
 const pageErrors = [];
 
 // The ha-neutral theme's colors.
@@ -222,7 +222,7 @@ const carsDrawn = async (expected) => {
     const found = [];
     const walk = (root) => {
       for (const el of root.querySelectorAll("*")) {
-        if (el.localName === "image" && !el.classList.contains("person") && /vehicle-images@|^blob:/.test(el.getAttribute("href"))) found.push(el);
+        if (el.localName === "image" && !el.classList.contains("person") && /vehicle-images@|^data:/.test(el.getAttribute("href"))) found.push(el);
         if (el.shadowRoot) walk(el.shadowRoot);
       }
     };

@@ -17,7 +17,6 @@ const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 const online = (answer = async (scene) => sheet(scene)) => {
   const asked = [];
   const later = [];
-  const pictures = [];
   const dh = load({
     extra: {
       setTimeout: (fn, ms) => later.push({ fn, ms }),
@@ -26,13 +25,11 @@ const online = (answer = async (scene) => sheet(scene)) => {
         const text = await answer(/sports\/(\w+)\.svg$/.exec(url)?.[1]);
         return { ok: text != null, status: 404, text: async () => text };
       },
-      Blob: class { constructor(parts) { this.text = parts[0]; } },
-      URL: { createObjectURL: (blob) => `blob:${pictures.push(blob.text) - 1}` },
     },
   });
   later.length = 0;
   const draw = (scene, st = {}, mode = "light", narrow = false) => dh.SCENES[scene].draw(mode === "dark" ? night : sky, st, dh.PALETTE[mode], mode, undefined, (v) => v, narrow);
-  return { dh, asked, later, pictures, draw };
+  return { dh, asked, later, draw };
 };
 const people = (svg) => (svg.match(/<image class="person"/g) || []).length;
 
@@ -107,10 +104,10 @@ test("sports: nobody while the people load, plain ones after 2 s or a failure, t
 test("sports: the players wear the colors given, pulled toward the blue of the sky at night", async () => {
   // (a copy of its own each time: a person already drawn in these colors is not drawn again)
   const wearing = async (st, mode) => {
-    const { draw, pictures } = online();
+    const { draw } = online();
     draw("soccer", st, mode);
     await settle();
-    draw("soccer", st, mode);
+    const pictures = Array.from(draw("soccer", st, mode).matchAll(/<image class="person" href="data:image\/svg\+xml,([^"]*)"/g), (m) => decodeURIComponent(m[1]));
     return pictures.join("").replace(/ data-\w+="[^"]*"/g, "");
   };
   const usual = await wearing({});
@@ -232,4 +229,29 @@ test("sports: a banner that fails to draw stops neither the others nor asks for 
   assert.equal(asked.length, 1);
   assert.equal(later.length, 0);
   assert.deepEqual(errors, ["dashboard-header: a sport could not be drawn"]);
+});
+
+test("sports: standings of sensors that are unavailable or missing show nobody, a blank row keeps its place", () => {
+  const { draw } = online();
+  const texts = (svg) => [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  const grid = draw("motorsport");
+  for (const name of ["unavailable", "unknown", "", "sensor.f1_top_three_p1"]) {
+    const row = { name, color: "#1f4fc4" };
+    assert.equal(draw("motorsport", { standings: [row, row, row] }), grid, name);
+  }
+  const race = texts(draw("motorsport", { standings: [{ name: "AAA" }, { name: "unavailable" }, { name: "CCC" }, { name: "unknown" }] }));
+  const from = race.indexOf("AAA");
+  assert.deepEqual(race.slice(from - 1).filter((x) => /^([1-5]|[A-C]{3})$/.test(x)), ["1", "AAA", "2", "3", "CCC"]);
+  for (const st of [{ score: "sensor.gone", clock: "sensor.gone" }, { home: "sensor.gone" }])
+    for (const scene of ["soccer", "judo", "esports", "tennis"]) assert.ok(!texts(draw(scene, st)).some((x) => /sensor/.test(x)), scene);
+});
+
+test("sports: a person is a picture that holds itself whole, written once as the rest of the scenery", async () => {
+  const { draw } = online();
+  draw("soccer");
+  await settle();
+  const written = [];
+  const part = (svg) => `<g data-part="${written.push(svg)}"></g>`;
+  assert.equal(people(draw("soccer", { part })), 0);
+  assert.ok(written.filter((svg) => svg.startsWith('<image class="person" href="data:image/svg+xml,%3Csvg')).length > 3);
 });

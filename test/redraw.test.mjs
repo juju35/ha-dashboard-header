@@ -50,8 +50,6 @@ test("no value breaks a scene, nor gets out of its text", async () => {
     extra: {
       setTimeout: () => 0,
       fetch: async (url) => ({ ok: true, text: async () => (/sports\/(\w+)\.svg$/.test(url) ? readFileSync(new URL(`../sports/${/(\w+)\.svg$/.exec(url)[1]}.svg`, import.meta.url), "utf8") : '<svg data-paint="a1a5ab"/>') }),
-      Blob: class {},
-      URL: { createObjectURL: () => "blob:x" },
     },
   });
   // The cars and the people first: their decoration is drawn only once they are there.

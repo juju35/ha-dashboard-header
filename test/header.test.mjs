@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
@@ -149,7 +150,6 @@ test("a car of the catalogue in the cars scene and in the garage, the drawn car 
         return { ok: true, text: async () => '<svg data-paint="a1a5ab"/>' };
       },
       Blob: class {},
-      URL: { createObjectURL: () => "blob:car" },
     },
   });
   later.length = 0;
@@ -178,7 +178,7 @@ test("a car of the catalogue in the cars scene and in the garage, the drawn car 
   assert.equal(garage(painted), drawn, "it stays while the drawing is asked again");
   await settle();
   assert.equal(redrawn, 2);
-  assert.match(garage(painted), /<image href="blob:car"/);
+  assert.match(garage(painted), /<image href="data:image\/svg\+xml,%3Csvg[^"<> ]*/);
 });
 
 test("cars scene layouts: driveway leaves an away car's spot empty, station puts the low car at the pump", () => {
@@ -1039,4 +1039,50 @@ test("sun rays are only visible during daylight and follow the weather", () => {
     assert.doesNotMatch(draw("light", "rainy"), /dh-sun/);
     assert.doesNotMatch(draw("dark", "clear-night"), /#ffb512/);
   }
+});
+
+test("leaving the dashboards: the entities are no longer followed, the banner is let go", async () => {
+  let stopped = 0;
+  const conn = { subscribeMessage: () => Promise.resolve(() => { stopped += 1; }) };
+  const d = load({ extra: { setTimeout: () => 0 } });
+  const banner = { hass: { connection: conn }, entities: () => ["sensor.a"], isConnected: true };
+  d.state.banner = banner;
+  d.state.root = { style: { removeProperty() {} } };
+  d.watchStates(banner);
+  d.sync(); // no dashboard on the page any more
+  await new Promise((resolve) => { setImmediate(resolve); });
+  assert.equal(stopped, 1);
+  assert.equal(d.state.banner, null);
+  assert.equal(d.state.unsubEvents, null);
+  // Back on it, they are followed again.
+  d.watchStates(banner);
+  assert.ok(d.state.unsubEvents);
+});
+
+test("tab row: the active tab in sight, but a row scrolled by hand stays there until the tab changes", () => {
+  const d = load();
+  const b = new d.Banner();
+  // The row starts 300 px in the bar, after the title; tabs of 100 px in a row of 250 px.
+  const nav = { scrollLeft: 0, clientLeft: 0, clientWidth: 250, getBoundingClientRect: () => ({ left: 300 }), querySelector: () => tab };
+  let n = 1;
+  const tab = { dataset: {}, getBoundingClientRect: () => ({ left: 300 + n * 100 - nav.scrollLeft, right: 400 + n * 100 - nav.scrollLeft }) };
+  const show = (i) => { n = i; tab.dataset.path = String(i); b._showActiveTab(); return nav.scrollLeft; };
+  b.shadowRoot.querySelector = () => nav;
+  assert.equal(show(1), 0);
+  assert.equal(show(4), 384);
+  nav.scrollLeft = 40;
+  assert.equal(show(4), 40);
+});
+
+test("released files: the version is read from the first line and the sports are found, shortened names or not", async () => {
+  const { transformSync } = await import("esbuild");
+  const { source, sports: factory } = await import("./source.mjs");
+  const build = readFileSync(new URL("../scripts/build.mjs", import.meta.url), "utf8");
+  const first = /`(\/\*! ha-dashboard-header v)\$\{pkg\.version\}( — [^`\\]*)\\n\$\{bundle/.exec(build);
+  const small = (code) => transformSync(code, { minify: true, charset: "utf8", legalComments: "inline" }).code;
+  const asked = /const served = \/(.+)\/\.exec/.exec(source)[1];
+  assert.equal(new RegExp(asked).exec(small(`${first[1]}9.8.7${first[2]}\n${source}`))[1], "9.8.7");
+  const shots = readFileSync(new URL("../scripts/screenshots.mjs", import.meta.url), "utf8");
+  const given = new RegExp(/\.replace\(\/(export default.+?)\/, "window\.__DH_SPORTS__/.exec(shots)[1]);
+  assert.doesNotMatch(small(`export default ${factory};`).replace(given, "x = "), /export default/);
 });

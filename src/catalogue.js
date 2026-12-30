@@ -26,6 +26,27 @@ export const dhPaint = (paint) => {
 // The file of a car, null for anything but a plain id.
 export const dhCarFile = (car) => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(car ?? "")) ? `${DH_CATALOGUE}cars/${car}.svg` : null);
 
+// A drawing as an address that holds it whole. (A `blob:` one is forgotten when Safari restarts its network process: its
+// broken-picture sign, a question mark, took the place of the drawing the next time it was shown.)
+export const dhDataUrl = (svg) => `data:image/svg+xml,${encodeURIComponent(svg).replace(/%(20|2C|2F|3A|3B|3D)/g, decodeURIComponent)}`;
+// The entry of a map, made its most recent one; and the oldest ones left out, over `max` (`kept`: never those).
+const dhRecent = (map, key) => {
+  const hit = map.get(key);
+  if (hit !== undefined) {
+    map.delete(key);
+    map.set(key, hit);
+  }
+  return hit;
+};
+const dhTrim = (map, max, kept = () => false) => {
+  for (const [key, hit] of map) {
+    if (map.size <= max) return;
+    if (!kept(hit)) map.delete(key);
+  }
+};
+const DH_MOST_CARS = 24;
+const DH_MOST_PEOPLE = 60;
+
 // By car and paint: { url } once the drawing is there, else { fails, waiters }.
 export const dhDrawings = new Map();
 export const DH_RETRY = [2, 5, 15, 30, 60, 300];
@@ -40,7 +61,7 @@ const dhAsk = (key, file, hex) => {
   const load = hex
     ? fetch(file)
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
-        .then((svg) => URL.createObjectURL(new Blob([dhInPaint(svg, hex)], { type: "image/svg+xml" })))
+        .then((svg) => dhDataUrl(dhInPaint(svg, hex)))
     : new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(file);
@@ -50,6 +71,7 @@ const dhAsk = (key, file, hex) => {
   load.then(
     (url) => {
       dhDrawings.set(key, { url });
+      dhTrim(dhDrawings, DH_MOST_CARS, (hit) => hit.waiters);
       for (const redraw of waiters) redraw();
     },
     () => {
@@ -68,7 +90,7 @@ export const dhDrawing = (car, paint, redraw) => {
   const hex = dhPaint(paint);
   if (!file) return undefined;
   const key = `${car}/${hex || ""}`;
-  let hit = dhDrawings.get(key);
+  let hit = dhRecent(dhDrawings, key);
   if (hit?.url) return hit.url;
   if (!hit) {
     // In its own paint, the browser loads the file itself (dhCarFailed is told when it cannot).
@@ -103,13 +125,14 @@ export const dhWatchCars = (root, redraw) => {
 };
 
 // A car of the catalogue in a scene: `w` wide, centred on `cx`, its wheels on `y`. "" while it loads, undefined when
-// the car drawn here has to be shown.
-export const dhCarImage = ({ car, paint, redraw, night }, cx, y, w) => {
+// the car drawn here has to be shown. `part`: writes a piece of a scene once (a painted car is a long address).
+export const dhCarImage = ({ car, paint, redraw, night, part }, cx, y, w) => {
   const url = dhDrawing(car, paint, redraw);
   if (url === undefined) return undefined;
   if (!url) return "";
   const h = w * 0.46;
-  return `<image href="${url}" x="${(cx - w / 2).toFixed(1)}" y="${(y - h + w * 0.005).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMax meet"${night ? ' style="filter:brightness(.8)"' : ""}/>`;
+  const image = `<image href="${url}" x="${(cx - w / 2).toFixed(1)}" y="${(y - h + w * 0.005).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMax meet"${night ? ' style="filter:brightness(.8)"' : ""}/>`;
+  return part && url.startsWith("data:") ? part(image) : image;
 };
 
 // ── The people of the sports scenes: sports/<scene>.svg of this repository, at the tag of this version ─────
@@ -190,10 +213,12 @@ export const dhCast = (scene, redraw, night) => (id, colors) => {
   const svg = people.get(id);
   if (!svg) return undefined;
   const key = JSON.stringify([scene, id, night, colors]);
-  if (!dhPeople.has(key)) {
+  let person = dhRecent(dhPeople, key);
+  if (!person) {
     const [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)[1].split(" ");
-    const url = URL.createObjectURL(new Blob([dhDressed(svg, colors, night)], { type: "image/svg+xml" }));
-    dhPeople.set(key, `<image class="person" href="${url}" x="${x}" y="${y}" width="${w}" height="${h}"/>`);
+    person = `<image class="person" href="${dhDataUrl(dhDressed(svg, colors, night))}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+    dhPeople.set(key, person);
+    dhTrim(dhPeople, DH_MOST_PEOPLE);
   }
-  return dhPeople.get(key);
+  return person;
 };

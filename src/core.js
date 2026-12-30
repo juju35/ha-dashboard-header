@@ -30,7 +30,8 @@
     fetch(own.href, { cache: "no-cache", credentials: "same-origin" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((text) => {
-        const served = /\bVERSION = "(\d[^"]*)"/.exec(text)?.[1];
+        // (the first line of the file, written by scripts/build.mjs: the names in the code are shortened)
+        const served = /ha-dashboard-header v(\d[\w.-]*)/.exec(text)?.[1];
         if (served && served !== VERSION) console.info(`dashboard-header: ${served} is installed, reload the page to run it`);
       })
       .catch(() => {});
@@ -1495,7 +1496,7 @@
             ? "station"
             : "road";
         const car = (k, x, y = 20) =>
-          dhCarImage({ ...cars[k], redraw: st.redraw }, x + 62, y + 63, 120) ??
+          dhCarImage({ ...cars[k], redraw: st.redraw, part: st.part }, x + 62, y + 63, 120) ??
           (cars[k].img
             ? `<image href="${esc(cars[k].img)}" x="${x}" y="${y}" width="124" height="66" preserveAspectRatio="xMidYMax meet"/>`
             : dhCityCar(x + 16, y + 59, 92));
@@ -1958,7 +1959,7 @@
           `<rect x="968" y="56" width="84" height="5" rx="1" fill="url(#dh-wood)"/><path d="M972 61 V78 M1048 61 V78" stroke="${c.wood}" stroke-width="3"/>` +
           `<rect x="978" y="64" width="20" height="12" rx="1.5" fill="${p.red}" opacity="0.85"/><rect x="1020" y="48" width="14" height="8" rx="1.5" fill="url(#dh-line)"/>` +
           (car
-            ? (dhCarImage({ car: st.model, paint: st.paint, redraw: st.redraw }, 1126, 80, 120) ?? dhCityCar(1076, 79, 92))
+            ? (dhCarImage({ car: st.model, paint: st.paint, redraw: st.redraw, part: st.part }, 1126, 80, 120) ?? dhCityCar(1076, 79, 92))
             : `<rect x="1084" y="74" width="84" height="5" rx="2" fill="none" stroke="${c.line}" stroke-width="1.2" stroke-dasharray="5 4"/>`) +
           `<rect x="1206" y="14" width="96" height="66" fill="url(#dh-rack)"/>` +
           `<rect x="1212" y="18" width="84" height="62" fill="${mode === "dark" ? "#16223a" : "#bcdcf5"}"/>` +
@@ -3081,8 +3082,11 @@
     // (the shared paints are gathered from the scene's text: a piece that uses some stays in it)
     if (svg.includes("url(#dh-")) return svg;
     let id = sceneryIds.get(svg);
-    if (!id) {
-      // (the oldest one goes: colors that change all the time must not pile up)
+    if (id) {
+      sceneryIds.delete(svg);
+      sceneryIds.set(svg, id);
+    } else {
+      // (the one unused for the longest goes: colors that change all the time must not pile up)
       if (sceneryIds.size >= 60) {
         const [oldest, itsId] = sceneryIds.entries().next().value;
         sceneryIds.delete(oldest);
@@ -3101,7 +3105,8 @@
   class DashboardHeaderBanner extends HTMLElement {
     constructor() {
       super();
-      this.attachShadow({ mode: "open" });
+      // The style sheet is written once; the drawings leave it where it is.
+      this.attachShadow({ mode: "open" }).innerHTML = `<style data-rc-own>${BANNER_CSS}</style>`;
       // One drawing per frame, however many templates, states and pictures come in at once; none while the page is hidden.
       this._redraw = () => {
         if (this._frame) return;
@@ -3318,6 +3323,12 @@
           const u = hass?.states?.[v]?.attributes?.unit_of_measurement;
           if (u) st.units[k] = u;
         }
+      // The scene is drawn apart from the rest: a subtitle that ticks does not have it parsed again, and once folded it stays
+      // there, hidden, for when the page comes back to its top.
+      const holder =
+        scene && cfg.mode !== "compact"
+          ? `<svg class="scene" data-part="scene" viewBox="0 ${this.tall ? BAND - TALL : 0} ${narrow ? 1250 + this.insetRight() : 1600} ${this.tall ? TALL : BAND}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"></svg>`
+          : "";
       const bandBg = scene ? (scene.band ? scene.band(mode) : c[scene.bg]) : c.sky;
       const views = t(hass, "views");
 
@@ -3362,23 +3373,18 @@
         `<span class="names"><span class="title">${esc(title)}</span>${subtitle ? `<span class="sub">${esc(subtitle)}</span>` : ""}</span></div>`;
 
       const body = compact
-        ? `<div class="bar compact">${identity}${showTabs && !narrow ? `<nav class="pills" aria-label="${esc(views)}">${tabHtml}</nav>` : ""}${pill}</div>` +
+        ? `<div class="bar compact">${holder}${identity}${showTabs && !narrow ? `<nav class="pills" aria-label="${esc(views)}">${tabHtml}</nav>` : ""}${pill}</div>` +
           // On a phone the pills get their own scrolling row under the bar.
           (showTabs && narrow ? `<nav class="pills row" aria-label="${esc(views)}">${tabHtml}</nav>` : "")
         : `<div class="bar band" style="background:${esc(bandBg)}">` +
-          (scene ? `<svg class="scene" viewBox="0 ${this.tall ? BAND - TALL : 0} ${narrow ? 1250 + this.insetRight() : 1600} ${this.tall ? TALL : BAND}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${lowered(this.tall && !scene.phone, scene.draw(c, st, p, mode, hass, (x) => this.value(x), narrow))}</svg>` : "") +
-          `${identity}${pill}</div>` +
+          `${holder}${identity}${pill}</div>` +
           (showTabs ? `<nav class="tabs" aria-label="${esc(views)}">${tabHtml}</nav>` : "");
 
-      const html = `<style>${BANNER_CSS}</style><div class="dh ${mode}${narrow ? " narrow" : ""}${this.tall ? " tall" : ""}${compact ? " is-compact" : ""}${this._collapsed ? " collapsed" : ""}" style="--accent:${esc(accent)};--text:${c.text};--sub:${c.sub};--glass:${c.glass}">${body}</div>`;
+      const html = `<div class="dh ${mode}${narrow ? " narrow" : ""}${this.tall ? " tall" : ""}${compact ? " is-compact" : ""}${this._collapsed ? " collapsed" : ""}" style="--accent:${esc(accent)};--text:${c.text};--sub:${c.sub};--glass:${c.glass}">${body}</div>`;
       // Redrawn only when something shows differently: running animations and the tab row's scroll are kept.
-      const drawn = html !== this._html;
-      if (drawn) {
+      if (html !== this._html) {
         this._html = html;
         rcMorph(this.shadowRoot, html);
-        // The new pieces of scenery are written (a grandstand holds its public: a second pass).
-        for (let pass = 0; pass < 2; pass += 1)
-          for (const el of this.shadowRoot.querySelectorAll?.("[data-part]:empty") || []) el.innerHTML = sceneryOf(el.getAttribute("data-part"));
         for (const a of this.shadowRoot.querySelectorAll("a.tab")) {
           rcOn(a, "click", (ev) => {
             if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
@@ -3408,12 +3414,20 @@
         }
         // Back: Home Assistant's own arrow does it (back_path, the history, or the dashboard's first view).
         rcOn(this.shadowRoot.querySelector("button.back"), "click", () => this._goBack());
-        // The current tab in sight in a scrolling tab row (without scrolling the page).
-        const nav = this.shadowRoot.querySelector("nav");
-        const act = nav?.querySelector(".tab.active");
-        if (nav && act) {
-          const l = act.offsetLeft;
-          if (l < nav.scrollLeft || l + act.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = Math.max(0, l - 16);
+        this._showActiveTab();
+      }
+      const svg = compact ? null : this.shadowRoot.querySelector("svg.scene");
+      if (svg) {
+        const drawing = lowered(this.tall && !scene.phone, scene.draw(c, st, p, mode, hass, (x) => this.value(x), narrow));
+        if (svg.dhDrawn !== drawing) {
+          svg.dhDrawn = drawing;
+          rcMorphSvg(svg, drawing);
+          // The new pieces of scenery are written (a grandstand holds its public: another pass).
+          for (let pass = 0; pass < 4; pass += 1) {
+            const pieces = svg.querySelectorAll("[data-part]:empty");
+            if (!pieces.length) break;
+            for (const el of pieces) el.innerHTML = sceneryOf(el.getAttribute("data-part"));
+          }
         }
       }
 
@@ -3436,19 +3450,36 @@
         root.style.setProperty(name, value);
         changed = true;
       }
-      if (changed || drawn || root.shadowRoot?.querySelector(".toolbar .action-items") !== this._watched) this._measureActions();
+      if (changed || !this._watched || root.shadowRoot?.querySelector(".toolbar .action-items") !== this._watched) this._measureActions();
+    }
+
+    // The current tab in sight in a scrolling tab row (without scrolling the page): when the tab or the row changes, and
+    // not once the row has been scrolled by hand, looking for another tab.
+    _showActiveTab() {
+      const nav = this.shadowRoot.querySelector("nav");
+      const act = nav?.querySelector(".tab.active");
+      if (!act) return;
+      const path = act.dataset.path;
+      const seen = this._shown;
+      if (seen && seen.nav === nav && seen.path === path && seen.left !== nav.scrollLeft) return;
+      const row = nav.getBoundingClientRect();
+      const tab = act.getBoundingClientRect();
+      const start = row.left + nav.clientLeft;
+      if (tab.left < start || tab.right > start + nav.clientWidth) nav.scrollLeft += tab.left - start - 16;
+      this._shown = { nav, path, left: nav.scrollLeft };
     }
 
     // Room left for the native buttons (search, Assist, menu) at the right. Measured again whenever that row changes
     // width: Home Assistant adds some of its buttons after the page is drawn (a measure taken before let the status
     // pill run under them).
     _measureActions() {
-      const bar = this.shadowRoot.querySelector(".bar");
       const tb = this._root?.shadowRoot?.querySelector(".toolbar");
-      if (!bar || !tb) return;
+      if (!tb) return;
       const actions = tb.querySelector(".action-items");
       const right = actions ? actions.getBoundingClientRect().width : 0;
-      bar.style.setProperty("--right", `${Math.ceil(right) + 16}px`);
+      // (on the banner itself: a redraw of the bar leaves it there)
+      const room = `${Math.ceil(right) + 16}px`;
+      if (this.style && this.style.getPropertyValue("--right") !== room) this.style.setProperty("--right", room);
       if (actions !== this._watched && typeof ResizeObserver === "function") {
         this._actionsObserver ??= new ResizeObserver(() => this._measureActions());
         this._actionsObserver.disconnect();
@@ -3459,6 +3490,21 @@
 
   }
 
+  // The loops of the scenes move twelve times a second, with their own easing: Safari paints the whole band again at each
+  // step of anything that moves in it, two to three times less work than at every frame. `seconds`: the time from one
+  // keyframe to the next. A browser without linear() keeps them smooth.
+  const inSteps = (seconds) => Math.max(3, Math.round(seconds * 12));
+  const eased = (seconds) => {
+    const n = inSteps(seconds);
+    const at = (i) => Number(((100 * i) / n).toFixed(1));
+    return `linear(${Array.from({ length: n }, (_, i) => `${Number(((1 - Math.cos((Math.PI * i) / (n - 1))) / 2).toFixed(3))} ${at(i)}% ${at(i + 1)}%`).join(",")})`;
+  };
+  const STEPPED_CSS =
+    Object.entries({ ".cheer": 0.7, ".hop": 0.9, ".flap": 1.4, ".sweep": 1.8, ".bob": 2.4, ".sway": 3, ".progress": 3, ".twinkle": 3.2, ".pulse": 0.8, ".drift, .robot-away": 6, ".drift.slow": 8 })
+      .map(([rule, seconds]) => `${rule} { animation-timing-function: ${eased(seconds)}; }`).join("\n") +
+    Object.entries({ ".spin": 1.4, ".flow": 0.9, ".ripple": 1.6, ".rain path": 0.45, ".snowfall circle": 1.2 })
+      .map(([rule, seconds]) => `${rule} { animation-timing-function: steps(${inSteps(seconds)}); }`).join("\n");
+
   const BANNER_CSS = `
     :host { display: block; }
     .dh { font-family: inherit; color: var(--primary-text-color); }
@@ -3468,6 +3514,7 @@
     .band { height: ${BAND}px; overflow: hidden; padding-bottom: 4px; color: var(--text); }
     .tall .band { height: ${TALL}px; padding-bottom: ${TALL - 70}px; }
     .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .is-compact .scene { display: none; }
     .identity { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; flex: 0 1 auto; }
     .badge { width: 40px; height: 40px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
       background: var(--glass); }
@@ -3622,6 +3669,7 @@
     @keyframes ap-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
     @media (prefers-reduced-motion: reduce) { .ap *, .ap .ap-sparkles path { animation: none !important; } .ap-run .ap-floor { opacity: 0.55; } }
     @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy > g, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep, .cheer, .hop, .rumble, .bob { animation: none; } }
+    ${STEPPED_CSS}
   `;
 
   if (!customElements.get(TAG)) customElements.define(TAG, DashboardHeaderBanner);
@@ -3637,8 +3685,16 @@
     iframe { padding-top: 0 !important; height: calc(100% - var(--dh-h, 0px) - var(--safe-area-inset-top, 0px)) !important; }
   `;
 
+  // The banner has left the page: its entities are no longer followed, and nothing keeps its dashboard in memory.
+  const release = () => {
+    state.unsubEvents?.then?.((u) => u?.())?.catch?.(() => {});
+    state.unsubEvents = null;
+    state.watchKey = null;
+    state.banner = null;
+  };
   const deactivate = (root) => {
     if (!root) return;
+    if (state.banner) release();
     root.shadowRoot?.getElementById(STYLE_ID)?.remove();
     root.shadowRoot?.querySelector(TAG)?.remove();
     for (const v of ["--header-height", "--dh-h", "--dh-bar-h", "--dh-text", "--dh-btn-bg", "--dh-btn-border", "--dh-top-bg"]) root.style.removeProperty(v);
@@ -3678,8 +3734,9 @@
   // Safari sometimes keeps a dashboard laid out for the width it had before the sidebar took its place, the banner
   // having come in while Home Assistant was still laying out the page: the view and the header then run a sidebar's
   // width past the window (the toolbar's buttons out of sight) until the page is laid out again, as leaving the edit
-  // mode does. A little after the banner comes in, the root's style sheet is put back and a resize sent, so the page
+  // mode does. In Safari and the apps built on it, a little after the banner comes in, the root's style sheet is put back and a resize sent, so the page
   // is laid out again with the sidebar in place.
+  const WEBKIT = typeof navigator === "object" && /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent);
   const relayout = (root) => {
     if (state.root !== root || !root.isConnected) return;
     const style = root.shadowRoot?.getElementById(STYLE_ID);
@@ -3847,12 +3904,12 @@
     if (!banner) {
       banner = document.createElement(TAG);
       header.insertBefore(banner, header.firstChild);
-      for (const ms of [400, 1500]) setTimeout(() => relayout(root), ms);
+      if (WEBKIT) for (const ms of [400, 1500]) setTimeout(() => relayout(root), ms);
     }
     state.banner = banner;
-    if (!cfg.collapse) banner.collapsed = false;
-    else if (window.scrollY > COLLAPSE_AT) banner.collapsed = true;
-    else if (window.scrollY < EXPAND_AT) banner.collapsed = false;
+    // (setup draws: not once more here)
+    if (!cfg.collapse || window.scrollY < EXPAND_AT) banner._collapsed = false;
+    else if (window.scrollY > COLLAPSE_AT) banner._collapsed = true;
     banner.setup(root, cfg);
     watchStates(banner);
   };
