@@ -78,6 +78,7 @@ Not applicable — the header builds on Home Assistant's dashboards, not on an i
   `main` draws its plain people (`plainFigure`). jsDelivr refuses a repository over 50 MB: watch `screenshots/`.
 - A person of a sports scene is named by its pose and its `x` (`kick-1128`), or by `id` once it has moved: keep the names of
   `people.json` in step. A board never shows a value that was not given.
+- `npm run build` ends with `scripts/minify.mjs` (esbuild): what is released and captured is minified, never the sources or what the unit tests read.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
