@@ -104,3 +104,9 @@ export const rcMorph = (el, html) => {
   next.innerHTML = html;
   rcMorphChildren(el, next.content);
 };
+// The same for the content of an <svg>: parsed as such.
+export const rcMorphSvg = (el, html) => {
+  const next = document.createElement("template");
+  next.innerHTML = `<svg>${html}</svg>`;
+  rcMorphChildren(el, next.content.firstChild);
+};

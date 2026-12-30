@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.8.2 - 2026-12-30
+
+### Fixes
+- **Pictures in Safari and the iOS and macOS apps** (#79): the people of the sports scenes and the painted cars could turn into question marks when the header was shown again.
+- **Standings** (#79): sensors that are `unavailable`, `unknown` or missing no longer bring an empty board, nor the race in place of the grid; between two known drivers, the row stays blank. A score, a clock or a name whose entity is missing no longer shows the entity's id.
+- **Tabs**: a tab row scrolled by hand no longer goes back to the active tab each time the header is drawn again, and in the compact bar the active tab is always in sight.
+- Once the dashboards are left, the header stops following its entities and lets go of the last dashboard; the pictures kept for colors that change are limited.
+
+### Performance
+- Unfolding the header at the top of the page no longer builds its scene again, and a subtitle or a status that changes no longer has it read again.
+- The animations move twelve times a second, with the same motion: two to three times less work in Safari.
+- The page is laid out again after the header comes in only in Safari and the apps built on it, which need it.
+- The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster.
+
 ## 2.8.1 - 2026-12-29
 
 ### Performance

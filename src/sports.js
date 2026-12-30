@@ -20,6 +20,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
   };
   // A glow drawn in coordinates of its own (a desk, a cup) is named by its place there: the same for two of them.
   const ownGlow = (key, ...at) => glow(...at).replaceAll("glow-", `glow-${key}-`);
+  const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
   // Moving parts, only during a match, a race…
   const moving = (c, kind, svg) => (c.live ? `<g class="${kind}">${svg}</g>` : svg);
   // A piece of scenery with many nodes: the banner writes it once and leaves it alone afterwards.
@@ -118,8 +119,8 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
   // A drawing of sports/<scene>.svg: `id` names it there, `colors` are the ones it wears. Nothing while it loads, the
   // plain one when it cannot be reached.
   const drawing = (c, id, colors, plain) => {
-    if (c.cast) return c.cast(id, colors) ?? plain();
-    return plain();
+    const person = c.cast?.(id, colors);
+    return person ? part(c, person) : (person ?? plain());
   };
   // A person: `x` and the pose name the drawing (`id` when it has moved since).
   const figure = (c, x, y, k, pose, { shirt, shorts = "#f4f5f7", socks = shirt, shoes = "#1b2433", skin = S1, hair = H2, trousers = false, sleeves = false, number = "", trim = "#ffffff", head = "hair", gloves, flip = 1, extra = "", under = "", style, beard = "", smile = true, vest, collar, id = `${pose}-${Math.round(x)}` } = {}) => {
@@ -253,8 +254,13 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
           Array.from({ length: Math.floor(w / 70) }, (_, i) => `<path d="M${x + 30 + i * 70} ${top - 9}v-8" stroke="${frame}" stroke-width=".9"/><path d="M${x + 30 + i * 70} ${top - 17}q4 -1.6 8 0v4.4q-4 -1.6 -8 0z" fill="${colors[i % colors.length]}"/>`).join("")
         : ""));
   };
-  // The standings: a list of { name, gap, color }, or of names.
-  const ranking = (st) => (Array.isArray(st.standings) ? st.standings : []).filter(given).map((r) => (typeof r === "object" ? r : { name: r }));
+  // The standings: a list of { name, gap, color }, or of names, up to the last one known: a sensor that is unavailable
+  // leaves its row blank between two others (the next one keeps its place), and nobody known is no standings at all.
+  const ranking = (st) => {
+    const rows = (Array.isArray(st.standings) ? st.standings : []).map((r) => (r && typeof r === "object" ? r : { name: r }));
+    while (rows.length && !given(rows.at(-1).name) && !given(rows.at(-1).gap)) rows.pop();
+    return rows;
+  };
   const timingTower = (st, x, y) => {
     const rows = ranking(st).slice(0, 5);
     return led(x, y, 66, 62,
@@ -306,7 +312,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
   // panels of that body, or the `model` and `paint` asked for, bare. The drawn car when there is no internet access.
   const sportsCar = (st, usual, n, cx, y, w, decoration) => {
     const own = given(st.model) && st.model !== usual.model;
-    const picture = dhCarImage({ car: own ? st.model : usual.model, paint: given(st.paint) ? st.paint : own ? undefined : usual.paint, redraw: st.redraw, night: n }, cx, y, w);
+    const picture = dhCarImage({ car: own ? st.model : usual.model, paint: given(st.paint) ? st.paint : own ? undefined : usual.paint, part: st.part, redraw: st.redraw, night: n }, cx, y, w);
     return `<g transform="translate(${2 * cx} 0) scale(-1 1)">${picture ?? dhCityCar(cx, y, w)}</g>${picture && !own ? decoration : ""}`;
   };
   const rallyCar = (c, st, cx, y, w, n) => {
@@ -1140,7 +1146,11 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
   for (const [name, scene] of Object.entries(scenes)) {
     const draw = scene.draw;
     scene.draw = (c, st, p, mode, hass, val, narrow) => {
-      const read = (v) => (/^(unknown|unavailable|none)$/i.test(String(val ? val(v) : v)) ? undefined : val ? val(v) : v);
+      // (an entity id given back as it is: its entity is missing)
+      const read = (v) => {
+        const x = val ? val(v) : v;
+        return /^(unknown|unavailable|none)$/i.test(String(x)) || (typeof x === "string" && x === v && ENTITY_ID.test(x)) ? undefined : x;
+      };
       const seen = Object.fromEntries(Object.entries(st).map(([k, v]) => [k, typeof v === "string" ? read(v) : v]));
       if (Array.isArray(st.standings)) seen.standings = st.standings.map((r) => (r && typeof r === "object" ? { name: read(r.name), gap: read(r.gap), color: read(r.color) } : read(r)));
       const live = truthy(st.live) || LIVE.test(String(st.live ?? "").trim());

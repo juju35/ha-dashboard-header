@@ -233,7 +233,7 @@ views:
 
 - `live`: an on state, or `in`, `live`, `in progress`, `started`. The public jumps, the ball and the boats move, the cars shake, the floodlights come on.
 - `variant` (motorsport): `grid`, `race` or `pit` to keep one of the three views; without it, the grid gives way to the race when `live` is on or `standings` has someone. `lights` is how many starting lights are on (0 to 5), `countdown` the time shown in the pits.
-- `standings`: a list of names, or of `{ name, gap, color }`, each an entity or a template if you like.
+- `standings`: a list of names, or of `{ name, gap, color }`, each an entity or a template if you like. A name that is `unknown`, `unavailable` or whose entity is missing leaves its row blank; with nobody known, there are no standings.
 - Colors: a name (`red`, `blue`, `green`, `amber`, `violet`, `cyan`, `gray`), `#rrggbb` (with or without its `#`) or `rgb(…)`. The players, the public and the board wear them.
 - `surface` (tennis): `clay`, `grass` or `hard`.
 - `model` and `paint` (cycling, rally): another [car of the catalogue](#a-car-of-the-catalogue) than the decorated one.

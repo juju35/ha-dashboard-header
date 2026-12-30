@@ -7,7 +7,8 @@ import { bundle, sportsFactory } from "./bundle.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(readFileSync(`${root}package.json`, "utf8"));
-const out = bundle("src/index.js").replaceAll("__VERSION__", pkg.version);
+// (the first line tells the version of the file on the server: see `served` in src/core.js)
+const out = `/*! ha-dashboard-header v${pkg.version} — https://github.com/juju35/ha-dashboard-header */\n${bundle("src/index.js").replaceAll("__VERSION__", pkg.version)}`;
 const sports = `/*! ha-dashboard-header v${pkg.version} sports — https://github.com/juju35/ha-dashboard-header */\nexport default ${sportsFactory()};\n`;
 
 mkdirSync(`${root}dist`, { recursive: true });
