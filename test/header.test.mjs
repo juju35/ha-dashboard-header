@@ -1074,6 +1074,32 @@ test("tab row: the active tab in sight, but a row scrolled by hand stays there u
   assert.equal(show(4), 40);
 });
 
+test("tab row: scrolled by hand, it is found again once folded and unfolded, unless the tab has changed", () => {
+  const d = load();
+  const b = new d.Banner();
+  const row = (path) => {
+    const nav = { className: "tabs", scrollLeft: 0, clientLeft: 0, clientWidth: 250, getBoundingClientRect: () => ({ left: 0 }), querySelector: () => tab };
+    const tab = { dataset: { path }, getBoundingClientRect: () => ({ left: -nav.scrollLeft, right: 100 - nav.scrollLeft }) };
+    return nav;
+  };
+  const show = (nav) => { b._keepTabRow(); b.shadowRoot.querySelector = () => nav; b._showActiveTab(); return nav.scrollLeft; };
+  const first = row("a");
+  b.shadowRoot.querySelector = () => first;
+  show(first);
+  first.scrollLeft = 120;
+  assert.equal(show(row("a")), 120);
+  assert.equal(show(row("a")), 120);
+  assert.equal(show(row("b")), 0);
+});
+
+test("states: a title, a subtitle or a status given as an entity id is followed", () => {
+  const b = new (load().Banner)();
+  b._cfg = { title: "sensor.t", subtitle: "sensor.s", status: { text: "sensor.x", color: "sensor.c" }, sceneState: { a: "sensor.a" } };
+  assert.deepEqual([...b.entities()].sort(), ["sensor.a", "sensor.c", "sensor.s", "sensor.t", "sensor.x"]);
+  b._cfg = { title: "Home", subtitle: "{{ now() }}", status: { text: "Fine", color: "green" } };
+  assert.deepEqual([...b.entities()], []);
+});
+
 test("released files: the version is read from the first line and the sports are found, shortened names or not", async () => {
   const { transformSync } = await import("esbuild");
   const { source, sports: factory } = await import("./source.mjs");

@@ -5,6 +5,10 @@
 ### Fixes
 - **Motorsport, the grid** (#79): the chequered flag no longer hides the face of the marshal who waves it.
 - **Motorsport, the race**: `flag` knows the virtual safety car (`vsc`), in yellow like the safety car; it was shown green.
+- **Flags of the track**: `motorcycle` reads them in capitals too and knows the same ones as `motorsport`; `DOUBLE YELLOW` and `VSC_ENDING` are yellow. They were all shown green.
+- **Title, subtitle and status**: given as an entity id (`title`, `subtitle`, `status.text`, `status.color`), they follow the entity; they kept the value it had when the header was drawn.
+- **Tabs**: a tab row scrolled by hand is found again where it was after the header has folded and unfolded.
+- The icon no longer blinks when the sidebar button comes or goes, and an address with a lone `%` no longer stops the header.
 
 ## 2.8.2 - 2026-12-30
 
