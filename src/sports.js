@@ -210,8 +210,8 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
     "</g>";
   const chequers = (x, y, cols, rows, s) => `<rect x="${x}" y="${y}" width="${cols * s}" height="${rows * s}" fill="#f7f8fa"/>` +
     Array.from({ length: cols * rows }, (_, k) => ((k % cols) + Math.floor(k / cols)) % 2 ? "" : `<rect x="${x + (k % cols) * s}" y="${y + Math.floor(k / cols) * s}" width="${s}" height="${s}" fill="#16181d"/>`).join("");
-  const flagWave = (x, y, dir = 1) =>
-    `<g transform="translate(${x} ${y}) scale(${dir} 1)"><path d="M0 0V44" stroke="#c9d0db" stroke-width="1.8" stroke-linecap="round"/><g>` +
+  const flagWave = (x, y) =>
+    `<g transform="translate(${x} ${y})"><path d="M0 0V44" stroke="#c9d0db" stroke-width="1.8" stroke-linecap="round"/><g>` +
     Array.from({ length: 24 }, (_, k) => {
       const i = k % 6, j = Math.floor(k / 6), s = 5;
       const h = (q) => Math.sin(q * 1.05) * 2.2;
@@ -390,7 +390,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
         }
         if (v === "race") {
           const smoke = (x, y) => [0, 1, 2, 3].map((i) => `<path d="M${x + i * 7} ${y - 3 - i * 5}h${34 - i * 5}" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="${(mode === "dark" ? 0.32 : 0.75) - i * 0.06}"/>`).join("");
-          const flag = { green: "#22a45d", yellow: "#f6c915", red: "#e23b32", blue: "#2f6fe0", white: "#f7f8fa", sc: "#f6c915" }[String(st.flag || "green").toLowerCase()] || "#22a45d";
+          const flag = { green: "#22a45d", yellow: "#f6c915", red: "#e23b32", blue: "#2f6fe0", white: "#f7f8fa", sc: "#f6c915", vsc: "#f6c915" }[String(st.flag || "green").toLowerCase()] || "#22a45d";
           return stars(c, [[700, 14, 1.1], [820, 22, 1], [960, 10, 1.3], [1270, 14, 1]]) + sun(c, narrow, 760, 24, 11) + cloudBank(842, 20, .8) + cloudBank(1200, 14, .9) +
             hills(c, "M0 74 Q175 60 350 68 T700 56 T1050 58 T1400 50 V90 H0z") +
             [724, 744, 768, 1240, 1262, 1288, 1326].map((x, i) => `<path d="M${x} 62V44" stroke="#5a3c22" stroke-width="2"/><ellipse cx="${x}" cy="${44 - (i % 3)}" rx="${9 + (i % 3) * 2}" ry="${11 + (i % 2) * 3}" fill="url(#dh-leaf)"/>`).join("") +
@@ -416,7 +416,7 @@ export const dhSports = ({ cloudBank, colorOf, dhCityCar, esc, floorStrip, given
           catchFence(c, 44, 62) + hoardings(700, 51, 9, 58, 4, ["#1b2433", "#d8362d", "#f4f5f7", "#1f4fc4"], 2) + guardRail(c, 60) + track(c) + chequers(1003, 71, 2, 5, 3) +
           startLights(c, 1000, 330, lit, "#ff2d23") +
           heli(700, 34, .62, "#d8362d") + birds(800, 44) +
-          figure(c, 946, 84, .5, "signal", { shirt: "#e8622a", shorts: "#e8622a", trousers: true, sleeves: true, head: "cap", trim: "#f4f5f7" }) + flagWave(955, 32, -1) + cameraman(c, 900, 84, .46) +
+          figure(c, 946, 84, .5, "signal", { shirt: "#e8622a", shorts: "#e8622a", trousers: true, sleeves: true, head: "cap", trim: "#f4f5f7" }) + flagWave(955, 32) + cameraman(c, 900, 84, .46) +
           [1010, 1160].map((q, i) => `<path d="M${q + 1} 60v-14" stroke="#c9d0db" stroke-width="1.2"/><rect x="${q - 7}" y="36" width="17" height="11" rx="1.4" fill="${i ? b : a}"/>${svgText(q + 1.5, 44.6, i ? "P2" : "P1", "#fff", 8)}`).join("") +
           figure(c, 1158, 80, .43, "crouch", { shirt: a, shorts: a, trousers: true, sleeves: true, head: "full", trim: "#f4c430", flip: -1 }) + figure(c, 1312, 80, .43, "stand", { shirt: b, shorts: "#1b2433", trousers: true, sleeves: true, head: "full", trim: "#f4f5f7", flip: -1 }) +
           grid(1024) + grid(1176) +

@@ -213,7 +213,7 @@ views:
       scene_state:
         live: binary_sensor.race_in_progress   # the grid before, the race with its standings while it is on
         lap: "LAP {{ states('sensor.race_lap') }}"
-        flag: sensor.track_status              # green, yellow, red, blue, white
+        flag: sensor.track_status              # green, yellow, red, blue, white, sc, vsc
         standings:                             # five at most
           - name: "{{ state_attr('sensor.race_order', 'p1') }}"
             color: "#1f4fc4"
