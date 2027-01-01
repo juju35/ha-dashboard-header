@@ -264,6 +264,7 @@ The sports are drawn by `dashboard-header.sports.js`, next to the header, loaded
 | `status.tap_action` | — | What a click on the pill does, as on Home Assistant's cards: `navigate` (`navigation_path`, `navigation_replace`), `url` (`url_path`, opened in a new tab), `more-info` (`entity`, else the status entity), `toggle` (`entity`), `perform-action` (`perform_action`, `data`, `target`) or `none`. |
 | `scene_state` | — | What the scene shows: see below. Each value is an entity id, a template or a literal, or a list of them. |
 | `illustration_theme` | theme | `day` or `night` to force the scene; by default dark theme = night. |
+| `animations` | `true` | The moving parts of the scenes: `false` stops everything that moves in the header, as the reduced motion setting of the system does for all of them. What the scene shows stays. |
 | `enabled` | `true` | In a view's block: `false` keeps the native header on that view. |
 | `subviews` | `true` | Dashboard block: `false` keeps the native header on subviews (a subview with its own block still gets the banner). See [Subviews](#subviews). |
 | `panels` | — | Dashboard block only: header blocks of app panels and of the Energy panel by URL path, see [App panels](#app-panels-add-ons) and [Energy panel](#energy-panel). |

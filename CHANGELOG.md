@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.0 - 2027-01-01
+
+### Features
+- **`animations: false`**: stops everything that moves in the header, for a dashboard or a single view, and keeps what the scene shows. Nothing changes without it, and the reduced motion setting of the system still stops them everywhere.
+
 ## 2.8.3 - 2026-12-30
 
 ### Fixes
