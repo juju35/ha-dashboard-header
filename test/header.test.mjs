@@ -1112,3 +1112,11 @@ test("released files: the version is read from the first line and the sports are
   const given = new RegExp(/\.replace\(\/(export default.+?)\/, "window\.__DH_SPORTS__/.exec(shots)[1]);
   assert.doesNotMatch(small(`export default ${factory};`).replace(given, "x = "), /export default/);
 });
+
+test("animations: false stills the header, for a dashboard or a single view; they run by default", async () => {
+  const { source } = await import("./source.mjs");
+  assert.equal(dh.resolveConfig({ dashboard_header: {} }).animations, true);
+  assert.equal(dh.resolveConfig({ dashboard_header: { animations: false } }).animations, false);
+  assert.equal(dh.resolveConfig({ dashboard_header: { animations: false } }, { dashboard_header: { animations: true } }).animations, true);
+  assert.match(source, /\.still \*, \.still \*::before, \.still \*::after \{ animation: none !important; transition: none !important; \}/);
+});

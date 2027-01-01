@@ -2962,6 +2962,7 @@
       menuButton: cfg.menu_button !== false,
       tall: /^(tall|high)$/i.test(String(cfg.phone_height ?? "")),
       compactBelow: Number.isFinite(below) && below > 0 ? below : null,
+      animations: cfg.animations !== false,
       collapse: mode !== "compact" && cfg.collapse_on_scroll !== false,
       title: cfg.title,
       subtitle: cfg.subtitle,
@@ -3389,7 +3390,7 @@
           `${holder}${identity}${pill}</div>` +
           (showTabs ? `<nav class="tabs" aria-label="${esc(views)}">${tabHtml}</nav>` : "");
 
-      const html = `<div class="dh ${mode}${narrow ? " narrow" : ""}${this.tall ? " tall" : ""}${compact ? " is-compact" : ""}${this._collapsed ? " collapsed" : ""}" style="--accent:${esc(accent)};--text:${c.text};--sub:${c.sub};--glass:${c.glass}">${body}</div>`;
+      const html = `<div class="dh ${mode}${narrow ? " narrow" : ""}${this.tall ? " tall" : ""}${compact ? " is-compact" : ""}${this._collapsed ? " collapsed" : ""}${cfg.animations ? "" : " still"}" style="--accent:${esc(accent)};--text:${c.text};--sub:${c.sub};--glass:${c.glass}">${body}</div>`;
       // Redrawn only when something shows differently: running animations and the tab row's scroll are kept.
       if (html !== this._html) {
         this._html = html;
@@ -3697,6 +3698,9 @@
     @media (prefers-reduced-motion: reduce) { .ap *, .ap .ap-sparkles path { animation: none !important; } .ap-run .ap-floor { opacity: 0.55; } }
     @media (prefers-reduced-motion: reduce) { .ac-air path, .snowfall circle, .fairy > g, .blink, .pulse, .rain path, .robot-away, .progress, .drift, .flap, .twinkle, .flow, .spin, .steam path, .sway, .zzz text, .spray circle, .ripple, .sweep, .cheer, .hop, .rumble, .bob { animation: none; } }
     ${STEPPED_CSS}
+    /* animations: false — what the system's reduced motion setting does, for the headers that ask for it. */
+    .still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
+    .still .ap-run .ap-floor { opacity: 0.55; }
   `;
 
   if (!customElements.get(TAG)) customElements.define(TAG, DashboardHeaderBanner);
