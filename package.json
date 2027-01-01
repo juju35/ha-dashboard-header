@@ -13,8 +13,8 @@
   "license": "MIT",
   "devDependencies": {
     "@mdi/js": "^7.4.47",
-    "acorn": "^8.19.0",
+    "acorn": "^8.19.2",
     "esbuild": "^0.28.2",
-    "playwright": "^1.65.1"
+    "playwright": "^1.66.1"
   }
 }
